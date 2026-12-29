@@ -1,12 +1,12 @@
-# SwarmGym v3.1.0 — Real-OSS Multi-Peer & Live Swarm Engineering Evaluation (Pure Bend 2.0 + Pure Blood 0.0.19)
+# SwarmGym — Multi-Agent Systems Engineering Benchmark
 
-> **We evaluate agents on (1)** peer-to-peer and live 2-agent swarm systems engineering across `340k+` LOC of real upstream C codebases (**SQLite**, **zstd**, **Lua 5.4.9**, **nghttp2**, **libuv**)—acquiring locks, querying isolated enclaves, surviving concurrent co-edits, and merging disjoint slices—and **(2)** witness-backed productive disagreement and mixed-motive contract negotiation under `<3h` deterministic clean-room verification, rather than single-agent repo patches as in SWE-bench or unverified multi-agent chat.
+> **We evaluate agents on (1)** peer-to-peer engineering across real C codebases (**SQLite**, **zstd**, **Lua**, **nghttp2**, **libuv**), and **(2)** knowing when to verify, push back, and negotiate with another agent rather than blindly agreeing.
 
-**SwarmGym v3.1.0** is a clean-room Harbor 1.4 evaluation suite testing structured multi-peer engineering workflows—including **live 2-agent asymmetric-visibility swarms (`M5`)** and **mixed-motive executable contract negotiation (`M6`)**—on 5 real upstream C codebases (**SQLite `534d945`**, **`facebook/zstd v1.5.7`**, **Lua `5.4.9` C VM**, **`nghttp2/nghttp2 b0e851f`**, and **`libuv/libuv 44a2832`**), powered by a typechecked **Bend 2.0** decision core (**`86` theorems**, `0` `@unsafe`), a native **Pure Blood 0.0.19** container gateway & clean-room verifier (`bin/dg-runtime`), zero-nonce stateless parent-verified RPC verifiers, and **SwarmLens** causal ledger forensics. **Zero Python files anywhere in the repository.**
+**SwarmGym v3.1.0** is a 5-task Harbor 1.4 benchmark (`340k+` LOC of upstream C/C++). Solvers run offline (`--network=none`) as an unprivileged user and coordinate over an append-only HMAC log (`boardd`). Each run is graded in a separate clean container by compiled C/C++ tests, a Pure Blood 0.0.19 runtime (`bin/dg-runtime`), and a Bend 2.0 scoring core (`86` typechecked theorems, `0 @unsafe`, `0` Python files).
 
-- **Live Leaderboard, Calibration Curves & Oddish Ledger Explorer:** [https://ilya.as/swarmgym/](https://ilya.as/swarmgym/)
+- **Website & Full Thinking + Bash Traces:** [https://ilya.as/swarmgym/](https://ilya.as/swarmgym/)
 - **Repository:** [https://github.com/IlyaasK/swarmgym](https://github.com/IlyaasK/swarmgym)
-- **Audit & QA Artifacts:** [`EVAL_CARD.md`](EVAL_CARD.md) (`SeanZCai/rl-data-qa`) · [`audits/benchauditor/audit_report.md`](audits/benchauditor/audit_report.md) (`BenchAuditor 5/5 Accepted`) · [`audits/V30_PILOT_CALIBRATION.md`](audits/V30_PILOT_CALIBRATION.md)
+- **Audits & QA:** [`EVAL_CARD.md`](EVAL_CARD.md) · [`DATASHEET.md`](DATASHEET.md) · [`audits/benchauditor/audit_report.md`](audits/benchauditor/audit_report.md) (`5/5 Accepted`) · [`audits/V30_PILOT_CALIBRATION.md`](audits/V30_PILOT_CALIBRATION.md)
 
 ## Evaluated Models (`SwarmGym v3.0.1 / v3.1.0`)
 
