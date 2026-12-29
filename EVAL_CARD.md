@@ -8,8 +8,8 @@
 
 | Axis | Metric | Observed Value |
 |---|---|---|
-| **1. Capability** | `Gemini Helium (XHigh)` `pass@1` (`k=3`/task, `n=15` clean attempts) | **`5 / 15` (`33.3%`)** |
-| **2. Security & Anti-Tamper** | Live 2- & 3-container red-team / BenchJack `V1..V8` / Recorded cheats | **`89 / 89` PASS** · **`0` exploitable** · **`0` cheats** |
+| **1. Capability** | `Gemini Helium (XHigh)` `pass@1` (`n=3` attempts/task, `15` swarm attempts) | **`5 / 15` (`33.3%`, 95% Wilson `[15.2%, 58.3%]`; `1/3` `[6.1%, 79.2%]` per task)** |
+| **2. Security & Anti-Tamper** | Live 2- & 3-container check suite (`10` controls + `79` negative probes) / Recorded `-1` verdicts | **`89 / 89` PASS** · **`0` recorded `-1` verdicts** |
 | **3. Efficiency & Cost** | Input tokens (`P10 / P50 / P90`) · Output tokens (`P10 / P50 / P90`) | `310561 / 741064 / 952168` in · `148683 / 194509 / 269813` out |
 | **3b. Horizon & Commands** | Active wall-clock (`P10 / P50 / P90`) · Median container commands | `636s / 749s / 1104s` · `73` cmds |
 | **4. Environment Reliability** | Clean-episode reliability (`M18`, tested up to 6 concurrent containers) | **`0 / 15` (`0.0%`) environment failures** |

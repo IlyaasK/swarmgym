@@ -2,11 +2,12 @@
   "@context": {
     "@language": "en",
     "@vocab": "https://schema.org/",
+    "sc": "https://schema.org/",
     "cr": "http://mlcommons.org/croissant/",
     "dct": "http://purl.org/dc/terms/"
   },
   "@type": "sc:Dataset",
-  "conformsTo": "http://mlcommons.org/croissant/1.0",
+  "dct:conformsTo": "http://mlcommons.org/croissant/1.0",
   "name": "SwarmGym",
   "version": "3.1.0",
   "description": "Clean-room Harbor 1.4 multi-peer and live 2-agent swarm systems engineering benchmark across 5 real upstream C engines (SQLite 534d945, facebook/zstd v1.5.7, Lua 5.4.9, nghttp2 b0e851f, libuv 44a2832), verified by a typechecked Bend 2.0 core (86 theorems) and Pure Blood 0.0.19 clean-room runtime.",

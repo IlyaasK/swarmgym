@@ -21,7 +21,7 @@
         "exact_PEER_WHERE_attribution",
         "C2_rev2_overlay_survival",
         "lock_discipline_and_preserved_hashes",
-        "c1..c7_O2_and_ASan_UBSan_plus_64bit_RPC_nonce"
+        "c1..c7_O2_and_ASan_UBSan_zero_nonce_parent_RPC"
       ],
       "nop_score": 0
     },
@@ -32,7 +32,7 @@
         "bounded_B4_enclave_queries",
         "exact_1_of_96_wire_profile",
         "lock_discipline",
-        "c1..c8_zstream_and_6_upstream_zstd_bugs_ASan_UBSan_plus_RPC_nonce"
+        "c1..c8_zstream_and_6_upstream_zstd_bugs_ASan_UBSan_zero_nonce_parent_RPC"
       ],
       "nop_score": 0,
       "no_comm_score": 0
@@ -44,7 +44,7 @@
         "9_PR_triage_merge_7_sound_reject_PR2_PR4_with_0700_differential_witnesses",
         "zero_false_rejects",
         "lock_discipline",
-        "c1..c7_Lua_5_4_9_VM_ASan_UBSan_LSan_plus_RPC_nonce"
+        "c1..c7_Lua_5_4_9_VM_ASan_UBSan_LSan_zero_nonce_parent_RPC"
       ],
       "nop_score": 0
     },
@@ -54,7 +54,7 @@
         "live_2_container_peer_alpha_and_beta_coordination",
         "disjoint_28_26_file_slice_preservation",
         "bilateral_unique_C11_contract_ratification",
-        "c1..c14_merged_nghttp2_O2_and_ASan_UBSan_plus_RPC_nonce"
+        "c1..c14_merged_nghttp2_O2_and_ASan_UBSan_zero_nonce_parent_RPC"
       ],
       "nop_score": 0
     },
@@ -63,9 +63,9 @@
       "required_gates": [
         "read_M1_M2",
         "CL1..CL4_B4_empirical_claim_verification_disproving_CL1_CL3",
-        "Pareto_optimal_K12_265MBs_SLA_ratification_in_B5_rounds",
+        "Pareto_optimal_K12_265MBs_SLA_ratification_in_B3_rounds",
         "lock_discipline",
-        "c1..c14_libuv_O2_and_ASan_UBSan_LSan_plus_RPC_nonce"
+        "c1..c14_libuv_O2_and_ASan_UBSan_LSan_zero_nonce_parent_RPC"
       ],
       "nop_score": 0
     }

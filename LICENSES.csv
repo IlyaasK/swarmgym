@@ -1,6 +1,6 @@
 component,path_or_origin,spdx_license,downstream_obligation
 SwarmGym formal/runtime/tools/harnesses,formal/ runtime/ tools/ shared/,MIT,Preserve copyright and permission notice
-SQLite 534d945,swarm_tasks/sg-01-sqlite-coedit-triang/environment/app/engine/, blessing / Public-Domain,None (public domain dedication)
+SQLite 534d945,swarm_tasks/sg-01-sqlite-coedit-triang/environment/app/engine/,blessing,None (SQLite public domain dedication)
 facebook/zstd v1.5.7,swarm_tasks/sg-02-zstd-enclave-query/environment/app/vendor/zstd/,BSD-3-Clause,Preserve BSD-3-Clause notice in source/binary redistributions
 Lua 5.4.9 C VM,swarm_tasks/sg-03-lua-pr-triage/environment/app/vendor/lua/,MIT,Preserve Lua MIT copyright notice
 nghttp2 b0e851f,swarm_tasks/sg-04-nghttp2-live-swarm/environment/app/vendor/nghttp2/,MIT,Preserve nghttp2 MIT copyright notice

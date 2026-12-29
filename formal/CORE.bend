@@ -1,7 +1,7 @@
-# DisagreeGym v2.1 & SwarmGym v3.0.1 — Formally Verified Executable Core (CORE.bend)
+# SwarmGym v3.1.0 — Formally Verified Executable Core (CORE.bend)
 #
 # Compiled directly to native C (`./bin/disagreegym codegen-bend` -> `shared/bend_core.c`)
-# and proven against 65 formal laws + 8 non-vacuity witnesses (73 theorems: 57 executable
+# and proven against 74 formal laws + 12 non-vacuity witnesses (86 theorems: 70 executable
 # CLI.bend-reachable + 16 architectural/model) in `LAWS.bend` + `PROOF.bend` with zero
 # `@unsafe` and zero foreign code.
 

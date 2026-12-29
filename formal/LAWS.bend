@@ -1,6 +1,6 @@
-# DisagreeGym v2.1 & SwarmGym v3.0.1 — Formal Laws Over CORE.bend (LAWS.bend)
+# SwarmGym v3.1.0 — Formal Laws Over CORE.bend (LAWS.bend)
 #
-# 73 theorems total (65 laws + 8 non-vacuity witnesses): 57 over functions reachable
+# 86 theorems total (74 laws + 12 non-vacuity witnesses): 70 over functions reachable
 # from `formal/CLI.bend` (compiled to `shared/bend_core.c`) + 16 over architectural models.
 
 import Base

@@ -1,5 +1,5 @@
-# DisagreeGym v2.1 & SwarmGym v3.0.1 — Constructive Proofs of LAWS.bend (PROOF.bend)
-# 73 matched proofs (65 laws + 8 witnesses: 57 CLI.bend-reachable + 16 architectural models).
+# SwarmGym v3.1.0 — Constructive Proofs of LAWS.bend (PROOF.bend)
+# 86 matched proofs (74 laws + 12 witnesses: 70 CLI.bend-reachable + 16 architectural models).
 
 import Base
 import ./CORE.bend as Core

@@ -1,8 +1,8 @@
-# DisagreeGym v2.1 & SwarmGym v3.0.1 — Executable Bend Decision CLI (CLI.bend -> shared/bend_core.c)
+# SwarmGym v3.1.0 — Executable Bend Decision CLI (CLI.bend -> shared/bend_core.c)
 #
 # Strict argument parsing (rejects negative/non-digit numbers and malformed booleans)
-# and verified Harbor/SwarmGym/DAPO decision CLI over `formal/CORE.bend` (57 executable
-# CLI.bend-reachable theorems + 16 architectural model theorems = 73 total).
+# and verified Harbor/SwarmGym/DAPO decision CLI over `formal/CORE.bend` (70 executable
+# CLI.bend-reachable theorems + 16 architectural model theorems = 86 total).
 
 import Base
 import ./CORE.bend as Core
