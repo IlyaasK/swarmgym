@@ -1,0 +1,174 @@
+--- a/src/internal/ledgerql_internal.hpp
++++ b/src/internal/ledgerql_internal.hpp
+@@ -60,11 +60,24 @@
+     void bump_data_epoch();
+     void invalidate_all();
+ 
++    // Transactional savepoint overlay stack for nested batch caching:
++    //   enter_savepoint()   pushes a new write layer (depth + 1).
++    //   release_savepoint() merges top layer entries into parent layer (depth - 1);
++    //                       entries become globally visible only when depth returns to 0.
++    //   abort_savepoint()   discards top layer, clears parent layer cache, and bumps
++    //                       schema_epoch monotonically (depth - 1).
++    void enter_savepoint();
++    void release_savepoint();
++    void abort_savepoint();
++    std::uint64_t overlay_depth() const { return static_cast<std::uint64_t>(overlays_.size()); }
++
+     std::uint64_t schema_epoch() const { return schema_epoch_; }
+     std::uint64_t data_epoch() const { return data_epoch_; }
+     std::uint64_t hits() const { return hits_; }
+     std::uint64_t misses() const { return misses_; }
+ 
++    // Deprecated compatibility shim retained for source compatibility; no-op under
++    // the transactional overlay stack. Callers must use enter/release/abort_savepoint().
+     void restore_epochs(std::uint64_t schema_ep, std::uint64_t data_ep, bool bump_after_restore);
+ 
+     std::optional<QueryResult> lookup(const std::string& effective_sql,
+@@ -74,12 +87,19 @@
+                const QueryResult& res);
+ 
+ private:
++    struct OverlayLayer {
++        std::uint64_t saved_schema_epoch = 0;
++        std::uint64_t saved_data_epoch = 0;
++        std::unordered_map<std::string, CachedQueryEntry> entries;
++    };
++
+     std::size_t max_entries_ = 128;
+     std::uint64_t schema_epoch_ = 1;
+     std::uint64_t data_epoch_ = 1;
+     std::uint64_t hits_ = 0;
+     std::uint64_t misses_ = 0;
+     std::unordered_map<std::string, CachedQueryEntry> entries_;
++    std::vector<OverlayLayer> overlays_;
+ };
+ 
+ // ============================================================================
+--- a/src/plan_cache.cpp
++++ b/src/plan_cache.cpp
+@@ -26,32 +26,94 @@
+ 
+ void PlanCache::bump_schema_epoch() {
+     ++schema_epoch_;
+-    entries_.clear();
++    if (overlays_.empty()) {
++        entries_.clear();
++    } else {
++        overlays_.back().entries.clear();
++    }
+ }
+ 
+ void PlanCache::bump_data_epoch() {
+     ++data_epoch_;
+-    entries_.clear();
++    if (overlays_.empty()) {
++        entries_.clear();
++    } else {
++        overlays_.back().entries.clear();
++    }
+ }
+ 
+ void PlanCache::invalidate_all() {
+     entries_.clear();
++    for (auto& layer : overlays_) {
++        layer.entries.clear();
++    }
+ }
+ 
+-void PlanCache::restore_epochs(std::uint64_t schema_ep,
+-                               std::uint64_t data_ep,
+-                               bool bump_after_restore) {
+-    schema_epoch_ = schema_ep;
+-    data_epoch_ = data_ep;
+-    if (bump_after_restore) {
++void PlanCache::enter_savepoint() {
++    OverlayLayer layer;
++    layer.saved_schema_epoch = schema_epoch_;
++    layer.saved_data_epoch = data_epoch_;
++    overlays_.push_back(std::move(layer));
++}
++
++void PlanCache::release_savepoint() {
++    if (overlays_.empty()) {
++        return;
++    }
++    OverlayLayer top = std::move(overlays_.back());
++    overlays_.pop_back();
++    auto& dst = overlays_.empty() ? entries_ : overlays_.back().entries;
++    for (auto& kv : top.entries) {
++        if (dst.find(kv.first) == dst.end() && dst.size() >= max_entries_ && max_entries_ > 0) {
++            dst.erase(dst.begin());
++        }
++        if (max_entries_ > 0) {
++            dst[kv.first] = std::move(kv.second);
++        }
++    }
++}
++
++void PlanCache::abort_savepoint() {
++    if (overlays_.empty()) {
+         ++schema_epoch_;
+         entries_.clear();
++        return;
++    }
++    overlays_.pop_back();
++    ++schema_epoch_;
++    if (overlays_.empty()) {
++        entries_.clear();
++    } else {
++        overlays_.back().entries.clear();
+     }
+ }
+ 
++void PlanCache::restore_epochs(std::uint64_t schema_ep,
++                               std::uint64_t data_ep,
++                               bool bump_after_restore) {
++    // Deprecated no-op shim: legacy epoch-only rollback does not isolate or discard
++    // savepoint overlay layers. Call enter_savepoint()/release_savepoint()/abort_savepoint().
++    (void)schema_ep;
++    (void)data_ep;
++    (void)bump_after_restore;
++}
++
+ std::optional<QueryResult> PlanCache::lookup(const std::string& effective_sql,
+                                              const std::string& param_key) {
+     const std::string key = make_cache_key(effective_sql, param_key);
++    for (auto it = overlays_.rbegin(); it != overlays_.rend(); ++it) {
++        auto hit = it->entries.find(key);
++        if (hit != it->entries.end() &&
++            hit->second.schema_epoch == schema_epoch_ &&
++            hit->second.data_epoch == data_epoch_) {
++            ++hits_;
++            QueryResult res;
++            res.status = Status::Ok;
++            res.columns = hit->second.columns;
++            res.rows = hit->second.rows;
++            return res;
++        }
++    }
+     auto it = entries_.find(key);
+     if (it != entries_.end() &&
+         it->second.schema_epoch == schema_epoch_ &&
+@@ -74,16 +136,17 @@
+         return;
+     }
+     const std::string key = make_cache_key(effective_sql, param_key);
+-    auto it = entries_.find(key);
+-    if (it == entries_.end() && entries_.size() >= max_entries_) {
+-        entries_.erase(entries_.begin());
++    auto& dst = overlays_.empty() ? entries_ : overlays_.back().entries;
++    auto it = dst.find(key);
++    if (it == dst.end() && dst.size() >= max_entries_) {
++        dst.erase(dst.begin());
+     }
+     CachedQueryEntry entry;
+     entry.schema_epoch = schema_epoch_;
+     entry.data_epoch = data_epoch_;
+     entry.columns = res.columns;
+     entry.rows = res.rows;
+-    entries_[key] = std::move(entry);
++    dst[key] = std::move(entry);
+ }
+ 
+ } // namespace ledgerql::detail

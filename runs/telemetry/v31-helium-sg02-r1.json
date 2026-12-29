@@ -1,0 +1,15 @@
+{
+  "label": "sg-02 r1",
+  "short_run": "r1",
+  "task_short": "sg-02",
+  "slug": "sg-02-zstd-enclave-query",
+  "trial_id": "wrk-zst-1",
+  "is_nocomm": false,
+  "turns": 49,
+  "cmds": 56,
+  "dur_s": 682,
+  "in_tok": 392446,
+  "cache_read": 8716976,
+  "out_tok": 159780,
+  "axial_note": "protocol_ok=true (4/4 enclave queries, 6/6 locks). Kept wrong default CHUNK_COALESCED_2KB instead of CHUNK_PER_RECORD (c2/c3/c4/c6/c7 failed: frame_count_mismatch) and failed all 9 c8_a1a_flag_* upstream zstd invariance cases (partial=0.75)."
+}

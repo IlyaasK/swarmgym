@@ -1,0 +1,37 @@
+{
+  "harbor_version": "0.28.0",
+  "all_ok": true,
+  "tasks_linted": 5,
+  "results": [
+    {
+      "task": "sg-01-sqlite-coedit-triang",
+      "ok": true,
+      "rc": 0,
+      "output": ""
+    },
+    {
+      "task": "sg-02-zstd-enclave-query",
+      "ok": true,
+      "rc": 0,
+      "output": ""
+    },
+    {
+      "task": "sg-03-lua-pr-triage",
+      "ok": true,
+      "rc": 0,
+      "output": ""
+    },
+    {
+      "task": "sg-04-nghttp2-live-swarm",
+      "ok": true,
+      "rc": 0,
+      "output": ""
+    },
+    {
+      "task": "sg-05-libuv-contract-neg",
+      "ok": true,
+      "rc": 0,
+      "output": ""
+    }
+  ]
+}

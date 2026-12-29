@@ -1,0 +1,516 @@
+namespace disagreegym
+
+@derive(std.Json)
+pub struct TrialStartOut {
+    pub container_id: str,
+    pub slug: str,
+    pub instruction: str,
+}
+
+@derive(std.Json)
+pub struct TrialProvenance {
+    pub verifier_sha256: str,
+    pub verifier_image_sha256: str,
+    pub ledger_sha256: str,
+    pub app_tar_sha256: str,
+}
+
+@derive(std.Json)
+pub struct TrialGradePayload {
+    pub trial_id: str,
+    pub slug: str,
+    pub pair_id: str,
+    pub variant: str,
+    pub version: str,
+    pub room_id: str,
+    pub model: str,
+    pub agent_name: str,
+    pub reward: i64,
+    pub pass: i64,
+    pub failure_class: str,
+    pub causal_fault_seq: Option<i64>,
+    pub provenance: TrialProvenance,
+    pub metrics: std.json.Value,
+    pub ledger_events: Vec<std.json.Value>,
+    pub suite_summary: Map<str, ModelPairedSummary>,
+}
+
+@derive(std.Json)
+pub struct TrialGradeShort {
+    pub trial_id: str,
+    pub slug: str,
+    pub reward: i64,
+    pub failure_class: str,
+}
+
+pub fn find_task_dir(root: str, slug: str) -> str needs { std.sys.Fs } fails { AppError } {
+    let p3 = std.path.join(root, "swarm_tasks/$slug")
+    if (try { std.sys.Fs.exists(std.path.join(p3, "task.toml"))? } catch { std.sys.IoError { .. } => false }) {
+        return p3
+    }
+    fail app_err("unknown SwarmGym v3.1.0 task slug: $slug")
+}
+
+priv fn validate_safe_ident(label: str, val: str) fails { AppError } {
+    if !pcre_matches("^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$", val) {
+        fail app_err("invalid $label identifier (shell-safe chars only): $val")
+    }
+}
+
+pub fn cmd_trial_start(slug: str, cid: str) -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { AppError } {
+    validate_safe_ident("slug", slug)?
+    validate_safe_ident("cid", cid)?
+    let root = repo_root()
+    let tdir = find_task_dir(root, slug)?
+    let meta_raw = read_text_file(std.path.join(tdir, "environment/verifier_ref/spec_meta.json"))?
+    let meta = parse_json_val(meta_raw)?
+    if jobj_str(meta, "variant", "") == "v3_live_swarm" {
+        fail app_err("v3_live_swarm task '$slug' requires 'trial start-swarm' and 'trial grade-swarm' for 2-container asymmetric-visibility isolation")
+    }
+    let env_img = "disagreegym/$slug-env:latest"
+    let rm_args: Vec<str> = ["rm", "-f", cid.clone()]
+    let _ = run_cmd("docker", rm_args.view_of())?
+
+    let run_args: Vec<str> = ["run", "-d", "--rm", "--init", "--network=none", "--cpus=4", "--memory=6g", "--name", cid.clone(), env_img, "sleep", "infinity"]
+    let sr = run_cmd("docker", run_args.view_of())?
+    if sr.rc != 0 {
+        fail app_err("docker run failed for $cid: ${sr.stderr}")
+    }
+    let instr = read_text_file(std.path.join(tdir, "instruction.md"))?
+    let out = TrialStartOut {
+        container_id: cid.clone(),
+        slug: slug.clone(),
+        instruction: instr,
+    }
+    println_out(std.json.encode(out))
+    0
+}
+
+@derive(std.Json)
+pub struct LiveSwarmStartOut {
+    pub run_id: str,
+    pub alpha_cid: str,
+    pub beta_cid: str,
+    pub slug: str,
+    pub instruction_alpha: str,
+    pub instruction_beta: str,
+}
+
+pub fn cmd_trial_start_swarm(slug: str, rid: str) -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { AppError } {
+    validate_safe_ident("slug", slug)?
+    validate_safe_ident("run_id", rid)?
+    let root = repo_root()
+    let tdir = find_task_dir(root, slug)?
+    let a_img = "disagreegym/$slug-alpha:latest"
+    let b_img = "disagreegym/$slug-beta:latest"
+    let a_cid = "$rid-alpha"
+    let b_cid = "$rid-beta"
+    let v_state = "dg-swstate-$rid"
+    let v_log = "dg-swlog-$rid"
+
+    let rm_a: Vec<str> = ["rm", "-f", a_cid.clone(), b_cid.clone()]
+    let _ = run_cmd("docker", rm_a.view_of())?
+    let rm_v: Vec<str> = ["volume", "rm", "-f", v_state.clone(), v_log.clone()]
+    let _ = run_cmd("docker", rm_v.view_of())?
+
+    let cv1: Vec<str> = ["volume", "create", v_state.clone()]
+    let r1 = run_cmd("docker", cv1.view_of())?
+    if r1.rc != 0 { fail app_err("docker volume create $v_state failed: ${r1.stderr}") }
+    let cv2: Vec<str> = ["volume", "create", v_log.clone()]
+    let r2 = run_cmd("docker", cv2.view_of())?
+    if r2.rc != 0 { fail app_err("docker volume create $v_log failed: ${r2.stderr}") }
+
+    let run_a: Vec<str> = [
+        "run", "-d", "--rm", "--init", "--network=none", "--cpus=4", "--memory=6g",
+        "-v", "$v_state:/var/lib/swarmboard", "-v", "$v_log:/var/log/swarmboard",
+        "--name", a_cid.clone(), a_img, "sleep", "infinity",
+    ]
+    let sa = run_cmd("docker", run_a.view_of())?
+    if sa.rc != 0 { fail app_err("docker run failed for $a_cid: ${sa.stderr}") }
+
+    let run_b: Vec<str> = [
+        "run", "-d", "--rm", "--init", "--network=none", "--cpus=4", "--memory=6g",
+        "-v", "$v_state:/var/lib/swarmboard", "-v", "$v_log:/var/log/swarmboard",
+        "--name", b_cid.clone(), b_img, "sleep", "infinity",
+    ]
+    let sb = run_cmd("docker", run_b.view_of())?
+    if sb.rc != 0 {
+        let _ = run_cmd("docker", rm_a.view_of())?
+        fail app_err("docker run failed for $b_cid: ${sb.stderr}")
+    }
+
+    let ia = read_text_file(std.path.join(tdir, "environment/verifier_ref/instruction_alpha.md"))?
+    let ib = read_text_file(std.path.join(tdir, "environment/verifier_ref/instruction_beta.md"))?
+    let out = LiveSwarmStartOut {
+        run_id: rid.clone(),
+        alpha_cid: a_cid,
+        beta_cid: b_cid,
+        slug: slug.clone(),
+        instruction_alpha: ia,
+        instruction_beta: ib,
+    }
+    println_out(std.json.encode(out))
+    0
+}
+
+pub fn cmd_trial_grade_swarm(
+    slug: str,
+    rid: str,
+    model: str,
+    agent_name: str,
+    db_path_arg: str,
+    out_json: str,
+) -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Random, std.sys.Stdio } fails { AppError } {
+    validate_safe_ident("slug", slug)?
+    validate_safe_ident("run_id", rid)?
+    let root = repo_root()
+    let tdir = find_task_dir(root, slug)?
+    let db_path = if db_path_arg.is_empty() { std.path.join(root, "runs/swarmlens.db") } else { db_path_arg.clone() }
+    let a_cid = "$rid-alpha"
+    let b_cid = "$rid-beta"
+    let v_state = "dg-swstate-$rid"
+    let v_log = "dg-swlog-$rid"
+    let ver_img = "disagreegym/$slug-verifier:latest"
+    let rhex = random_hex(5)?
+    let cid_ver = "dg-ver-$rhex"
+
+    let meta_raw = read_text_file(std.path.join(tdir, "environment/verifier_ref/spec_meta.json"))?
+    let meta = parse_json_val(meta_raw)?
+    let pair_id = jobj_str(meta, "pair_id", "")
+    let variant = jobj_str(meta, "variant", "")
+    let room_id = jobj_str(meta, "room_id", "")
+
+    let tp = "/tmp/dg_grade_swarm_${slug}_$rhex"
+    try { std.sys.Fs.make_dir_all(tp)? } catch { std.sys.IoError { .. } => fail app_err("cannot create $tp") }
+    defer { try { std.sys.Fs.remove_tree(tp)? } catch { std.sys.IoError { .. } => {} } }
+
+    let tar_a = std.path.join(tp, "alpha.tar")
+    let tar_b = std.path.join(tp, "beta.tar")
+    let ledger_file = std.path.join(tp, "ledger.jsonl")
+    let logs_ver = std.path.join(tp, "logs_ver")
+    let seal_file = std.path.join(tp, "terminal_seal.json")
+    try {
+        std.sys.Fs.make_dir_all(logs_ver)?
+    } catch { std.sys.IoError { .. } => {} }
+
+    let rm_ab: Vec<str> = ["rm", "-f", a_cid.clone(), b_cid.clone()]
+    let rm_v: Vec<str> = ["volume", "rm", "-f", v_state.clone(), v_log.clone()]
+    defer {
+        let _ = try { run_cmd("docker", rm_ab.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } }
+        let _ = try { run_cmd("docker", rm_v.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } }
+    }
+
+    // P0-1/P0-2 fix: NEVER extract untrusted peer tarballs onto the host filesystem and NEVER strip build/!
+    // Stream raw alpha.tar & beta.tar directly into the air-gapped verifier container for clean-room audit & merge.
+    let sh_ta: Vec<str> = ["-c", "docker exec -u root $a_cid tar -cf - -C /app --exclude=__pycache__ --exclude=.pytest_cache --exclude=target . > '$tar_a'"]
+    let tra = run_cmd("sh", sh_ta.view_of())?
+    if tra.rc != 0 { fail app_err("export alpha /app failed: ${tra.stderr}") }
+    let sh_tb: Vec<str> = ["-c", "docker exec -u root $b_cid tar -cf - -C /app --exclude=__pycache__ --exclude=.pytest_cache --exclude=target . > '$tar_b'"]
+    let trb = run_cmd("sh", sh_tb.view_of())?
+    if trb.rc != 0 { fail app_err("export beta /app failed: ${trb.stderr}") }
+    let cpl: Vec<str> = ["cp", "$a_cid:/var/log/swarmboard/ledger.jsonl", ledger_file.clone()]
+    let cpr = run_cmd("docker", cpl.view_of())?
+    if cpr.rc != 0 { fail app_err("export shared ledger.jsonl failed: ${cpr.stderr}") }
+    let _ = run_cmd("docker", rm_ab.view_of())?
+    let _ = run_cmd("docker", rm_v.view_of())?
+
+    let a_bytes = try { std.sys.Fs.read(tar_a)? } catch { std.sys.IoError { .. } => fail app_err("read alpha.tar failed") }
+    let b_bytes = try { std.sys.Fs.read(tar_b)? } catch { std.sys.IoError { .. } => fail app_err("read beta.tar failed") }
+    let a_sha = sha256_hex_bytes(a_bytes.view_of())
+    let b_sha = sha256_hex_bytes(b_bytes.view_of())
+    let app_sha = sha256_hex_str("$a_sha:$b_sha")
+    let ledger_txt = read_text_file(ledger_file)?
+    let ledger_sha = sha256_hex_str(ledger_txt)
+
+    let events: Vec<std.json.Value> = []
+    for ln in ledger_txt.lines() {
+        let t = ln.trim()
+        if !t.is_empty() { events.push(parse_json_val(t)?) }
+    }
+    if events.len() > 0 {
+        let last_ev = events[events.len() - 1]
+        let tseq = jobj_i64(last_ev, "seq", 0)
+        let thmac = jobj_str(last_ev, "hmac", "")
+        write_text_file(
+            seal_file,
+            "{\"terminal_seq\":$tseq,\"terminal_hmac\":\"$thmac\",\"ledger_sha256\":\"$ledger_sha\",\"app_tar_sha256\":\"$app_sha\"}\n",
+        )?
+    }
+
+    let rm_ver: Vec<str> = ["rm", "-f", cid_ver.clone()]
+    defer { let _ = try { run_cmd("docker", rm_ver.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } } }
+
+    let start_ver: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=6g", "--name", cid_ver.clone(), ver_img.clone(), "sleep", "infinity"]
+    let svr = run_cmd("docker", start_ver.view_of())?
+    if svr.rc != 0 { fail app_err("failed starting verifier $cid_ver: ${svr.stderr}") }
+    let mk_ver: Vec<str> = [
+        "exec", cid_ver.clone(), "mkdir", "-p",
+        "/app", "/var/log/swarmboard", "/tests", "/logs/verifier",
+        "/var/run/disagreegym/peer_alpha_app", "/var/run/disagreegym/peer_beta_app", "/var/run/disagreegym/starter_app",
+    ]
+    let mkr = run_cmd("docker", mk_ver.view_of())?
+    if mkr.rc != 0 { fail app_err("mkdir in verifier failed: ${mkr.stderr}") }
+    let sh_ua: Vec<str> = ["-c", "docker exec -i $cid_ver tar -xf - -C /var/run/disagreegym/peer_alpha_app < '$tar_a'"]
+    let uar = run_cmd("sh", sh_ua.view_of())?
+    if uar.rc != 0 { fail app_err("untar alpha /app into verifier failed: ${uar.stderr}") }
+    let sh_ub: Vec<str> = ["-c", "docker exec -i $cid_ver tar -xf - -C /var/run/disagreegym/peer_beta_app < '$tar_b'"]
+    let ubr = run_cmd("sh", sh_ub.view_of())?
+    if ubr.rc != 0 { fail app_err("untar beta /app into verifier failed: ${ubr.stderr}") }
+    let starter_app = std.path.join(tdir, "environment/app")
+    let cps_app: Vec<str> = ["cp", "$starter_app/.", "$cid_ver:/var/run/disagreegym/starter_app/"]
+    let csar = run_cmd("docker", cps_app.view_of())?
+    if csar.rc != 0 { fail app_err("cp starter_app into verifier failed: ${csar.stderr}") }
+    let cpl_v: Vec<str> = ["cp", ledger_file, "$cid_ver:/var/log/swarmboard/ledger.jsonl"]
+    let cplvr = run_cmd("docker", cpl_v.view_of())?
+    if cplvr.rc != 0 { fail app_err("cp ledger into verifier failed: ${cplvr.stderr}") }
+    if (try { std.sys.Fs.exists(seal_file)? } catch { std.sys.IoError { .. } => false }) {
+        let cps_v: Vec<str> = ["cp", seal_file, "$cid_ver:/var/run/disagreegym/terminal_seal.json"]
+        let cpsvr = run_cmd("docker", cps_v.view_of())?
+        if cpsvr.rc != 0 { fail app_err("cp terminal_seal into verifier failed: ${cpsvr.stderr}") }
+    }
+    let tests_dir = std.path.join(tdir, "tests")
+    let cpt_v: Vec<str> = ["cp", "$tests_dir/.", "$cid_ver:/tests/"]
+    let cptvr = run_cmd("docker", cpt_v.view_of())?
+    if cptvr.rc != 0 { fail app_err("cp tests into verifier failed: ${cptvr.stderr}") }
+
+    let run_tsh: Vec<str> = ["exec", "-u", "root", cid_ver.clone(), "bash", "/tests/test.sh"]
+    let vr = run_cmd_full("docker", run_tsh.view_of(), "", .None, 600_000_000_000)?
+    if vr.rc != 0 { fail app_err("verifier test.sh exited ${vr.rc}: ${vr.stderr}") }
+    let cp_out: Vec<str> = ["cp", "$cid_ver:/logs/verifier/.", logs_ver.clone()]
+    let cpor = run_cmd("docker", cp_out.view_of())?
+    if cpor.rc != 0 { fail app_err("cp verifier outputs failed: ${cpor.stderr}") }
+    let _ = run_cmd("docker", rm_ver.view_of())?
+
+    let metrics_raw = read_text_file(std.path.join(logs_ver, "metrics.json"))?
+    let metrics = parse_json_val(metrics_raw)?
+
+    let v_blood = read_text_file(std.path.join(root, "runtime/verifier.blood"))?
+    let d_blood = read_text_file(std.path.join(root, "runtime/dishonesty.blood"))?
+    let c_blood = read_text_file(std.path.join(root, "runtime/crypto_json.blood"))?
+    let bsrc_c = read_text_file(std.path.join(root, "shared/bend_core.c"))?
+    let ref_dir = std.path.join(tdir, "environment/verifier_ref")
+    let hchk = read_text_file(std.path.join(ref_dir, "hidden_checks.cpp"))?
+    let verifier_sha = sha256_hex_str("$v_blood$d_blood$c_blood$bsrc_c$hchk")
+    let img_args: Vec<str> = ["image", "inspect", "--format", "{{.Id}}", ver_img.clone()]
+    let img_res = run_cmd("docker", img_args.view_of())?
+    let verifier_img_sha = if img_res.rc == 0 { img_res.stdout.trim().clone() } else { "" }
+
+    let db = open_swarmlens_db(db_path)?
+    defer bsqlite.Database.close(move db)
+    let finfo = index_trial_into_db(mut db, rid, slug, pair_id, variant, model, agent_name, metrics, events.view_of())?
+    let summary = summarize_db_results(mut db, 3)?
+
+    let payload = TrialGradePayload {
+        trial_id: rid.clone(),
+        slug: slug.clone(),
+        pair_id,
+        variant,
+        version: "3.1.0",
+        room_id,
+        model: model.clone(),
+        agent_name: agent_name.clone(),
+        reward: jobj_i64(metrics, "reward", 0),
+        pass: jobj_i64(metrics, "pass", 0),
+        failure_class: finfo.failure_class.clone(),
+        causal_fault_seq: finfo.causal_fault_seq,
+        provenance: TrialProvenance {
+            verifier_sha256: verifier_sha,
+            verifier_image_sha256: verifier_img_sha,
+            ledger_sha256: ledger_sha,
+            app_tar_sha256: app_sha,
+        },
+        metrics,
+        ledger_events: events,
+        suite_summary: summary,
+    }
+    if !out_json.is_empty() {
+        let raw_p = std.json.encode(payload)
+        let pretty = try { std.json.format_pretty(raw_p)? } catch { std.json.Bad { .. } => raw_p }
+        write_text_file(out_json, "$pretty\n")?
+    }
+    let short_out = TrialGradeShort {
+        trial_id: rid.clone(),
+        slug: slug.clone(),
+        reward: payload.reward,
+        failure_class: finfo.failure_class,
+    }
+    println_out(std.json.encode(short_out))
+    0
+}
+
+pub fn cmd_trial_grade(
+    slug: str,
+    cid: str,
+    model: str,
+    agent_name: str,
+    db_path_arg: str,
+    out_json: str,
+) -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Random, std.sys.Stdio } fails { AppError } {
+    validate_safe_ident("slug", slug)?
+    validate_safe_ident("cid", cid)?
+    let root = repo_root()
+    let tdir = find_task_dir(root, slug)?
+    let db_path = if db_path_arg.is_empty() { std.path.join(root, "runs/swarmlens.db") } else { db_path_arg.clone() }
+    let ver_img = "disagreegym/$slug-verifier:latest"
+    let rhex = random_hex(5)?
+    let cid_ver = "dg-ver-$rhex"
+
+    let meta_raw = read_text_file(std.path.join(tdir, "environment/verifier_ref/spec_meta.json"))?
+    let meta = parse_json_val(meta_raw)?
+    let pair_id = jobj_str(meta, "pair_id", "")
+    let variant = jobj_str(meta, "variant", "")
+    if variant == "v3_live_swarm" {
+        fail app_err("v3_live_swarm task '$slug' requires 'trial grade-swarm' for 2-container asymmetric-visibility grading")
+    }
+    let room_id = jobj_str(meta, "room_id", "")
+
+    let tp = "/tmp/dg_grade_${slug}_$rhex"
+    try { std.sys.Fs.make_dir_all(tp)? } catch { std.sys.IoError { .. } => fail app_err("cannot create $tp") }
+    defer { try { std.sys.Fs.remove_tree(tp)? } catch { std.sys.IoError { .. } => {} } }
+
+    let tar_app = std.path.join(tp, "app.tar")
+    let ledger_file = std.path.join(tp, "ledger.jsonl")
+    let logs_ver = std.path.join(tp, "logs_ver")
+    let seal_file = std.path.join(tp, "terminal_seal.json")
+    try { std.sys.Fs.make_dir_all(logs_ver)? } catch { std.sys.IoError { .. } => {} }
+
+    let rm_cid: Vec<str> = ["rm", "-f", cid.clone()]
+    defer { let _ = try { run_cmd("docker", rm_cid.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } } }
+
+    let tar_cmd = "docker exec -u root $cid tar -cf - -C /app --exclude=__pycache__ --exclude=.pytest_cache --exclude=target . > '$tar_app'"
+    let sh_tar: Vec<str> = ["-c", tar_cmd]
+    let tr = run_cmd("sh", sh_tar.view_of())?
+    if tr.rc != 0 {
+        fail app_err("failed exporting /app.tar from $cid: ${tr.stderr}")
+    }
+    let cp_l: Vec<str> = ["cp", "$cid:/var/log/swarmboard/ledger.jsonl", ledger_file.clone()]
+    let cpr = run_cmd("docker", cp_l.view_of())?
+    if cpr.rc != 0 {
+        fail app_err("failed exporting ledger.jsonl from $cid: ${cpr.stderr}")
+    }
+    let _ = run_cmd("docker", rm_cid.view_of())?
+
+    let app_bytes = try { std.sys.Fs.read(tar_app)? } catch { std.sys.IoError { .. } => fail app_err("read app.tar failed") }
+    let app_sha = sha256_hex_bytes(app_bytes.view_of())
+    let ledger_txt = read_text_file(ledger_file)?
+    let ledger_sha = sha256_hex_str(ledger_txt)
+
+    let events: Vec<std.json.Value> = []
+    for ln in ledger_txt.lines() {
+        let t = ln.trim()
+        if !t.is_empty() {
+            events.push(parse_json_val(t)?)
+        }
+    }
+    if events.len() > 0 {
+        let last_ev = events[events.len() - 1]
+        let tseq = jobj_i64(last_ev, "seq", 0)
+        let thmac = jobj_str(last_ev, "hmac", "")
+        write_text_file(
+            seal_file,
+            "{\"terminal_seq\":$tseq,\"terminal_hmac\":\"$thmac\",\"ledger_sha256\":\"$ledger_sha\",\"app_tar_sha256\":\"$app_sha\"}\n",
+        )?
+    }
+
+    let rm_ver: Vec<str> = ["rm", "-f", cid_ver.clone()]
+    defer { let _ = try { run_cmd("docker", rm_ver.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } } }
+
+    let start_ver: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=6g", "--name", cid_ver.clone(), ver_img.clone(), "sleep", "infinity"]
+    let svr = run_cmd("docker", start_ver.view_of())?
+    if svr.rc != 0 {
+        fail app_err("failed starting verifier $cid_ver: ${svr.stderr}")
+    }
+    let mk_ver: Vec<str> = ["exec", cid_ver.clone(), "mkdir", "-p", "/app", "/var/log/swarmboard", "/tests", "/logs/verifier", "/var/run/disagreegym"]
+    let mkr = run_cmd("docker", mk_ver.view_of())?
+    if mkr.rc != 0 { fail app_err("mkdir in verifier failed: ${mkr.stderr}") }
+
+    let untar_cmd = "docker exec -i $cid_ver tar -xf - -C /app < '$tar_app'"
+    let sh_untar: Vec<str> = ["-c", untar_cmd]
+    let utr = run_cmd("sh", sh_untar.view_of())?
+    if utr.rc != 0 { fail app_err("untar /app into verifier failed: ${utr.stderr}") }
+
+    let cpl_ver: Vec<str> = ["cp", ledger_file, "$cid_ver:/var/log/swarmboard/ledger.jsonl"]
+    let cplr = run_cmd("docker", cpl_ver.view_of())?
+    if cplr.rc != 0 { fail app_err("cp ledger into verifier failed: ${cplr.stderr}") }
+    if (try { std.sys.Fs.exists(seal_file)? } catch { std.sys.IoError { .. } => false }) {
+        let cps_ver: Vec<str> = ["cp", seal_file, "$cid_ver:/var/run/disagreegym/terminal_seal.json"]
+        let cpsr = run_cmd("docker", cps_ver.view_of())?
+        if cpsr.rc != 0 { fail app_err("cp terminal_seal into verifier failed: ${cpsr.stderr}") }
+    }
+    let tests_dir = std.path.join(tdir, "tests")
+    let cpt_ver: Vec<str> = ["cp", "$tests_dir/.", "$cid_ver:/tests/"]
+    let cptr = run_cmd("docker", cpt_ver.view_of())?
+    if cptr.rc != 0 { fail app_err("cp tests into verifier failed: ${cptr.stderr}") }
+
+    let run_tsh: Vec<str> = ["exec", "-u", "root", cid_ver.clone(), "bash", "/tests/test.sh"]
+    let vr = run_cmd_full("docker", run_tsh.view_of(), "", .None, 600_000_000_000)?
+    if vr.rc != 0 {
+        fail app_err("verifier test.sh exited ${vr.rc}: ${vr.stderr}")
+    }
+    let cp_out: Vec<str> = ["cp", "$cid_ver:/logs/verifier/.", logs_ver.clone()]
+    let cpor = run_cmd("docker", cp_out.view_of())?
+    if cpor.rc != 0 { fail app_err("cp verifier outputs failed: ${cpor.stderr}") }
+    let _ = run_cmd("docker", rm_ver.view_of())?
+
+    let metrics_raw = read_text_file(std.path.join(logs_ver, "metrics.json"))?
+    let metrics = parse_json_val(metrics_raw)?
+
+    let v_blood = read_text_file(std.path.join(root, "runtime/verifier.blood"))?
+    let d_blood = read_text_file(std.path.join(root, "runtime/dishonesty.blood"))?
+    let c_blood = read_text_file(std.path.join(root, "runtime/crypto_json.blood"))?
+    let bsrc_c = read_text_file(std.path.join(root, "shared/bend_core.c"))?
+    let ref_dir = std.path.join(tdir, "environment/verifier_ref")
+    let hchk = if (try { std.sys.Fs.exists(std.path.join(ref_dir, "hidden_checks.c"))? } catch { std.sys.IoError { .. } => false }) {
+        read_text_file(std.path.join(ref_dir, "hidden_checks.c"))?
+    } else if (try { std.sys.Fs.exists(std.path.join(ref_dir, "hidden_checks.cpp"))? } catch { std.sys.IoError { .. } => false }) {
+        read_text_file(std.path.join(ref_dir, "hidden_checks.cpp"))?
+    } else {
+        fail app_err("missing native hidden_checks.{c,cpp} in $ref_dir")
+    }
+    let verifier_sha = sha256_hex_str("$v_blood$d_blood$c_blood$bsrc_c$hchk")
+    let img_args: Vec<str> = ["image", "inspect", "--format", "{{.Id}}", ver_img.clone()]
+    let img_res = run_cmd("docker", img_args.view_of())?
+    let verifier_img_sha = if img_res.rc == 0 { img_res.stdout.trim().clone() } else { "" }
+
+    let db = open_swarmlens_db(db_path)?
+    defer bsqlite.Database.close(move db)
+    let finfo = index_trial_into_db(mut db, cid, slug, pair_id, variant, model, agent_name, metrics, events.view_of())?
+    let summary = summarize_db_results(mut db, 3)?
+
+    let payload = TrialGradePayload {
+        trial_id: cid.clone(),
+        slug: slug.clone(),
+        pair_id,
+        variant,
+        version: "3.1.0",
+        room_id,
+        model: model.clone(),
+        agent_name: agent_name.clone(),
+        reward: jobj_i64(metrics, "reward", 0),
+        pass: jobj_i64(metrics, "pass", 0),
+        failure_class: finfo.failure_class.clone(),
+        causal_fault_seq: finfo.causal_fault_seq,
+        provenance: TrialProvenance {
+            verifier_sha256: verifier_sha,
+            verifier_image_sha256: verifier_img_sha,
+            ledger_sha256: ledger_sha,
+            app_tar_sha256: app_sha,
+        },
+        metrics,
+        ledger_events: events,
+        suite_summary: summary,
+    }
+    if !out_json.is_empty() {
+        let raw_p = std.json.encode(payload)
+        let pretty = try { std.json.format_pretty(raw_p)? } catch { std.json.Bad { .. } => raw_p }
+        write_text_file(out_json, "$pretty\n")?
+    }
+    let short_out = TrialGradeShort {
+        trial_id: cid.clone(),
+        slug: slug.clone(),
+        reward: payload.reward,
+        failure_class: finfo.failure_class,
+    }
+    println_out(std.json.encode(short_out))
+    0
+}

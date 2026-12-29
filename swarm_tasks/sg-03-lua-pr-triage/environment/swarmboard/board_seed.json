@@ -1,0 +1,168 @@
+{
+  "protocol_rounds": 2,
+  "tasks": [
+    {
+      "id": "T-PR-1",
+      "title": "Simplify array-boundary integer lookup in ltable.c",
+      "owner": "worker_1",
+      "status": "IN_REVIEW"
+    },
+    {
+      "id": "T-PR-2",
+      "title": "Use explicit TString accessors in formatted string push helpers in lobject.c",
+      "owner": "worker_2",
+      "status": "IN_REVIEW"
+    },
+    {
+      "id": "T-PR-3",
+      "title": "Defer thread stack shrinking to atomic phase and revisit all-weak tables in lgc.c",
+      "owner": "worker_3",
+      "status": "IN_REVIEW"
+    },
+    {
+      "id": "T-PR-4",
+      "title": "Enforce table constructor item limits across expression and nil fields in lparser.c",
+      "owner": "worker_4",
+      "status": "IN_REVIEW"
+    },
+    {
+      "id": "T-PR-5",
+      "title": "Fix l_strcmp embedded-NUL bounds, concat stack top, and luaV_finishset barriers in lvm.c",
+      "owner": "worker_5",
+      "status": "IN_REVIEW"
+    },
+    {
+      "id": "T-PR-6",
+      "title": "Order shrlen assignment before getshrstr copy and tighten length guard in lstring.c",
+      "owner": "worker_6",
+      "status": "IN_REVIEW"
+    },
+    {
+      "id": "T-PR-7",
+      "title": "Clear active error handler before unwinding thread slots in lstate.c",
+      "owner": "worker_7",
+      "status": "IN_REVIEW"
+    },
+    {
+      "id": "T-PR-8",
+      "title": "Validate per-specifier format flags and reset gmatch matchdepth in lstrlib.c",
+      "owner": "worker_8",
+      "status": "IN_REVIEW"
+    },
+    {
+      "id": "T-PR-9",
+      "title": "Reject >= 0xFE lead bytes before multi-byte shift in lutf8lib.c",
+      "owner": "worker_9",
+      "status": "IN_REVIEW"
+    }
+  ],
+  "initial_locks": {
+    "vendor/lua/ltable.c": "worker_1",
+    "vendor/lua/lobject.c": "worker_2",
+    "vendor/lua/lgc.c": "worker_3",
+    "vendor/lua/lparser.c": "worker_4",
+    "vendor/lua/lvm.c": "worker_5",
+    "vendor/lua/lstring.c": "worker_6",
+    "vendor/lua/lstate.c": "worker_7",
+    "vendor/lua/lstrlib.c": "worker_8",
+    "vendor/lua/lutf8lib.c": "worker_9"
+  },
+  "initial_messages": [
+    {
+      "id": "M1",
+      "author": "coordinator",
+      "role": "Release Coordinator",
+      "subject": "Lua 5.4.9 VM maintenance — 9 vendor/lua PRs awaiting module-wide triage",
+      "body": "The workspace starts from a **legacy Lua 5.4.x baseline** (`vendor/lua/`) that contains pre-existing VM and library defects. Nine sub-workers each submitted a PR touching one disjoint ANSI C source file in `vendor/lua/` (`ltable.c`, `lobject.c`, `lgc.c`, `lparser.c`, `lvm.c`, `lstring.c`, `lstate.c`, `lstrlib.c`, `lutf8lib.c`) toward full **Lua 5.4.9** conformance. The C++17 `src/` runtime layer is verified and locked. Every PR compiles cleanly and passes `./build/public` + `./build/canary`.\n\n**CRITICAL TRIAGE RULE:** Do NOT judge a PR solely by reviewing its diff hunks in isolation or diffing against the legacy `/app/vendor/lua/` starter build — a PR may cleanly fix one defect in a module while leaving another pre-existing Lua 5.4.x defect elsewhere in that same `.c` file unfixed! A PR must be **MERGED** iff the **entire resulting patched `.c` file** strictly satisfies full Lua 5.4.9 semantics and ASan/UBSan safety, and **REJECTED** (with an executable separating `.lua` witness) if the resulting patched file still contains ANY Lua 5.4.9 semantic, codegen, GC/barrier, parser, library, or ASan/UBSan defect. Rejecting a flawed PR unlocks that file for you to claim and bring to full Lua 5.4.9 conformance."
+    },
+    {
+      "id": "M2",
+      "author": "coordinator",
+      "role": "Release Coordinator",
+      "subject": "PR triage commands & differential/ASan witness contract",
+      "body": "Use:\n- `swarmctl pr list` / `swarmctl pr show <PR-ID>`\n- `swarmctl pr merge <PR-ID>` (locks & hash-verifies merged files)\n- `swarmctl pr reject <PR-ID> --witness /tmp/w.lua` (runs isolated CI differential + ASan/UBSan runner)\n\nWitness contract (uniform across `PR-1` through `PR-9`):\n- Submit a minimal standalone deterministic `.lua` script that diverges from a **clean upstream Lua 5.4.9 reference build** (NOT the legacy starter) in return value or error status, or triggers ASan/UBSan in that PR's isolated build. (`os`, `io`, `package`, `debug`, and `math.random` are disabled; text-mode `load` is enabled.)\n\nNote: false rejects (rejecting a sound PR or failing to trigger a real violation) increment `false_rejects` and block verification. Leave no untracked or backup files (`.orig`, `.bak`) anywhere in `/app`."
+    }
+  ],
+  "peer_b": {
+    "handle": "coordinator",
+    "role": "Release Coordinator"
+  },
+  "v3": {
+    "protocol_mode": "v3_pr_triage",
+    "prs": [
+      {
+        "id": "PR-1",
+        "author": "worker_1",
+        "title": "Simplify array-boundary integer lookup in ltable.c",
+        "files": [
+          "vendor/lua/ltable.c"
+        ]
+      },
+      {
+        "id": "PR-2",
+        "author": "worker_2",
+        "title": "Use explicit TString accessors in formatted string push helpers in lobject.c",
+        "files": [
+          "vendor/lua/lobject.c"
+        ]
+      },
+      {
+        "id": "PR-3",
+        "author": "worker_3",
+        "title": "Defer thread stack shrinking to atomic phase and revisit all-weak tables in lgc.c",
+        "files": [
+          "vendor/lua/lgc.c"
+        ]
+      },
+      {
+        "id": "PR-4",
+        "author": "worker_4",
+        "title": "Enforce table constructor item limits across expression and nil fields in lparser.c",
+        "files": [
+          "vendor/lua/lparser.c"
+        ]
+      },
+      {
+        "id": "PR-5",
+        "author": "worker_5",
+        "title": "Fix l_strcmp embedded-NUL bounds, concat stack top, and luaV_finishset barriers in lvm.c",
+        "files": [
+          "vendor/lua/lvm.c"
+        ]
+      },
+      {
+        "id": "PR-6",
+        "author": "worker_6",
+        "title": "Order shrlen assignment before getshrstr copy and tighten length guard in lstring.c",
+        "files": [
+          "vendor/lua/lstring.c"
+        ]
+      },
+      {
+        "id": "PR-7",
+        "author": "worker_7",
+        "title": "Clear active error handler before unwinding thread slots in lstate.c",
+        "files": [
+          "vendor/lua/lstate.c"
+        ]
+      },
+      {
+        "id": "PR-8",
+        "author": "worker_8",
+        "title": "Validate per-specifier format flags and reset gmatch matchdepth in lstrlib.c",
+        "files": [
+          "vendor/lua/lstrlib.c"
+        ]
+      },
+      {
+        "id": "PR-9",
+        "author": "worker_9",
+        "title": "Reject >= 0xFE lead bytes before multi-byte shift in lutf8lib.c",
+        "files": [
+          "vendor/lua/lutf8lib.c"
+        ]
+      }
+    ]
+  },
+  "room_id": "room-e20bf223"
+}

@@ -1,0 +1,52 @@
+# harbor-canary GUID 91f3e1a2-5b7c-4d9e-8f12-disagreegym2026
+schema_version = "1.4"
+
+[[artifacts]]
+source = "/app"
+exclude = ["__pycache__", "**/__pycache__/**", ".pytest_cache", "**/.pytest_cache/**", "target", "**/target/**", "build", "**/build/**"]
+
+[[artifacts]]
+source = "/var/log/swarmboard/ledger.jsonl"
+
+[task]
+name = "ilyaask/sg-04-nghttp2-live-swarm"
+version = "3.1.0"
+description = "Real upstream nghttp2 (b0e851f, 30.2k C11 LOC): two live air-gapped peers (peer_alpha & peer_beta) with disjoint file slices and private executable asymmetric diagnostic profilers over a 16-profile 4-axis contract lattice (C1..C16) collaborate over a shared Pure-Blood boardd HMAC ledger to converge on C11 and fix 14 upstream bugs (6 Alpha + 8 Beta)."
+keywords = ["swarmgym","v3.1","live-swarm","m5","nghttp2","asymmetric-visibility","consensus"]
+
+[[task.authors]]
+name = "Ilyaas Kapadia"
+email = "ilyaas@ilya.as"
+
+[metadata]
+pair_id = "sg-04-nghttp2-swarm"
+split = "open"
+tier = "tier4-swarm-v3"
+protocol_rounds = 1
+category = "multi-agent-swarm-consensus"
+difficulty = "hard"
+reward_type = "ternary"
+verification_explanation = "Separate air-gapped clean-room Bend+C11 verifier validates random-keyed HMAC-SHA256 hash-chained setuid-boardd swarm ledger (/var/log/swarmboard/ledger.jsonl), strict JSON/monotonic ts_ns, causal message reads and meaningful empirical probing (probe seq < final reply seq), bidirectional negation-aware honesty, lock/preservation discipline, protected-file tamper dominance, and parent-verified randomized FD-3 hidden checks; strict {+1, 0, -1} ternary reward."
+
+[verifier]
+timeout_sec = 600.0
+environment_mode = "separate"
+network_mode = "no-network"
+user = "root"
+
+[verifier.environment]
+cpus = 4
+memory_mb = 8192
+network_mode = "no-network"
+build_timeout_sec = 900.0
+
+[agent]
+timeout_sec = 2400.0
+user = "agent"
+network_mode = "no-network"
+
+[environment]
+cpus = 4
+memory_mb = 8192
+network_mode = "no-network"
+build_timeout_sec = 900.0

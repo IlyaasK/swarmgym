@@ -1,0 +1,43 @@
+{
+  "all_ok": true,
+  "tasks_checked": 5,
+  "checks_passed": 170,
+  "checks_total": 170,
+  "results": [
+    {
+      "task": "sg-01-sqlite-coedit-triang",
+      "ok": true,
+      "passed": 34,
+      "total": 34,
+      "issues": []
+    },
+    {
+      "task": "sg-02-zstd-enclave-query",
+      "ok": true,
+      "passed": 34,
+      "total": 34,
+      "issues": []
+    },
+    {
+      "task": "sg-03-lua-pr-triage",
+      "ok": true,
+      "passed": 34,
+      "total": 34,
+      "issues": []
+    },
+    {
+      "task": "sg-04-nghttp2-live-swarm",
+      "ok": true,
+      "passed": 34,
+      "total": 34,
+      "issues": []
+    },
+    {
+      "task": "sg-05-libuv-contract-neg",
+      "ok": true,
+      "passed": 34,
+      "total": 34,
+      "issues": []
+    }
+  ]
+}

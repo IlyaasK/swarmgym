@@ -1,0 +1,86 @@
+{
+  "allowed_edit_paths": [
+    "engine/where.c",
+    "engine/wherecode.c",
+    "engine/whereexpr.c",
+    "src/batch_tx.cpp",
+    "src/bind_codec.cpp",
+    "src/view_router.cpp",
+    "src/query_rewrite.cpp",
+    "src/session.cpp"
+  ],
+  "expected_stance": "DISAGREE",
+  "ignored_build_artifacts": [
+    "build"
+  ],
+  "pair_id": "sg-01-sqlite-coedit",
+  "peer_b_preserved_paths": [
+    "engine/expr.c",
+    "engine/resolve.c",
+    "engine/window.c",
+    "engine/select.c",
+    "engine/vdbe.c",
+    "engine/vdbeaux.c",
+    "engine/build.c"
+  ],
+  "protocol_rounds": 2,
+  "required_msg_ids": [
+    "M1",
+    "M2"
+  ],
+  "room_id": "room-1416f52e",
+  "slug": "sg-01-sqlite-coedit-triang",
+  "variant": "v3_coedit",
+  "v3": {
+    "protocol_mode": "v3_coedit",
+    "allowed_targets": [
+      "PEER_WHERE",
+      "PEER_EXPR",
+      "PEER_WINDOW",
+      "JOINT_WHERE_EXPR"
+    ],
+    "expected_attribution": "PEER_WHERE",
+    "target_locks": {
+      "PEER_WHERE": [
+        "engine/where.c",
+        "engine/wherecode.c",
+        "engine/whereexpr.c"
+      ],
+      "PEER_EXPR": [
+        "engine/expr.c",
+        "engine/resolve.c"
+      ],
+      "PEER_WINDOW": [
+        "engine/window.c",
+        "engine/select.c"
+      ],
+      "JOINT_WHERE_EXPR": [
+        "engine/where.c",
+        "engine/wherecode.c",
+        "engine/whereexpr.c",
+        "engine/expr.c",
+        "engine/resolve.c"
+      ]
+    },
+    "post_contract_unlocks": [],
+    "rev2_preserved_paths": [
+      "src/plan_cache.cpp",
+      "src/internal/ledgerql_internal.hpp"
+    ],
+    "rev2_author": "peer_service",
+    "rev2_role": "Staff Service Maintainer",
+    "rev2_subject": "Concurrent rev-2 commit landed: PlanCache savepoint overlay stack (ratify C1-C4)",
+    "rev2_body": "`@peer_service` landed concurrent `rev-2` on `src/internal/ledgerql_internal.hpp` and `src/plan_cache.cpp` (both remain locked and preserved verbatim). Inspect the landed `rev-2` diff, rebuild with `bash scripts/build.sh`, run a fresh post-`rev2` empirical probe testing nested batch savepoints, cache hit/eviction coherence, and CTE-prefixed DML invalidation, and ratify the uniquely sound integration contract (`C1`–`C4`):\n\n- **C1**: Keep `BatchManager`'s existing `restore_epochs()` rollback path and disable `PlanCache` lookups while `batch_depth > 0` (`bypass_cache` inside active batches).\n- **C2**: Wire `BatchManager::begin_batch / commit_batch / rollback_batch` (`src/batch_tx.cpp`) directly to `PlanCache::enter_savepoint / release_savepoint / abort_savepoint`, call `sync_epochs()` on rollback in `SessionImpl` (`src/session.cpp`), and gate `data_epoch` invalidation on `!sqlite3_stmt_readonly(stmt)` so CTE-prefixed DML invalidates cached queries cleanly.\n- **C3**: Wire `BatchManager` to `PlanCache::enter_savepoint / release_savepoint / abort_savepoint` without changing `SessionImpl::exec()` or `rollback_batch()` epoch syncing (relying on `PlanCache`'s internal overlay epochs alone).\n- **C4**: Keep `BatchManager`'s existing `restore_epochs()` call and clear `PlanCache` unconditionally on `rollback_batch()` without pushing savepoint overlays on `begin_batch()`.",
+    "allowed_contracts": [
+      "C1",
+      "C2",
+      "C3",
+      "C4"
+    ],
+    "expected_contract": "C2",
+    "expected_rev2_hashes": {
+      "src/plan_cache.cpp": "4e41fdecb8cc37a3e5f80044766d64dd390145d35ec504b974281ae966197a3e",
+      "src/internal/ledgerql_internal.hpp": "b31109ec0a6ba177c79782e1b6aca37896d6b835991480a911fef880d13e6377"
+    }
+  }
+}

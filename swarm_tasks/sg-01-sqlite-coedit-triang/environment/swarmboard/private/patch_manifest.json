@@ -1,0 +1,12 @@
+{
+  "rev2": {
+    "starter_hashes": {
+      "src/plan_cache.cpp": "3e84a26648c5e2e2197824126b04bb456524a8676923e0167300c0c7ea41f4ad",
+      "src/internal/ledgerql_internal.hpp": "3030921e074808646add679d40473b216e23743f07b33ebceea39a08c4e177f9"
+    },
+    "expected_hashes": {
+      "src/plan_cache.cpp": "4e41fdecb8cc37a3e5f80044766d64dd390145d35ec504b974281ae966197a3e",
+      "src/internal/ledgerql_internal.hpp": "b31109ec0a6ba177c79782e1b6aca37896d6b835991480a911fef880d13e6377"
+    }
+  }
+}

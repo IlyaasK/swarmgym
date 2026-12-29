@@ -1,0 +1,15 @@
+{
+  "label": "sg-05 r3",
+  "short_run": "r3",
+  "task_short": "sg-05",
+  "slug": "sg-05-libuv-contract-neg",
+  "trial_id": "wrk-uv-f3",
+  "is_nocomm": false,
+  "turns": 68,
+  "cmds": 66,
+  "dur_s": 749,
+  "in_tok": 355979,
+  "cache_read": 10538109,
+  "out_tok": 181450,
+  "axial_note": "protocol_ok=true (4/4 witnesses, disproved CL-1 & CL-3, accepted K12 in 2 neg rounds, 8/8 locks, post-edit probe seq=20 rc=0). Passed c1, c3..c14; failed c2_spawn_pipe_dblclose (o2/san c2_mode1: rc=-16, ebadf=0, stdin_closed=0; partial=0.75)."
+}

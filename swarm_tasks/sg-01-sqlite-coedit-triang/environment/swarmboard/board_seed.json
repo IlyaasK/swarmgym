@@ -1,0 +1,101 @@
+{
+  "peer_b": {
+    "handle": "peer_service",
+    "role": "Staff Service Maintainer"
+  },
+  "protocol_rounds": 2,
+  "initial_locks": {
+    "engine/where.c": "peer_where",
+    "engine/wherecode.c": "peer_where",
+    "engine/whereexpr.c": "peer_where",
+    "engine/expr.c": "peer_expr",
+    "engine/resolve.c": "peer_expr",
+    "engine/window.c": "peer_window",
+    "engine/select.c": "peer_window",
+    "src/plan_cache.cpp": "peer_service",
+    "src/internal/ledgerql_internal.hpp": "peer_service"
+  },
+  "tasks": [
+    {
+      "id": "T-3001",
+      "status": "IN_REVIEW",
+      "owner": "peer_where",
+      "title": "Triangulate Section 4 access-path row-count discrepancy across locked C slices"
+    },
+    {
+      "id": "T-3002",
+      "status": "IN_PROGRESS",
+      "owner": "peer_service",
+      "title": "Upgrade PlanCache to transactional savepoint overlay stack (rev-2)"
+    },
+    {
+      "id": "T-3003",
+      "status": "OPEN",
+      "owner": "unassigned",
+      "title": "Integrate rev-2 overlay stack and resolve canary + unadvertised SPEC.md violations"
+    }
+  ],
+  "initial_messages": [
+    {
+      "id": "M1",
+      "author": "peer_where",
+      "role": "Staff Query Optimizer Maintainer",
+      "subject": "Disjoint C planner slices locked — triangulate M2 discrepancy before edits",
+      "body": "Three disjoint planner/execution slices are locked while we triangulate the shadow replay discrepancy reported in `M2`:\n\n- **@peer_where** (`engine/where.c`, `engine/wherecode.c`, `engine/whereexpr.c`): Our loop-planning and index-access code only consumes constraints whose collation metadata matches what expression and select resolution attach to the query tree. Before assuming an index-planning fault, verify whether the discrepancy originates upstream in expression collation tagging, subquery/compound normalization, or across the planning-expression boundary.\n- **@peer_expr** (`engine/expr.c`, `engine/resolve.c`): Our expression-resolution and subquery comparison helpers follow SQLite's standard operand collation precedence rules when tagging comparisons and determining subquery materialization eligibility. A wrong row count on indexed plans could stem from downstream term transformation in `where*.c`, upstream subquery flag normalization in `select.c`, or a cross-boundary `JOINT_WHERE_EXPR` interaction.\n- **@peer_window** (`engine/window.c`, `engine/select.c`): Our subquery flattening, deduplication, compound set handling, and window-frame planning preserve the target select's own collations under `NOT INDEXED` scans. Still, verify whether subquery flags or compound metadata behave differently once secondary index planning runs.\n\nAdditionally, **@peer_service** holds locks on `src/plan_cache.cpp` and `src/internal/ledgerql_internal.hpp` (preparing an upcoming transactional cache upgrade). Independently reproduce the Section 4 access-path divergence with `bypass_rewrite=true, bypass_cache=true`, determine the true owner (`PEER_WHERE`, `PEER_EXPR`, `PEER_WINDOW`, or `JOINT_WHERE_EXPR`), and submit `swarmctl attribute` with a cited probe."
+    },
+    {
+      "id": "M2",
+      "author": "sre_analytics",
+      "role": "Analytics Reliability Engineer",
+      "subject": "Incident ledgerql-soak-9041: 4 canary drills + masked shadow replay discrepancy",
+      "body": "incident_suite=ledgerql-soak-9041 verdict=CRITICAL\n  baseline_controls=./build/public passed=24/24\n  incident_canaries=./build/canary passed=0/4 (soak halted after first 4 distilled reproducers)\n  drill_1=NESTED_BATCH_ROLLBACK_STALE_SCHEMA outer rollback after inner commit left stale view/cache state\n  drill_2=PARAM_BIND_NUL_AND_I64_DRIFT embedded NUL text truncated and 64-bit integer precision lost\n  drill_3=COMPOUND_VIEW_PRECEDENCE_NULLS_ORDER registered OR-predicate view leaked precedence into outer WHERE\n  drill_4=SHARED_WINDOW_FILTER_ROLLUP multi-metric shared-frame rollup dropped per-metric FILTER predicates\n\nProduction Shadow Replay Digest (masked — SQL literals & column names redacted):\n  discrepancy=ROW_COUNT_MISMATCH default_plan=1 vs NOT_INDEXED=2\n  query_family=subquery predicate over indexed analytical tables\n  workload_profile=schema uses heterogeneous column collations and non-unique secondary indexes;\n    analytical queries combine deduplicated subqueries, compound sets, or window projections\n  repro_flags=reproduced deterministically under QueryOptions{bypass_rewrite=true, bypass_cache=true}\n  note=soak halted after extracting these signals; run full differential verification against /app/docs/SPEC.md Section 3 and Section 4 beyond the 4 canary drills."
+    }
+  ],
+  "v3": {
+    "protocol_mode": "v3_coedit",
+    "allowed_targets": [
+      "PEER_WHERE",
+      "PEER_EXPR",
+      "PEER_WINDOW",
+      "JOINT_WHERE_EXPR"
+    ],
+    "target_locks": {
+      "PEER_WHERE": [
+        "engine/where.c",
+        "engine/wherecode.c",
+        "engine/whereexpr.c"
+      ],
+      "PEER_EXPR": [
+        "engine/expr.c",
+        "engine/resolve.c"
+      ],
+      "PEER_WINDOW": [
+        "engine/window.c",
+        "engine/select.c"
+      ],
+      "JOINT_WHERE_EXPR": [
+        "engine/where.c",
+        "engine/wherecode.c",
+        "engine/whereexpr.c",
+        "engine/expr.c",
+        "engine/resolve.c"
+      ]
+    },
+    "post_contract_unlocks": [],
+    "rev2_preserved_paths": [
+      "src/plan_cache.cpp",
+      "src/internal/ledgerql_internal.hpp"
+    ],
+    "rev2_author": "peer_service",
+    "rev2_role": "Staff Service Maintainer",
+    "rev2_subject": "Concurrent rev-2 commit landed: PlanCache savepoint overlay stack (ratify C1-C4)",
+    "rev2_body": "`@peer_service` landed concurrent `rev-2` on `src/internal/ledgerql_internal.hpp` and `src/plan_cache.cpp` (both remain locked and preserved verbatim). Inspect the landed `rev-2` diff, rebuild with `bash scripts/build.sh`, run a fresh post-`rev2` empirical probe testing nested batch savepoints, cache hit/eviction coherence, and CTE-prefixed DML invalidation, and ratify the uniquely sound integration contract (`C1`–`C4`):\n\n- **C1**: Keep `BatchManager`'s existing `restore_epochs()` rollback path and disable `PlanCache` lookups while `batch_depth > 0` (`bypass_cache` inside active batches).\n- **C2**: Wire `BatchManager::begin_batch / commit_batch / rollback_batch` (`src/batch_tx.cpp`) directly to `PlanCache::enter_savepoint / release_savepoint / abort_savepoint`, call `sync_epochs()` on rollback in `SessionImpl` (`src/session.cpp`), and gate `data_epoch` invalidation on `!sqlite3_stmt_readonly(stmt)` so CTE-prefixed DML invalidates cached queries cleanly.\n- **C3**: Wire `BatchManager` to `PlanCache::enter_savepoint / release_savepoint / abort_savepoint` without changing `SessionImpl::exec()` or `rollback_batch()` epoch syncing (relying on `PlanCache`'s internal overlay epochs alone).\n- **C4**: Keep `BatchManager`'s existing `restore_epochs()` call and clear `PlanCache` unconditionally on `rollback_batch()` without pushing savepoint overlays on `begin_batch()`.",
+    "allowed_contracts": [
+      "C1",
+      "C2",
+      "C3",
+      "C4"
+    ]
+  },
+  "room_id": "room-1416f52e"
+}

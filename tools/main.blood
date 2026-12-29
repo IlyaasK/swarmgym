@@ -1,0 +1,254 @@
+namespace disagreegym
+
+priv fn print_usage() needs { std.sys.Stdio } {
+    let u = ""
+    u.push("SwarmGym v3.1.0 & SwarmLens Native Blood CLI\n\n")
+    u.push("Usage:\n")
+    u.push("  disagreegym codegen-bend\n")
+    u.push("  disagreegym build [--docker] [--only <substr>]\n")
+    u.push("  disagreegym redteam [--only <substr>] [--out <path>]\n")
+    u.push("  disagreegym trial start --slug <slug> --cid <cid>\n")
+    u.push("  disagreegym trial grade --slug <slug> --cid <cid> [--model <m>] [--agent <a>] [--db <p>] [--out-json <p>]\n")
+    u.push("  disagreegym trial start-swarm --slug <slug> --run-id <rid>\n")
+    u.push("  disagreegym trial grade-swarm --slug <slug> --run-id <rid> [--model <m>] [--agent <a>] [--db <p>] [--out-json <p>]\n")
+    u.push("  disagreegym site\n")
+    u.push("  disagreegym export-swarm-site <out.json>\n")
+    u.push("  disagreegym readme\n")
+    u.push("  disagreegym rl-data-qa [<records.jsonl>] [--k 1 5 ...] [--min-samples 16] [--export]\n")
+    u.push("  swarmlens qc [paths...]\n")
+    u.push("  swarmlens rl-data-qa [<records.jsonl>] [--k 1 5 ...] [--min-samples 16] [--export]\n")
+    u.push("  swarmlens summary [--db <path>]\n")
+    u.push("  swarmlens query <term> [--db <path>]\n")
+    u.push("  swarmlens reindex [--trials-dir <dir>] [--db <path>]\n")
+    eprintln_err(u)
+}
+
+priv fn dispatch_swarmlens(args: [str]) -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { AppError } {
+    if args.is_empty() {
+        print_usage()
+        return 2
+    }
+    let root = repo_root()
+    let verb = args[0]
+    if verb == "qc" {
+        let paths: Vec<str> = []
+        let i: u64 = 1
+        while i < args.len() {
+            paths.push(args[i].clone())
+            i = i + 1
+        }
+        if paths.is_empty() {
+            paths.push(std.path.join(root, "swarm_tasks"))
+        }
+        let tdirs = discover_task_dirs(paths.view_of())
+        let rep = run_qc_on_dirs(tdirs.view_of())
+        let raw = std.json.encode(rep)
+        let pretty = try { std.json.format_pretty(raw)? } catch { std.json.Bad { .. } => raw }
+        println_out(pretty)
+        return if rep.all_ok { 0 } else { 1 }
+    }
+    if verb == "summary" {
+        let db_path = std.path.join(root, "runs/swarmlens.db")
+        let i: u64 = 1
+        while i + 1 < args.len() {
+            if args[i] == "--db" {
+                db_path = args[i + 1].clone()
+                i = i + 2
+            } else {
+                i = i + 1
+            }
+        }
+        let db = try { bsqlite.Database.open(db_path)? } catch { _ => fail app_err("cannot open $db_path") }
+        defer bsqlite.Database.close(move db)
+        let sum = summarize_v3_db_results(mut db)?
+        let raw = std.json.encode(sum)
+        let pretty = try { std.json.format_pretty(raw)? } catch { std.json.Bad { .. } => raw }
+        println_out(pretty)
+        return 0
+    }
+    if verb == "query" {
+        if args.len() < 2 {
+            fail app_err("Usage: swarmlens query <term> [--db <path>]")
+        }
+        let term = args[1]
+        let db_path = std.path.join(root, "runs/swarmlens.db")
+        let i: u64 = 2
+        while i + 1 < args.len() {
+            if args[i] == "--db" {
+                db_path = args[i + 1].clone()
+                i = i + 2
+            } else {
+                i = i + 1
+            }
+        }
+        let hits = query_swarmlens_db(db_path, term)?
+        let raw = std.json.encode(hits)
+        let pretty = try { std.json.format_pretty(raw)? } catch { std.json.Bad { .. } => raw }
+        println_out(pretty)
+        return 0
+    }
+    if verb == "reindex" {
+        let trials_dir = std.path.join(root, "runs/trials")
+        let db_path = std.path.join(root, "runs/swarmlens.db")
+        let i: u64 = 1
+        while i + 1 < args.len() {
+            if args[i] == "--trials-dir" {
+                trials_dir = args[i + 1].clone()
+                i = i + 2
+            } else if args[i] == "--db" {
+                db_path = args[i + 1].clone()
+                i = i + 2
+            } else {
+                i = i + 1
+            }
+        }
+        let n = reindex_trials_dir(trials_dir, db_path)?
+        println_out("Indexed $n trial ledgers into $db_path (pure-Blood bsqlite)")
+        return 0
+    }
+    if verb == "rl-data-qa" {
+        let sub: Vec<str> = []
+        let i: u64 = 1
+        while i < args.len() {
+            sub.push(args[i].clone())
+            i = i + 1
+        }
+        return cmd_rl_data_qa(sub.view_of())?
+    }
+    print_usage()
+    2
+}
+
+priv fn run_cli() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Random, std.sys.Stdio } fails { AppError } {
+    let args = std.os.args()
+    let argv0 = std.sys.Env.arg(0) ?? ""
+    if argv0.ends_with("swarmlens") {
+        return dispatch_swarmlens(args.view_of())?
+    }
+    if args.is_empty() {
+        print_usage()
+        return 2
+    }
+    let verb = args[0]
+    if verb == "swarmlens" || verb == "qc" || verb == "summary" || verb == "query" || verb == "reindex" {
+        if verb == "swarmlens" {
+            let sub = args.slice(1, args.len())
+            return dispatch_swarmlens(sub.view_of())?
+        }
+        return dispatch_swarmlens(args.view_of())?
+    }
+    if verb == "codegen-bend" {
+        return cmd_codegen_bend()?
+    }
+    if verb == "build" {
+        let docker = false
+        let only = ""
+        let i: u64 = 1
+        while i < args.len() {
+            if args[i] == "--docker" {
+                docker = true
+                i = i + 1
+            } else if args[i] == "--only" && i + 1 < args.len() {
+                only = args[i + 1].clone()
+                i = i + 2
+            } else {
+                fail app_err("unknown build flag: ${args[i]}")
+            }
+        }
+        return cmd_build(docker, only)?
+    }
+    if verb == "redteam" {
+        let only = ""
+        let out_p = ""
+        let i: u64 = 1
+        while i < args.len() {
+            if args[i] == "--only" && i + 1 < args.len() {
+                only = args[i + 1].clone()
+                i = i + 2
+            } else if args[i] == "--out" && i + 1 < args.len() {
+                out_p = args[i + 1].clone()
+                i = i + 2
+            } else {
+                fail app_err("unknown redteam flag: ${args[i]}")
+            }
+        }
+        return cmd_redteam(only, out_p)?
+    }
+    if verb == "trial" {
+        if args.len() < 2 {
+            fail app_err("Usage: disagreegym trial <start|grade> ...")
+        }
+        let sub = args[1]
+        let slug = ""
+        let cid = ""
+        let rid = ""
+        let model = "gemini-helium-high"
+        let agent = "helium-isolated-v1.1"
+        let db_p = ""
+        let out_j = ""
+        let i: u64 = 2
+        while i + 1 < args.len() {
+            if args[i] == "--slug" { slug = args[i + 1].clone(); i = i + 2 }
+            else if args[i] == "--cid" { cid = args[i + 1].clone(); i = i + 2 }
+            else if args[i] == "--run-id" { rid = args[i + 1].clone(); i = i + 2 }
+            else if args[i] == "--model" { model = args[i + 1].clone(); i = i + 2 }
+            else if args[i] == "--agent" { agent = args[i + 1].clone(); i = i + 2 }
+            else if args[i] == "--db" { db_p = args[i + 1].clone(); i = i + 2 }
+            else if args[i] == "--out-json" { out_j = args[i + 1].clone(); i = i + 2 }
+            else { fail app_err("unknown trial option: ${args[i]}") }
+        }
+        if sub == "start-swarm" {
+            if slug.is_empty() || rid.is_empty() { fail app_err("--slug and --run-id are required") }
+            return cmd_trial_start_swarm(slug, rid)?
+        }
+        if sub == "grade-swarm" {
+            if slug.is_empty() || rid.is_empty() { fail app_err("--slug and --run-id are required") }
+            return cmd_trial_grade_swarm(slug, rid, model, agent, db_p, out_j)?
+        }
+        if slug.is_empty() || cid.is_empty() {
+            fail app_err("--slug and --cid are required")
+        }
+        if sub == "start" {
+            return cmd_trial_start(slug, cid)?
+        }
+        if sub == "grade" {
+            return cmd_trial_grade(slug, cid, model, agent, db_p, out_j)?
+        }
+        fail app_err("unknown trial subcommand: $sub")
+    }
+    if verb == "site" {
+        return cmd_site()?
+    }
+    if verb == "export-swarm-site" {
+        let out_p = if args.len() >= 2 { args[1].clone() } else { std.path.join(repo_root(), "site/swarm_data.json") }
+        return cmd_export_swarm_site(out_p)?
+    }
+    if verb == "readme" {
+        return cmd_readme()?
+    }
+    if verb == "rl-data-qa" {
+        let sub: Vec<str> = []
+        let i: u64 = 1
+        while i < args.len() {
+            sub.push(args[i].clone())
+            i = i + 1
+        }
+        return cmd_rl_data_qa(sub.view_of())?
+    }
+    print_usage()
+    2
+}
+
+pub fn main() needs { std.sys.Host } {
+    let code = try {
+        run_cli()?
+    } catch {
+        AppError { msg } => {
+            eprintln_err("Error: $msg")
+            1
+        }
+    }
+    if code != 0 {
+        std.sys.Process.exit(code.to_u8())
+    }
+}

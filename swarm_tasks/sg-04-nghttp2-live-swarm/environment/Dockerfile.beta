@@ -1,0 +1,6 @@
+FROM disagreegym/sg-04-nghttp2-live-swarm-env:latest
+USER root
+RUN rm -f /app/tests/alpha_local.c /usr/local/bin/swarmctl /usr/local/bin/swarmctl-alpha && \
+    mv /usr/local/bin/swarmctl-beta /usr/local/bin/swarmctl && \
+    chown boardd:boardd /usr/local/bin/swarmctl && chmod 6755 /usr/local/bin/swarmctl
+USER agent

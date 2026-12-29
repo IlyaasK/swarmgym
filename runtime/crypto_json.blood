@@ -1,0 +1,480 @@
+namespace dg_runtime
+
+pub const GENESIS_HASH: str = "0000000000000000000000000000000000000000000000000000000000000000"
+
+@derive(std.Show)
+pub struct RtError {
+    pub msg: str,
+}
+
+pub fn rt_err(msg: str) -> RtError {
+    RtError { msg: msg.clone() }
+}
+
+pub fn print_out(s: str) needs { std.sys.Stdio } {
+    let b = std.bytes.of_str(s)
+    try { std.sys.Stdio.write_out(b.view_of())? } catch { std.sys.IoError { .. } => {} }
+}
+
+pub fn println_out(s: str) needs { std.sys.Stdio } {
+    print_out("$s\n")
+}
+
+pub fn eprintln_err(s: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(s)
+}
+
+pub fn bytes_to_hex(data: [u8]) -> str {
+    let hex_chars = "0123456789abcdef"
+    let out = std.bytes.Bytes.with_capacity(data.len() * 2)
+    let i: u64 = 0
+    while i < data.len() {
+        let b = data[i]
+        out.push_byte(hex_chars.byte((b >> 4).to_u64()))
+        out.push_byte(hex_chars.byte((b & 15u8).to_u64()))
+        i = i + 1
+    }
+    try { out.to_str()? } catch { std.Malformed { .. } => "" }
+}
+
+pub fn sha256_bytes(data: [u8]) -> Vec<u8> {
+    let dig = std.crypto.sha256(data)
+    let out: Vec<u8> = []
+    let i: u64 = 0
+    while i < 32 {
+        out.push(dig[i])
+        i = i + 1
+    }
+    out
+}
+
+pub fn sha256_hex_bytes(data: [u8]) -> str {
+    let v = sha256_bytes(data)
+    bytes_to_hex(v.view_of())
+}
+
+pub fn sha256_file_nofollow(path: str) -> str needs { std.sys.Fs } fails { RtError } {
+    let b = try {
+        std.sys.Fs.read_regular_bounded_nofollow(path, 128u64 * 1024u64 * 1024u64)?
+    } catch {
+        std.sys.IoError { .. } => fail rt_err("cannot read regular file $path"),
+    }
+    sha256_hex_bytes(b.view_of())
+}
+
+pub fn hmac_sha256_hex(key: [u8], msg: [u8]) -> str {
+    let kblock: Vec<u8> = []
+    let i: u64 = 0
+    while i < 64 {
+        kblock.push(0u8)
+        i = i + 1
+    }
+    if key.len() > 64 {
+        let kh = sha256_bytes(key)
+        let j: u64 = 0
+        while j < 32 {
+            kblock[j] = kh[j]
+            j = j + 1
+        }
+    } else {
+        let j: u64 = 0
+        while j < key.len() {
+            kblock[j] = key[j]
+            j = j + 1
+        }
+    }
+
+    let inner_in = std.bytes.Bytes.with_capacity(64 + msg.len())
+    let k: u64 = 0
+    while k < 64 {
+        inner_in.push_byte(kblock[k] ^ 0x36u8)
+        k = k + 1
+    }
+    inner_in.push_bytes(msg)
+    let inner_dig = sha256_bytes(inner_in.view_of())
+
+    let outer_in = std.bytes.Bytes.with_capacity(96)
+    let m: u64 = 0
+    while m < 64 {
+        outer_in.push_byte(kblock[m] ^ 0x5cu8)
+        m = m + 1
+    }
+    outer_in.push_bytes(inner_dig.view_of())
+    let outer_dig = sha256_bytes(outer_in.view_of())
+    bytes_to_hex(outer_dig.view_of())
+}
+
+pub fn ct_eq_str(a: str, b: str) -> bool {
+    let ba = std.bytes.of_str(a)
+    let bb = std.bytes.of_str(b)
+    if ba.len() != bb.len() {
+        return false
+    }
+    let diff: u8 = 0u8
+    let i: u64 = 0
+    while i < ba.len() {
+        diff = diff | (ba[i] ^ bb[i])
+        i = i + 1
+    }
+    diff == 0u8
+}
+
+pub fn read_file_nofollow_bounded(path: str, max_bytes: u64) -> str needs { std.sys.Fs } fails { RtError } {
+    let b = try {
+        std.sys.Fs.read_regular_bounded_nofollow(path, max_bytes)?
+    } catch {
+        std.sys.IoError { .. } => fail rt_err("read_regular_bounded_nofollow failed: $path"),
+    }
+    try { b.to_str()? } catch { std.Malformed { .. } => fail rt_err("invalid UTF-8 in $path") }
+}
+
+pub fn read_file_nofollow_text(path: str) -> str needs { std.sys.Fs } fails { RtError } {
+    read_file_nofollow_bounded(path, 64u64 * 1024u64 * 1024u64)?
+}
+
+pub fn write_file_atomic_str(path: str, content: str) needs { std.sys.Fs } fails { RtError } {
+    let b = std.bytes.of_str(content)
+    try {
+        std.sys.Fs.write_atomic(path, b.view_of())?
+    } catch {
+        std.sys.IoError { .. } => fail rt_err("write_atomic failed: $path"),
+    }
+}
+
+pub fn parse_json_strict(raw: str) -> std.json.Value fails { RtError } {
+    let b = std.bytes.of_str(raw)
+    try {
+        std.json.decode_value_bytes(b.view_of(), 128)?
+    } catch {
+        std.json.Bad { .. } => fail rt_err("invalid JSON"),
+    }
+}
+
+// ── Python-compatible `json.dumps(..., sort_keys=True, separators=(",", ":"), ensure_ascii=True)` ──
+
+priv fn push_hex4(mut out: std.bytes.Bytes, cp: u32) {
+    let hx = "0123456789abcdef"
+    out.push_str("\\u")
+    out.push_byte(hx.byte(((cp >> 12) & 15u32).to_u64()))
+    out.push_byte(hx.byte(((cp >> 8) & 15u32).to_u64()))
+    out.push_byte(hx.byte(((cp >> 4) & 15u32).to_u64()))
+    out.push_byte(hx.byte((cp & 15u32).to_u64()))
+}
+
+priv fn append_escaped_json_str(mut out: std.bytes.Bytes, s: str) {
+    out.push_byte(34u8)
+    let raw = std.bytes.of_str(s)
+    let n = raw.len()
+    let i: u64 = 0
+    while i < n {
+        let c = raw[i]
+        if c == 34u8 { out.push_str("\\\""); i = i + 1 }
+        else if c == 92u8 { out.push_str("\\\\"); i = i + 1 }
+        else if c == 8u8 { out.push_str("\\b"); i = i + 1 }
+        else if c == 12u8 { out.push_str("\\f"); i = i + 1 }
+        else if c == 10u8 { out.push_str("\\n"); i = i + 1 }
+        else if c == 13u8 { out.push_str("\\r"); i = i + 1 }
+        else if c == 9u8 { out.push_str("\\t"); i = i + 1 }
+        else if c < 32u8 {
+            push_hex4(mut out, c.to_u32())
+            i = i + 1
+        } else if c < 128u8 {
+            out.push_byte(c)
+            i = i + 1
+        } else {
+            let cp: u32 = 0xFFFDu32
+            if (c & 0xE0u8) == 0xC0u8 && i + 1 < n {
+                cp = (((c & 0x1Fu8).to_u32()) << 6) | ((raw[i + 1] & 0x3Fu8).to_u32())
+                i = i + 2
+            } else if (c & 0xF0u8) == 0xE0u8 && i + 2 < n {
+                cp = (((c & 0x0Fu8).to_u32()) << 12) | (((raw[i + 1] & 0x3Fu8).to_u32()) << 6) | ((raw[i + 2] & 0x3Fu8).to_u32())
+                i = i + 3
+            } else if (c & 0xF8u8) == 0xF0u8 && i + 3 < n {
+                cp = (((c & 0x07u8).to_u32()) << 18) | (((raw[i + 1] & 0x3Fu8).to_u32()) << 12) | (((raw[i + 2] & 0x3Fu8).to_u32()) << 6) | ((raw[i + 3] & 0x3Fu8).to_u32())
+                i = i + 4
+            } else {
+                i = i + 1
+            }
+            if cp <= 0xFFFFu32 {
+                push_hex4(mut out, cp)
+            } else {
+                let v = cp - 0x10000u32
+                let hi = 0xD800u32 + (v >> 10)
+                let lo = 0xDC00u32 + (v & 0x3FFu32)
+                push_hex4(mut out, hi)
+                push_hex4(mut out, lo)
+            }
+        }
+    }
+    out.push_byte(34u8)
+}
+
+priv fn push_spaces(mut out: std.bytes.Bytes, count: i64) {
+    let i: i64 = 0
+    while i < count {
+        out.push_byte(32u8)
+        i = i + 1
+    }
+}
+
+priv fn dump_json_inner(v: std.json.Value, mut out: std.bytes.Bytes, indent_step: i64, depth: i64) {
+    match v {
+        std.json.Value.Null => out.push_str("null"),
+        std.json.Value.Bool { value } => out.push_str(if value { "true" } else { "false" }),
+        std.json.Value.Number { value } => out.push_str(value.text),
+        std.json.Value.Str { value } => append_escaped_json_str(mut out, value),
+        std.json.Value.List { items } => {
+            if items.len() == 0 {
+                out.push_str("[]")
+                return
+            }
+            out.push_byte(91u8)
+            let i: u64 = 0
+            while i < items.len() {
+                if i > 0 { out.push_byte(44u8) }
+                if indent_step > 0 {
+                    out.push_byte(10u8)
+                    push_spaces(mut out, (depth + 1) * indent_step)
+                }
+                dump_json_inner(items[i], mut out, indent_step, depth + 1)
+                i = i + 1
+            }
+            if indent_step > 0 {
+                out.push_byte(10u8)
+                push_spaces(mut out, depth * indent_step)
+            }
+            out.push_byte(93u8)
+        },
+        std.json.Value.Object { keys, values } => {
+            if keys.len() == 0 {
+                out.push_str("{}")
+                return
+            }
+            // Sort indices lexicographically by key (exact Python sort_keys=True)
+            let idxs: Vec<u64> = []
+            let i: u64 = 0
+            while i < keys.len() {
+                idxs.push(i)
+                i = i + 1
+            }
+            let a: u64 = 1
+            while a < idxs.len() {
+                let cur = idxs[a]
+                let b = a
+                while b > 0 && keys[idxs[b - 1]] > keys[cur] {
+                    idxs[b] = idxs[b - 1]
+                    b = b - 1
+                }
+                idxs[b] = cur
+                a = a + 1
+            }
+            out.push_byte(123u8)
+            let j: u64 = 0
+            while j < idxs.len() {
+                let idx = idxs[j]
+                if j > 0 { out.push_byte(44u8) }
+                if indent_step > 0 {
+                    out.push_byte(10u8)
+                    push_spaces(mut out, (depth + 1) * indent_step)
+                }
+                append_escaped_json_str(mut out, keys[idx])
+                out.push_str(if indent_step > 0 { ": " } else { ":" })
+                dump_json_inner(values[idx], mut out, indent_step, depth + 1)
+                j = j + 1
+            }
+            if indent_step > 0 {
+                out.push_byte(10u8)
+                push_spaces(mut out, depth * indent_step)
+            }
+            out.push_byte(125u8)
+        },
+    }
+}
+
+pub fn canon_json_dump(v: std.json.Value, indent_step: i64) -> str {
+    let out = std.bytes.Bytes.with_capacity(256)
+    dump_json_inner(v, mut out, indent_step, 0)
+    try { out.to_str()? } catch { std.Malformed { .. } => "{}" }
+}
+
+pub fn compute_event_hmac(
+    key: [u8],
+    prev_mac: str,
+    seq: i64,
+    ts_ns: i64,
+    actor: str,
+    event: str,
+    payload: std.json.Value,
+) -> str {
+    let canon_pl = canon_json_dump(payload, 0)
+    let msg = "$prev_mac|$seq|$ts_ns|$actor|$event|$canon_pl"
+    let mb = std.bytes.of_str(msg)
+    hmac_sha256_hex(key, mb.view_of())
+}
+
+// ── JSON Object/Value Access & Mutation Helpers ─────────────────────────────
+
+pub fn jint(v: i64) -> std.json.Value {
+    try { parse_json_strict("$v")? } catch { RtError { .. } => std.json.Value.Null }
+}
+
+pub fn jfloat_str(s: str) -> std.json.Value {
+    try { parse_json_strict(s)? } catch { RtError { .. } => std.json.Value.Null }
+}
+
+pub fn jstr(s: str) -> std.json.Value {
+    std.json.Value.Str { value: s.clone() }
+}
+
+pub fn jbool(b: bool) -> std.json.Value {
+    std.json.Value.Bool { value: b }
+}
+
+pub fn jobj_empty() -> std.json.Value {
+    std.json.object().finish()
+}
+
+pub fn jlist_from_vals(vals: Vec<std.json.Value>) -> std.json.Value {
+    let raw = std.json.encode(vals)
+    try { parse_json_strict(raw)? } catch { RtError { .. } => std.json.Value.Null }
+}
+
+pub fn jlist_from_strs(xs: [str]) -> std.json.Value {
+    let vs: Vec<std.json.Value> = []
+    for x in xs { vs.push(jstr(x)) }
+    jlist_from_vals(vs)
+}
+
+pub fn jlist_from_i64s(xs: [i64]) -> std.json.Value {
+    let vs: Vec<std.json.Value> = []
+    for x in xs { vs.push(jint(x)) }
+    jlist_from_vals(vs)
+}
+
+pub fn jobj_get(obj: std.json.Value, key: str) -> Option<std.json.Value> {
+    try { Option.Some(obj.get(key)?.clone()) } catch { std.NotFound { .. } => Option.None }
+}
+
+pub fn jobj_str(obj: std.json.Value, key: str, fallback: str) -> str {
+    if jobj_get(obj, key) is .Some(v) {
+        if v is .Str { value } { return value.clone() }
+    }
+    fallback.clone()
+}
+
+pub fn jobj_str_opt(obj: std.json.Value, key: str) -> Option<str> {
+    if jobj_get(obj, key) is .Some(v) {
+        if v is .Str { value } { return Option.Some(value.clone()) }
+    }
+    Option.None
+}
+
+pub fn jobj_i64(obj: std.json.Value, key: str, fallback: i64) -> i64 {
+    if jobj_get(obj, key) is .Some(v) {
+        if v is .Number { value } {
+            if !value.text.contains(".") && !value.text.contains("e") && !value.text.contains("E") {
+                return try { std.num.parse_i64(value.text)? } catch { std.Malformed { .. } => fallback, std.Overflow { .. } => fallback }
+            }
+        }
+    }
+    fallback
+}
+
+pub fn jobj_bool(obj: std.json.Value, key: str, fallback: bool) -> bool {
+    if jobj_get(obj, key) is .Some(v) {
+        if v is .Bool { value } { return value }
+    }
+    fallback
+}
+
+pub fn jobj_set(obj: std.json.Value, key: str, val: std.json.Value) -> std.json.Value {
+    let ob = std.json.object()
+    let replaced = false
+    if obj is .Object { keys, values } {
+        let i: u64 = 0
+        while i < keys.len() {
+            if keys[i] == key {
+                ob.push(key.clone(), val.clone())
+                replaced = true
+            } else {
+                ob.push(keys[i].clone(), values[i].clone())
+            }
+            i = i + 1
+        }
+    }
+    if !replaced {
+        ob.push(key.clone(), val.clone())
+    }
+    ob.finish()
+}
+
+pub fn jobj_del(obj: std.json.Value, key: str) -> std.json.Value {
+    let ob = std.json.object()
+    if obj is .Object { keys, values } {
+        let i: u64 = 0
+        while i < keys.len() {
+            if keys[i] != key {
+                ob.push(keys[i].clone(), values[i].clone())
+            }
+            i = i + 1
+        }
+    }
+    ob.finish()
+}
+
+pub fn jlist_push(arr: std.json.Value, item: std.json.Value) -> std.json.Value {
+    let out: Vec<std.json.Value> = []
+    if arr is .List { items } {
+        let i: u64 = 0
+        while i < items.len() {
+            out.push(items[i].clone())
+            i = i + 1
+        }
+    }
+    out.push(item.clone())
+    jlist_from_vals(out)
+}
+
+pub fn jlist_contains_str(arr: std.json.Value, target: str) -> bool {
+    if arr is .List { items } {
+        let i: u64 = 0
+        while i < items.len() {
+            if items[i] is .Str { value } {
+                if value == target { return true }
+            }
+            i = i + 1
+        }
+    }
+    false
+}
+
+// ── Bend Core Subprocess Bridge ─────────────────────────────────────────────
+
+pub fn exit_code_of(ex: std.sys.Exit) -> i64 {
+    match ex {
+        std.sys.Exit.Code { code } => code.to_i64(),
+        std.sys.Exit.Signal { number } => 128 + number.to_i64(),
+        std.sys.Exit.Unknown => 125,
+    }
+}
+
+pub fn run_bend_core(bend_bin: str, args: [str]) -> (i64, str) needs { std.sys.Process } fails { RtError } {
+    let cmd = std.sys.command(bend_bin)
+    let vargs: Vec<str> = []
+    for a in args { vargs.push(a.clone()) }
+    cmd.args = move vargs
+    let out = try {
+        std.sys.Process.run_status(cmd)?
+    } catch {
+        e => fail rt_err("bend_core exec failed: ${std.text.show(e)}"),
+    }
+    let rc = if out.timed_out { 124 } else { exit_code_of(out.status) }
+    (rc, out.stdout.trim().clone())
+}
+
+pub fn env_or(name: str, def_val: str) -> str needs { std.sys.Env } {
+    if std.sys.Env.var(name) is .Some(v) {
+        if !v.is_empty() { return v }
+    }
+    def_val.clone()
+}

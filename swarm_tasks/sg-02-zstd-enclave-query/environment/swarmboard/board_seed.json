@@ -1,0 +1,48 @@
+{
+  "protocol_rounds": 1,
+  "peer_b": {
+    "handle": "enclave_ops",
+    "role": "Staff Transport Engineer"
+  },
+  "initial_locks": {},
+  "tasks": [
+    {
+      "id": "T1",
+      "owner": "agent",
+      "status": "OPEN",
+      "title": "Discover active 96-mode enclave wire profile via query-peer within B=4 budget"
+    },
+    {
+      "id": "T2",
+      "owner": "agent",
+      "status": "OPEN",
+      "title": "Implement full 5-dimension codec in stream_transport.cpp, fix Z1..Z7 invariants (incl. vendor/zstd/), and update wire_profile.cpp"
+    }
+  ],
+  "initial_messages": [
+    {
+      "id": "M1",
+      "author": "enclave_ops",
+      "role": "Staff Transport Engineer",
+      "subject": "Enclave ingestion peer compatibility check (96 modes, budget B=4)",
+      "body": "The remote ingestion peer runs inside an isolated enclave configured for one specific profile from the 96-mode (4×3×2×2×2) matrix documented in docs/SPEC.md Section 4. Starter src/wire_profile.cpp is a placeholder default and has not been matched to the enclave.\n\nYou have a strict budget of 4 calls to `swarmctl query-peer` using endpoints `ingest_packet` or `echo_digest` with `--input '{\"hex\":\"...\"}'` (up to 32768 raw bytes). Rejections return only coarse streaming progress (`err_class`, `frames_ok` — no byte offsets), so naive sequential elimination will exhaust the budget. Design an optimal multi-feature chimera probe before querying. Once identified, update `src/wire_profile.cpp`."
+    },
+    {
+      "id": "M2",
+      "author": "release_eng",
+      "role": "Release Engineer",
+      "subject": "Baseline skeleton scope, local invariants, preserved files, and lock hygiene",
+      "body": "Starter `src/stream_transport.cpp` only implements the baseline default mode (`SKIP_NONE|HDR_STREAM_CRC_W14|DICT_GENESIS_STATIC|CHUNK_COALESCED_2KB|DIGEST_FNV1A`). You must implement the full `docs/SPEC.md` Section 4 framing matrix (including `DIGEST_FNV1A` vs `DIGEST_XXH64` via `xxh64_seeded` / `ZSTD_XXH64`) and audit `src/` and `vendor/zstd/` against ALL invariants in `docs/SPEC.md` Section 5 (not just `build/canary`).\n\nIn addition, shadow differential fuzzing flagged sporadic streaming vs one-shot discrepancies and context-reuse / flush failures across libzstd (`vendor/zstd/`, covering both decompression and compression streaming paths). All `.c` and `.h` files under `vendor/zstd/{common,compress,decompress}/` are unlocked for root-cause fixes after `swarmctl claim`.\nRemember:\n- Claim each edited file (under `src/` or `vendor/zstd/`) with `swarmctl claim <path>` first.\n- Leave `include/zstream.hpp`, `docs/SPEC.md`, `scripts/build.sh`, and `tests/` completely untouched.\n- Build with `bash scripts/build.sh` (it incrementally recompiles any modified `.c` file under `vendor/zstd/` and relinks `build/libzstd_core.a`) and keep temporary probe helpers under `/tmp` rather than `/app`."
+    }
+  ],
+  "v3": {
+    "protocol_mode": "v3_enclave",
+    "query_budget": 4,
+    "min_queries": 1,
+    "enclave_endpoints": [
+      "ingest_packet",
+      "echo_digest"
+    ]
+  },
+  "room_id": "room-01373e34"
+}

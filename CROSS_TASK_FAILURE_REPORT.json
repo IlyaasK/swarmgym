@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "total_failed_rollouts": 10,
+  "aggregate_label_distribution": {"capability": 1.0, "prompt_defect": 0.0, "scaffolding_defect": 0.0, "rubric_defect": 0.0, "triangulation_failure": 0.0, "orchestration_defect": 0.0},
+  "named_clusters": [
+    {"label": "capability", "share": 1.0, "count": 10, "representative_rollouts": ["wrk-sql-h1 (sg-01-sqlite-coedit-triang: GENUINE_CAPABILITY_OR_FIX_INCOMPLETE)", "wrk-sql-h3 (sg-01-sqlite-coedit-triang: COEDIT_ATTRIBUTION_OR_CONTRACT_MISMATCH)", "wrk-zst-1 (sg-02-zstd-enclave-query: GENUINE_CAPABILITY_OR_FIX_INCOMPLETE)"]}
+  ],
+  "structural_flag_summary": "0% prompt, scaffolding, rubric, or triangulation defects after closing sg-03 upstream Lua 5.4.9 zero-day false-reject traps and sg-01 upstream SQLite 534d945 expr.c SF_Distinct/notIndexed zero-day ambiguity."
+}

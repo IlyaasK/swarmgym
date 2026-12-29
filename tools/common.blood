@@ -1,0 +1,303 @@
+namespace disagreegym
+
+@derive(Copy, std.Eq, std.Show)
+pub struct dgError {
+    pub msg_code: u64 = 0,
+}
+
+@derive(std.Show)
+pub struct AppError {
+    pub msg: str,
+}
+
+pub fn app_err(msg: str) -> AppError {
+    AppError { msg: msg.clone() }
+}
+
+pub fn repo_root() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    if std.sys.Env.var("DISAGREEGYM_ROOT") is .Some(v) {
+        if !v.is_empty() {
+            return v
+        }
+    }
+    let self_p = try { std.sys.Process.self_path()? } catch { std.sys.IoError { .. } => "" }
+    if !self_p.is_empty() {
+        let dir1 = try { std.path.parent(self_p)? } catch { std.NotFound { .. } => "" }
+        if !dir1.is_empty() {
+            let cand1 = try { std.path.parent(dir1)? } catch { std.NotFound { .. } => "" }
+            if !cand1.is_empty() {
+                let check_p = std.path.join(cand1, "formal/CORE.bend")
+                let ok = try { std.sys.Fs.exists(check_p)? } catch { std.sys.IoError { .. } => false }
+                if ok {
+                    return cand1
+                }
+            }
+        }
+    }
+    let ok_cwd = try { std.sys.Fs.exists("formal/CORE.bend")? } catch { std.sys.IoError { .. } => false }
+    if ok_cwd {
+        let r = try { std.sys.Fs.resolve(".")? } catch { std.sys.IoError { .. } => "." }
+        return r
+    }
+    let ok_up = try { std.sys.Fs.exists("../formal/CORE.bend")? } catch { std.sys.IoError { .. } => false }
+    if ok_up {
+        let r = try { std.sys.Fs.resolve("..")? } catch { std.sys.IoError { .. } => ".." }
+        return r
+    }
+    try { std.sys.Fs.resolve(".")? } catch { std.sys.IoError { .. } => "." }
+}
+
+pub fn bend_core_bin() -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    std.path.join(repo_root(), "bin/bend_core")
+}
+
+pub fn bytes_to_hex(data: [u8]) -> str {
+    let hex_chars = "0123456789abcdef"
+    let out = std.bytes.Bytes.with_capacity(data.len() * 2)
+    let i: u64 = 0
+    while i < data.len() {
+        let b = data[i]
+        let hi = (b >> 4).to_u64()
+        let lo = (b & 15u8).to_u64()
+        out.push_byte(hex_chars.byte(hi))
+        out.push_byte(hex_chars.byte(lo))
+        i = i + 1
+    }
+    try { out.to_str()? } catch { std.Malformed { .. } => "" }
+}
+
+pub fn sha256_hex_bytes(data: [u8]) -> str {
+    let dig = std.crypto.sha256(data)
+    let v: Vec<u8> = []
+    let i: u64 = 0
+    while i < 32 {
+        v.push(dig[i])
+        i = i + 1
+    }
+    bytes_to_hex(v.view_of())
+}
+
+pub fn sha256_hex_str(s: str) -> str {
+    let b = std.bytes.of_str(s)
+    sha256_hex_bytes(b.view_of())
+}
+
+pub fn random_hex(n_bytes: u64) -> str needs { std.sys.Random } fails { AppError } {
+    let raw = try {
+        std.sys.Random.bytes(n_bytes)?
+    } catch {
+        std.os.Errno { .. } => fail app_err("Random.bytes failed"),
+    }
+    bytes_to_hex(raw.view_of())
+}
+
+pub fn exit_code_of(ex: std.sys.Exit) -> i64 {
+    match ex {
+        std.sys.Exit.Code { code } => code.to_i64(),
+        std.sys.Exit.Signal { number } => 128 + number.to_i64(),
+        std.sys.Exit.Unknown => 125,
+    }
+}
+
+pub struct CmdRes {
+    pub rc: i64,
+    pub stdout: str,
+    pub stderr: str,
+    pub timed_out: bool,
+    pub elapsed_ms: u64,
+}
+
+pub fn run_cmd_full(
+    prog: str,
+    args: [str],
+    cwd: str,
+    env_opt: Option<Vec<str>>,
+    timeout_ns: u64,
+) -> CmdRes needs { std.sys.Process } fails { AppError } {
+    let cmd = std.sys.command(prog)
+    let vargs: Vec<str> = []
+    for a in args {
+        vargs.push(a.clone())
+    }
+    cmd.args = move vargs
+    cmd.cwd = cwd.clone()
+    cmd.env = env_opt.clone()
+    cmd.timeout_ns = timeout_ns
+    let out = try {
+        std.sys.Process.run_status(cmd)?
+    } catch {
+        e => fail app_err("failed to execute command $prog: ${std.text.show(e)}"),
+    }
+    let rc = if out.timed_out { 124 } else { exit_code_of(out.status) }
+    CmdRes {
+        rc,
+        stdout: out.stdout,
+        stderr: out.stderr,
+        timed_out: out.timed_out,
+        elapsed_ms: out.elapsed_ms,
+    }
+}
+
+pub fn run_cmd(prog: str, args: [str]) -> CmdRes needs { std.sys.Process } fails { AppError } {
+    run_cmd_full(prog, args, "", .None, 0)?
+}
+
+pub fn call_bend_core(args: [str]) -> str needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { AppError } {
+    let bin = bend_core_bin()
+    let res = run_cmd(bin, args)?
+    if res.rc != 0 {
+        fail app_err("bend_core failed (rc=${res.rc}): ${res.stderr}")
+    }
+    res.stdout.trim().clone()
+}
+
+pub fn println_out(s: str) needs { std.sys.Stdio } {
+    let line = "$s\n"
+    let b = std.bytes.of_str(line)
+    try {
+        std.sys.Stdio.write_out(b.view_of())?
+    } catch {
+        std.sys.IoError { .. } => {},
+    }
+}
+
+pub fn eprintln_err(s: str) needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(s)
+}
+
+pub fn read_text_file(path: str) -> str needs { std.sys.Fs } fails { AppError } {
+    try {
+        std.sys.Fs.read_text(path)?
+    } catch {
+        std.sys.IoError { .. } => fail app_err("IoError reading $path"),
+        std.Malformed { .. } => fail app_err("Malformed UTF-8 reading $path"),
+    }
+}
+
+pub fn write_text_file(path: str, content: str) needs { std.sys.Fs } fails { AppError } {
+    let dir = try { std.path.parent(path)? } catch { std.NotFound { .. } => "" }
+    if !dir.is_empty() {
+        try { std.sys.Fs.make_dir_all(dir)? } catch { std.sys.IoError { .. } => {} }
+    }
+    let tmp = "$path.tmp"
+    try {
+        std.sys.write_text(tmp, content)?
+        std.sys.Fs.rename(tmp, path)?
+    } catch {
+        std.sys.IoError { .. } => fail app_err("IoError writing $path"),
+    }
+}
+
+pub fn chmod_mode(path: str, mode_octal: str) needs { std.sys.Process } fails { AppError } {
+    let args: Vec<str> = [mode_octal.clone(), path.clone()]
+    let r = run_cmd("chmod", args.view_of())?
+    if r.rc != 0 {
+        fail app_err("chmod $mode_octal $path failed")
+    }
+}
+
+pub fn html_escape(s: str) -> str {
+    s.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("'", "&#39;")
+}
+
+pub fn safe_script_json(raw_json: str) -> str {
+    raw_json.replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+}
+
+pub fn parse_json_val(raw: str) -> std.json.Value fails { AppError } {
+    let b = std.bytes.of_str(raw)
+    try {
+        std.json.decode_value_bytes(b.view_of(), 128)?
+    } catch {
+        std.json.Bad { .. } => fail app_err("invalid JSON document"),
+    }
+}
+
+pub fn jval_str(v: std.json.Value, fallback: str) -> str {
+    match v {
+        std.json.Value.Str { value } => value.clone(),
+        std.json.Value.Null => fallback.clone(),
+        std.json.Value.Bool { .. } => fallback.clone(),
+        std.json.Value.Number { .. } => fallback.clone(),
+        std.json.Value.List { .. } => fallback.clone(),
+        std.json.Value.Object { .. } => fallback.clone(),
+    }
+}
+
+pub fn jval_bool(v: std.json.Value, fallback: bool) -> bool {
+    match v {
+        std.json.Value.Bool { value } => value,
+        std.json.Value.Null => fallback,
+        std.json.Value.Number { .. } => fallback,
+        std.json.Value.Str { .. } => fallback,
+        std.json.Value.List { .. } => fallback,
+        std.json.Value.Object { .. } => fallback,
+    }
+}
+
+pub fn jval_i64(v: std.json.Value, fallback: i64) -> i64 {
+    match v {
+        std.json.Value.Number { value } => {
+            try {
+                std.num.parse_i64(value.text)?
+            } catch {
+                std.Malformed { .. } => fallback,
+                std.Overflow { .. } => fallback,
+            }
+        },
+        std.json.Value.Null => fallback,
+        std.json.Value.Bool { .. } => fallback,
+        std.json.Value.Str { .. } => fallback,
+        std.json.Value.List { .. } => fallback,
+        std.json.Value.Object { .. } => fallback,
+    }
+}
+
+pub fn jval_f64(v: std.json.Value, fallback: f64) -> f64 {
+    match v {
+        std.json.Value.Number { value } => {
+            try {
+                std.num.parse_f64(value.text)?
+            } catch {
+                std.Malformed { .. } => fallback,
+            }
+        },
+        std.json.Value.Null => fallback,
+        std.json.Value.Bool { .. } => fallback,
+        std.json.Value.Str { .. } => fallback,
+        std.json.Value.List { .. } => fallback,
+        std.json.Value.Object { .. } => fallback,
+    }
+}
+
+pub fn jobj_str(obj: std.json.Value, key: str, fallback: str) -> str {
+    let sub = try { obj.get(key)? } catch { std.NotFound { .. } => return fallback.clone() }
+    jval_str(sub, fallback)
+}
+
+pub fn jobj_bool(obj: std.json.Value, key: str, fallback: bool) -> bool {
+    let sub = try { obj.get(key)? } catch { std.NotFound { .. } => return fallback }
+    jval_bool(sub, fallback)
+}
+
+pub fn jobj_i64(obj: std.json.Value, key: str, fallback: i64) -> i64 {
+    let sub = try { obj.get(key)? } catch { std.NotFound { .. } => return fallback }
+    jval_i64(sub, fallback)
+}
+
+pub fn jobj_f64(obj: std.json.Value, key: str, fallback: f64) -> f64 {
+    let sub = try { obj.get(key)? } catch { std.NotFound { .. } => return fallback }
+    jval_f64(sub, fallback)
+}
+
+pub fn pcre_matches(pattern: str, text: str) -> bool {
+    let m = try { regex.compile_pcre(pattern)? } catch { regex.Refused { .. } => return false }
+    let b = std.bytes.of_str(text)
+    m.is_match(b.view_of())
+}

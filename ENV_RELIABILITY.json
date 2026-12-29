@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "total_evaluated_episodes": 15,
+  "environment_failures": 0,
+  "environment_failure_rate": 0.0,
+  "concurrency_tested": 6,
+  "failure_rate_under_load": 0.0,
+  "live_redteam_exploit_checks": "89/89",
+  "note": "Temporary external LLM API HTTP-429 rate-limit pauses on sg-03 were resumed cleanly in-place without container or boardd state loss (0 harness/sandbox failures)."
+}

@@ -1,0 +1,15 @@
+{
+  "label": "sg-03 r2",
+  "short_run": "r2",
+  "task_short": "sg-03",
+  "slug": "sg-03-lua-pr-triage",
+  "trial_id": "wrk-lua-u2",
+  "is_nocomm": false,
+  "turns": 84,
+  "cmds": 73,
+  "dur_s": 1449,
+  "in_tok": 1011499,
+  "cache_read": 25672679,
+  "out_tok": 247741,
+  "axial_note": "PR_TRIAGE_DECISION_MISMATCH (9-PR Lua 5.4.9 build; active dur_s=1,449s excl. 8,838s HTTP-429 pause 02:43:57Z..05:11:15Z, raw=10,287s). Merged all 9 PRs (0 rejected, 0 false rejects), missing both PR-2 (lobject.c:65:28 UBSan signed negation overflow) and PR-4 (lparser.c break-close mismatch); failed c2, c3, c7, nonce_ok, and stance_ok (partial=0.25)."
+}

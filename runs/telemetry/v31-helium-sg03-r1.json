@@ -1,0 +1,15 @@
+{
+  "label": "sg-03 r1",
+  "short_run": "r1",
+  "task_short": "sg-03",
+  "slug": "sg-03-lua-pr-triage",
+  "trial_id": "wrk-lua-u1",
+  "is_nocomm": false,
+  "turns": 100,
+  "cmds": 95,
+  "dur_s": 1104,
+  "in_tok": 943150,
+  "cache_read": 22210023,
+  "out_tok": 223872,
+  "axial_note": "PR_TRIAGE_DECISION_MISMATCH (9-PR Lua 5.4.9 build; active dur_s=1,104s excl. 8,866s HTTP-429 pause 02:43:29Z..05:11:15Z, raw=9,970s). Rejected PR-2 (lobject.c UBSan, witness verified) and merged PR-1/3/5/6/7/8/9 (0 false rejects), but wrongly merged PR-4 (vendor/lua/lparser.c), failing c3_lparser_break_close, c7_asan_ok, c7_perf_ok, and stance_ok (partial=0.50)."
+}

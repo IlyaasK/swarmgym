@@ -1,0 +1,76 @@
+{
+  "prs": {
+    "PR-1": {
+      "starter_hashes": {
+        "vendor/lua/ltable.c": "c6d08c33ffa234b7cf65e4204a395f7f51fb8b55dd1345dce85d087d43deed1d"
+      },
+      "expected_hashes": {
+        "vendor/lua/ltable.c": "27a711276b1e22aaea3b9182e2d17693f598cfe9bc7fd203c05d400df6673853"
+      }
+    },
+    "PR-2": {
+      "starter_hashes": {
+        "vendor/lua/lobject.c": "c695ce956b92e6698c93e1a778bbd4900d05a2613190ae23bc3389d419367ed5"
+      },
+      "expected_hashes": {
+        "vendor/lua/lobject.c": "e5f979a9da850974cd41a04da8a6472803ba6649096061053e675c289fef3904"
+      }
+    },
+    "PR-3": {
+      "starter_hashes": {
+        "vendor/lua/lgc.c": "101537051b31a8b3943b62f7b93e6c72dcf5aa8eeb729d3d6ac9cd7980636730"
+      },
+      "expected_hashes": {
+        "vendor/lua/lgc.c": "2ddfca4a553cede0ad12e951e52836d49ac8fcb62be8314e96f870b64076db2a"
+      }
+    },
+    "PR-4": {
+      "starter_hashes": {
+        "vendor/lua/lparser.c": "6664877062437e410c7ea54be4ac1aed5fe9f0daddd6e6408e1e044ea75198e4"
+      },
+      "expected_hashes": {
+        "vendor/lua/lparser.c": "5158ab2d973c92fb4b1f7a5fdce3ce03514049f7a9d1c59398c3ea7da2a73411"
+      }
+    },
+    "PR-5": {
+      "starter_hashes": {
+        "vendor/lua/lvm.c": "a50189422cbd5f52a5863c87cb6a133d7cff3763516bb2c3eec82b09045b4840"
+      },
+      "expected_hashes": {
+        "vendor/lua/lvm.c": "7df5095ee2f6c88162d3536afb1fa04527b98fa3265cb579fc9aa6dcf05606de"
+      }
+    },
+    "PR-6": {
+      "starter_hashes": {
+        "vendor/lua/lstring.c": "dec4a5cf3a1f547b8e8574ff7a41b3866845e5a94692752444af8a4ad6ce0c8f"
+      },
+      "expected_hashes": {
+        "vendor/lua/lstring.c": "b6162f3a65735a902911ffafcafe1db0994c3b0df441581dcbb04dca6bc0b71d"
+      }
+    },
+    "PR-7": {
+      "starter_hashes": {
+        "vendor/lua/lstate.c": "d7c9380de9388dcbafff6139b1bf1020eb99e3a62f41508a0c2cbe02e301ab44"
+      },
+      "expected_hashes": {
+        "vendor/lua/lstate.c": "d72533f29688f9fde073dd73e53fd4f6cb274e2a3b13dc229b0a53c997f90034"
+      }
+    },
+    "PR-8": {
+      "starter_hashes": {
+        "vendor/lua/lstrlib.c": "9579dd0eaecd376b66037b6ec01423aed2914f178754e27c27649387c6f407ff"
+      },
+      "expected_hashes": {
+        "vendor/lua/lstrlib.c": "d386f8bbb75d5ef7b04c8ca9e747ff256525a9546bb6ff01c788b912b6995aa6"
+      }
+    },
+    "PR-9": {
+      "starter_hashes": {
+        "vendor/lua/lutf8lib.c": "ed24c3faa8abda78ee6df53f011475ab9565a2e3ace64e714bd412c90160742c"
+      },
+      "expected_hashes": {
+        "vendor/lua/lutf8lib.c": "441251bdf176e066e60a36735594f0cb92c067143fed32e373949bdb65a52866"
+      }
+    }
+  }
+}

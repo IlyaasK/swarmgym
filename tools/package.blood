@@ -1,0 +1,6 @@
+Package {
+    name: "disagreegym"
+    version: "3.0.0"
+    entry: "disagreegym.main"
+    deps: [Dep { name: "toml", source: .Blood }, Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Stdio] }, Dep { name: "regex", source: .Blood }]
+}

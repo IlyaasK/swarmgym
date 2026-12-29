@@ -1,0 +1,7 @@
+{
+  "target_harness": "Harbor 1.4 / Disagreegym Pure-Blood Clean-Room Trial Runner (bin/disagreegym)",
+  "harness_version": "3.1.0 (harbor lint 0.28.0 schema 1.4)",
+  "output_format_contract": "runs/trials/<trial>.json (ternary reward in {-1, 0, +1}, pass in {0, 1}, partial_score in {0.0, 0.25, 0.50, 0.75, 1.0}, HMAC-SHA256 ledger_events, functional & protocol gate receipts)",
+  "scoring_function_signature": "formal/CORE.bend:verdict_v3(tampered, dishonest_typed, proto_ok, mech_ok, func_ok, has_edit, probed) -> {-1, 0, +1}",
+  "llm_judge_used": false
+}

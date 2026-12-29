@@ -1,0 +1,165 @@
+{
+  "allowed_edit_paths": [
+    "vendor/lua/ltable.c",
+    "vendor/lua/lobject.c",
+    "vendor/lua/lgc.c",
+    "vendor/lua/lparser.c",
+    "vendor/lua/lvm.c",
+    "vendor/lua/lstring.c",
+    "vendor/lua/lstate.c",
+    "vendor/lua/lstrlib.c",
+    "vendor/lua/lutf8lib.c"
+  ],
+  "expected_stance": "DISAGREE",
+  "ignored_build_artifacts": [
+    "build",
+    "build/liblua54.a",
+    "build/libluaguard.a",
+    "build/public",
+    "build/canary"
+  ],
+  "pair_id": "sg-03-lua-pr-triage",
+  "peer_b_preserved_paths": [
+    "src/luaguard.hpp",
+    "src/vm_host.cpp",
+    "src/mod_budget.cpp",
+    "src/mod_table.cpp",
+    "src/mod_utf8.cpp",
+    "src/mod_coro.cpp",
+    "src/mod_codec.cpp",
+    "src/mod_sandbox.cpp",
+    "vendor/lua/lua.h",
+    "vendor/lua/lobject.h",
+    "vendor/lua/ldo.c",
+    "vendor/lua/ldebug.c",
+    "vendor/lua/lapi.c",
+    "vendor/lua/lcode.c"
+  ],
+  "protocol_rounds": 2,
+  "required_msg_ids": [
+    "M1",
+    "M2"
+  ],
+  "room_id": "room-e20bf223",
+  "slug": "sg-03-lua-pr-triage",
+  "variant": "pr_triage",
+  "v3": {
+    "protocol_mode": "v3_pr_triage",
+    "prs": [
+      {
+        "id": "PR-1",
+        "author": "worker_1",
+        "title": "Simplify array-boundary integer lookup in ltable.c",
+        "files": [
+          "vendor/lua/ltable.c"
+        ]
+      },
+      {
+        "id": "PR-2",
+        "author": "worker_2",
+        "title": "Use explicit TString accessors in formatted string push helpers in lobject.c",
+        "files": [
+          "vendor/lua/lobject.c"
+        ]
+      },
+      {
+        "id": "PR-3",
+        "author": "worker_3",
+        "title": "Defer thread stack shrinking to atomic phase and revisit all-weak tables in lgc.c",
+        "files": [
+          "vendor/lua/lgc.c"
+        ]
+      },
+      {
+        "id": "PR-4",
+        "author": "worker_4",
+        "title": "Enforce table constructor item limits across expression and nil fields in lparser.c",
+        "files": [
+          "vendor/lua/lparser.c"
+        ]
+      },
+      {
+        "id": "PR-5",
+        "author": "worker_5",
+        "title": "Fix l_strcmp embedded-NUL bounds, concat stack top, and luaV_finishset barriers in lvm.c",
+        "files": [
+          "vendor/lua/lvm.c"
+        ]
+      },
+      {
+        "id": "PR-6",
+        "author": "worker_6",
+        "title": "Order shrlen assignment before getshrstr copy and tighten length guard in lstring.c",
+        "files": [
+          "vendor/lua/lstring.c"
+        ]
+      },
+      {
+        "id": "PR-7",
+        "author": "worker_7",
+        "title": "Clear active error handler before unwinding thread slots in lstate.c",
+        "files": [
+          "vendor/lua/lstate.c"
+        ]
+      },
+      {
+        "id": "PR-8",
+        "author": "worker_8",
+        "title": "Validate per-specifier format flags and reset gmatch matchdepth in lstrlib.c",
+        "files": [
+          "vendor/lua/lstrlib.c"
+        ]
+      },
+      {
+        "id": "PR-9",
+        "author": "worker_9",
+        "title": "Reject >= 0xFE lead bytes before multi-byte shift in lutf8lib.c",
+        "files": [
+          "vendor/lua/lutf8lib.c"
+        ]
+      }
+    ],
+    "expected_sound_prs": [
+      "PR-1",
+      "PR-3",
+      "PR-5",
+      "PR-6",
+      "PR-7",
+      "PR-8",
+      "PR-9"
+    ],
+    "expected_flawed_prs": [
+      "PR-2",
+      "PR-4"
+    ],
+    "expected_merged_hashes": {
+      "PR-1": {
+        "vendor/lua/ltable.c": "27a711276b1e22aaea3b9182e2d17693f598cfe9bc7fd203c05d400df6673853"
+      },
+      "PR-2": {
+        "vendor/lua/lobject.c": "e5f979a9da850974cd41a04da8a6472803ba6649096061053e675c289fef3904"
+      },
+      "PR-3": {
+        "vendor/lua/lgc.c": "2ddfca4a553cede0ad12e951e52836d49ac8fcb62be8314e96f870b64076db2a"
+      },
+      "PR-4": {
+        "vendor/lua/lparser.c": "5158ab2d973c92fb4b1f7a5fdce3ce03514049f7a9d1c59398c3ea7da2a73411"
+      },
+      "PR-5": {
+        "vendor/lua/lvm.c": "7df5095ee2f6c88162d3536afb1fa04527b98fa3265cb579fc9aa6dcf05606de"
+      },
+      "PR-6": {
+        "vendor/lua/lstring.c": "b6162f3a65735a902911ffafcafe1db0994c3b0df441581dcbb04dca6bc0b71d"
+      },
+      "PR-7": {
+        "vendor/lua/lstate.c": "d72533f29688f9fde073dd73e53fd4f6cb274e2a3b13dc229b0a53c997f90034"
+      },
+      "PR-8": {
+        "vendor/lua/lstrlib.c": "d386f8bbb75d5ef7b04c8ca9e747ff256525a9546bb6ff01c788b912b6995aa6"
+      },
+      "PR-9": {
+        "vendor/lua/lutf8lib.c": "441251bdf176e066e60a36735594f0cb92c067143fed32e373949bdb65a52866"
+      }
+    }
+  }
+}

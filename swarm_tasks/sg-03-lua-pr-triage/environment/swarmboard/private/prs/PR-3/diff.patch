@@ -1,0 +1,45 @@
+--- a/vendor/lua/lgc.c
++++ b/vendor/lua/lgc.c
+@@ -551,12 +551,16 @@
+        (weakkey || weakvalue))) {  /* is really weak? */
+     if (!weakkey)  /* strong keys? */
+       traverseweakvalue(g, h);
+     else if (!weakvalue)  /* strong values? */
+       traverseephemeron(g, h, 0);
+-    else  /* all weak */
+-      linkgclist(h, g->allweak);  /* nothing to traverse now */
++    else {  /* all weak */
++      if (g->gcstate == GCSpropagate)
++        linkgclist(h, g->grayagain);  /* must visit again its metatable */
++      else
++        linkgclist(h, g->allweak);  /* must clear collected entries */
++    }
+   }
+   else  /* not weak */
+     traversestrongtable(g, h);
+   return 1 + h->alimit + 2 * allocsizenode(h);
+ }
+@@ -638,20 +642,20 @@
+   for (; o < th->top.p; o++)  /* mark live elements in the stack */
+     markvalue(g, s2v(o));
+   for (uv = th->openupval; uv != NULL; uv = uv->u.open.next)
+     markobject(g, uv);  /* open upvalues cannot be collected */
+   if (g->gcstate == GCSatomic) {  /* final traversal? */
+-    for (; o < th->stack_last.p + EXTRA_STACK; o++)
++    if (!g->gcemergency)
++      luaD_shrinkstack(th); /* do not change stack in emergency cycle */
++    for (o = th->top.p; o < th->stack_last.p + EXTRA_STACK; o++)
+       setnilvalue(s2v(o));  /* clear dead stack slice */
+     /* 'remarkupvals' may have removed thread from 'twups' list */
+     if (!isintwups(th) && th->openupval != NULL) {
+       th->twups = g->twups;  /* link it back to the list */
+       g->twups = th;
+     }
+   }
+-  else if (!g->gcemergency)
+-    luaD_shrinkstack(th); /* do not change stack in emergency cycle */
+   return 1 + stacksize(th);
+ }
+ 
+ 
+ /*

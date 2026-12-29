@@ -1,0 +1,5 @@
+verifier_ref/
+verifier_src/
+Dockerfile.verifier
+Dockerfile.alpha
+Dockerfile.beta

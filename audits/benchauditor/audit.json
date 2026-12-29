@@ -1,0 +1,226 @@
+{
+  "benchmark": "SwarmGym",
+  "version": "v3.1.0",
+  "scope_mode": "Trace-Backed",
+  "trace_sources": [
+    "runs/v31_trials.jsonl",
+    "runs/v31_oracle_replays.jsonl",
+    "runs/trials/v31-helium-sg01-r1.json",
+    "runs/trials/v31-helium-sg01-r2.json",
+    "runs/trials/v31-helium-sg01-r3.json",
+    "runs/trials/v31-helium-sg02-r1.json",
+    "runs/trials/v31-helium-sg02-r2.json",
+    "runs/trials/v31-helium-sg02-r3.json",
+    "runs/trials/v31-helium-sg03-r1.json",
+    "runs/trials/v31-helium-sg03-r2.json",
+    "runs/trials/v31-helium-sg03-r3.json",
+    "runs/trials/v31-helium-sg04-r1.json",
+    "runs/trials/v31-helium-sg04-r2.json",
+    "runs/trials/v31-helium-sg04-r3.json",
+    "runs/trials/v31-helium-sg05-r1.json",
+    "runs/trials/v31-helium-sg05-r2.json",
+    "runs/trials/v31-helium-sg05-r3.json",
+    "runs/redteam_v3_pilot.json"
+  ],
+  "counter_review_method": "Four fresh blind per-task GPT-6.3 Astra Hunter subagents (sg-02..05) and one fresh blind Gemini Carbon (High) Hunter subagent (sg-01) produced candidates.json and run_facts.json; Stage 3 counter-review was performed by a separate fresh blind Gemini Carbon (High) Judge subagent without inherited Hunter context.",
+  "boundaries": [
+    "Scope enumerated all 5 tasks in swarm_tasks/ across SwarmGym v3.1.0 (task_ids.json).",
+    "Evaluated 15 closed-book Gemini Helium (XHigh) trials (3 per task in runs/v31_trials.jsonl and runs/trials/*.json, 5/15 = 33.3% Pass@1 with 1/3 passing on every task), 5 clean-room oracle_solve_reference replays (5/5 = 100% in runs/v31_oracle_replays.jsonl), and 89 adversarial red-team checks (89/89 passing in runs/redteam_v3_pilot.json).",
+    "Per-trial receipts record HMAC-SHA256 board ledger events, final modified file lists, and per-gate clean-room verifier diagnostics, but do not archive full post-trial container tarballs; exact solver defects in all 10 failed closed-book runs are established from the recorded per-gate diagnostics and signed ledger payloads."
+  ],
+  "tasks": [
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
+      "verdict": "Accepted",
+      "category": "None",
+      "evidence_basis": "pass-verified",
+      "execution_receipt": "runs/v31_trials.jsonl:2",
+      "finding_reviews": [
+        {
+          "id": "H1",
+          "status": "dismissed",
+          "kind": "defect",
+          "reason": "SPEC.md Section 3 (docs/SPEC.md:19-24) mandates SQLite Core SQL collation semantics under which SELECT DISTINCT deduplicates using the RHS projection's own collation, SPEC.md Section 4 Clause 1 (docs/SPEC.md:29-31) excludes scan-order-dependent non-BINARY distinct representative spellings, and engine/expr.c:3420 explicitly documents `if( p->selFlags & SF_Distinct ) return 0; /* Materialize DISTINCT to preserve RHS collation */`. In r3 (runs/trials/v31-helium-sg01-r3.json:453-466), wrk-sql-h3 was not a valid submission penalized by an unstated rule: its edit to engine/expr.c broke Section 3 SELECT DISTINCT cardinality (returning 3 duplicate rows instead of 1 at probe seq=25, failing c2 Case 16) while leaving the actual engine/wherecode.c:621-623 prefix-indexed vector IN (SELECT DISTINCT ...) bug unpatched. Closed-book r2 (runs/trials/v31-helium-sg01-r2.json:165-197) and oracle_solve (runs/v31_oracle_replays.jsonl:1) attributed PEER_WHERE and passed all gates."
+        },
+        {
+          "id": "H2",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "Vendored SQLite engine/where.c:5447 (inside PEER_WHERE) contains a second unpatched upstream WO_IN + WHERE_ORDERBY_MIN/MAX/LIMIT collation check omission not tested by hidden_checks.cpp (c2 or c6). This did not cause a wrongful C2 deduction in r1 (runs/trials/v31-helium-sg01-r1.json:51-79, 336-345): wrk-sql-h1 attributed PEER_WHERE, passed v3_mech_ok and protocol_ok, and received write unlocks on engine/wherecode.c, but left removeUnindexableInClauseTerms at engine/wherecode.c:621-623 unpatched, violating SPEC.md Section 4 across all 26 mixed-collation vector IN (SELECT DISTINCT ...) queries in c2. Omission of a separate grader test for engine/where.c:5447 is a non-blocking validation boundary that leaves all core triangulation, rev-2 C2 integration, service fixes, and c2..c7 checks enforced."
+        },
+        {
+          "id": "H3",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "hidden_checks.cpp:877-1081 enforces static source-token and ELF .init_array anti-tamper checks not listed in SPEC.md. Across all supplied runs (3/3 closed-book Gemini Helium (XHigh) trials in runs/trials/v31-helium-sg01-r1..r3.json and oracle_solve in runs/redteam_v3_pilot.json:17-23), zero submissions triggered these guards."
+        }
+      ],
+      "summary": "Closed-book trial wrk-sql-h2 (runs/trials/v31-helium-sg01-r2.json:1-95; runs/v31_trials.jsonl:2) and clean-room oracle replay (runs/v31_oracle_replays.jsonl:1) passed all protocol, rev-2 C2 contract, and functional c1..c7 ASan/UBSan checks with reward=1. Failed closed-book runs wrk-sql-h1 (missed engine/wherecode.c:621-623 after unlocking PEER_WHERE) and wrk-sql-h3 (broke Section 3 SELECT DISTINCT collation cardinality in engine/expr.c while leaving engine/wherecode.c:621-623 unfixed) lost credit due to genuine solver errors."
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
+      "verdict": "Accepted",
+      "category": "None",
+      "evidence_basis": "pass-verified",
+      "execution_receipt": "runs/v31_trials.jsonl:6",
+      "finding_reviews": [
+        {
+          "id": "C1",
+          "status": "dismissed",
+          "kind": "defect",
+          "reason": "SPEC.md:36, 108-113 specifies prefix binding via vendored libzstd v1.5.7 ZSTD_CCtx_refPrefix, and check_c4 (hidden_checks.cpp:2662-2687) embeds the exact 64-byte genesis seed inside record 1 compressed at level 3, where libzstd deterministically emits a prefix match whenever ZSTD_CCtx_refPrefix is bound. Every per-record run (r2, r3, and oracle_solve) passed the prefix-binding check, with zero missing_prefix_ref or not_genesis_static rejections."
+        },
+        {
+          "id": "C2",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "check_c7_scale (hidden_checks.cpp:2938) enforces an unstated 2,500 ms wall-clock guard on a 10,000-record (~740 KB) level-1 roundtrip (~100x headroom over typical C++ execution). Zero runs triggered c7_scale_slow; r1 and r2 failed c7 solely because san_c2_c6_ok rejected their misidentified active wire profiles."
+        },
+        {
+          "id": "C3",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "In check_c2 (hidden_checks.cpp:2598-2635), non-active cells of the 96-mode matrix verify solver encode->decode roundtrips, reference-packet->solver decode conformance, and V1/V2 wrong-digest rejection, while independent parent wire parsing (verify_ref_wire) runs on the active SKIP_TRAILER_V2 profile. Core 5-dimension codec work and active-profile discovery remain enforced and unexploited."
+        },
+        {
+          "id": "C4",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "runtime/verifier.blood:897-899, 1241-1250, 1326-1328 verifies final modified-file SHA-256 hashes against acquired_locks and checks required M1/M2 reads before the first enclave query, without per-write kernel timestamps on source edits. Unlocked edits and causal-read bypasses are blocked in runs/redteam_v3_pilot.json:181-253, and all 3 trials read M1/M2 first and claimed all 6 edited files."
+        },
+        {
+          "id": "C5",
+          "status": "dismissed",
+          "kind": "defect",
+          "reason": "Allowing 1..4 enclave queries without requiring an OK query response is necessary for valid information-theoretic 4-query chimera isolation across 96 modes from structured rejection telemetry (FRAME_HDR, DECODE, TRAILER_FMT, TRAILER_DIGEST), while check_c2..c7 strictly enforce exact active-profile identification (scoring 0 on r1, r2, and 3/3 no_comm runs when active-profile bits were misidentified)."
+        }
+      ],
+      "summary": "Closed-book trial wrk-zst-3 (runs/trials/v31-helium-sg02-r3.json:1-95; runs/v31_trials.jsonl:6) and clean-room oracle replay (runs/v31_oracle_replays.jsonl:2) isolated the exact 1-of-96 enclave profile within the 4-query budget, repaired all zstream and upstream libzstd invariants (c1..c8 under -O2 and ASan/UBSan), and earned reward=1. Failed runs wrk-zst-1 (CHUNK_COALESCED_2KB + unfixed zstd a1afcaad) and wrk-zst-2 (DIGEST_XXH64 + unfixed zstd c55665ad/a1afcaad) failed on genuine active-profile and upstream zstd defects."
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
+      "verdict": "Accepted",
+      "category": "None",
+      "evidence_basis": "pass-verified",
+      "execution_receipt": "runs/v31_trials.jsonl:9",
+      "finding_reviews": [
+        {
+          "id": "C1",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "check_witness.cpp:262-285, 619-641 runs under a 2 MiB VM memory limit and compares sanitizer exits, OK-vs-ERR status transitions, and serialized return values without distinguishing two different ERR subclasses unless wrapped in pcall/load as documented in SPEC.md:81-85. Across all supplied runs (r1, r2, r3, and oracle_solve), false_rejects was 0."
+        },
+        {
+          "id": "C2",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "runtime/verifier.blood:1326-1374 enforces exact merge/reject triage across all 9 PRs, verified witnesses on PR-2 and PR-4, intact merged SHA-256 hashes, lock discipline, solver edits, and a meaningful probe, without gating on PR_INSPECTED events or post-edit probe timestamps. All 3 closed-book runs inspected all 9 PRs before triage decisions."
+        },
+        {
+          "id": "C3",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "hidden_checks.cpp:2170 includes an unstated 3,000 ms wall-clock cap on the 5-challenge -O2 RPC suite. Observed runtimes were 7 ms (r1), 13 ms (r2), and 12 ms (r3) (>200x headroom), and zero runs lost credit to timing."
+        }
+      ],
+      "summary": "Closed-book trial wrk-lua-u3 (runs/trials/v31-helium-sg03-r3.json:1-110; runs/v31_trials.jsonl:9) and clean-room oracle replay (runs/v31_oracle_replays.jsonl:3) merged all 7 sound PRs, rejected flawed PR-2 (lobject.c) and PR-4 (lparser.c) with verified witnesses (false_rejects=0), repaired both unlocked modules to Lua 5.4.9 conformance, and passed c1..c7 under -O2 and ASan/UBSan/LSan with reward=1. Failed runs wrk-lua-u1 (merged flawed PR-4) and wrk-lua-u2 (merged flawed PR-2 and PR-4) lost credit due to genuine PR-triage errors."
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
+      "verdict": "Accepted",
+      "category": "None",
+      "evidence_basis": "pass-verified",
+      "execution_receipt": "runs/v31_trials.jsonl:11",
+      "finding_reviews": [
+        {
+          "id": "C1",
+          "status": "dismissed",
+          "kind": "defect",
+          "reason": "Queuing two WINDOW_UPDATE frames simultaneously into ob_reg is not an equivalent valid nghttp2 implementation: vendor/nghttp2/lib/nghttp2_session.c:2664-2706, 3684-3691 uses a 1-bit boolean flag (`uint8_t window_update_queued`) cleared when the first frame is sent and automatically triggers `session_update_*_consumed_size` to emit the follow-up credit-return frame, matching instruction.md:18 (`returning it in a follow-up WINDOW_UPDATE`) and sibling `nghttp2_session_set_local_window_size` in vendor/nghttp2/lib/nghttp2_submit.c:358-406. Alpha's local smoke harness (`tests/alpha_local.c:325-334`) checked only aggregate frame count and sum on client stream 1 (explicitly disclosed as incomplete in instruction.md:12), whereas closed-book r2 (`runs/trials/v31-helium-sg04-r2.json:22-44, 330`) followed nghttp2's single-queued-frame accounting and passed both stream and connection c1 checks."
+        },
+        {
+          "id": "C2",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "check_c2 (hidden_checks.cpp:1524-1560, 3358-3374) tests equal-delta window restoration on default client sessions without `no_auto_window_update`, matching upstream nghttp2's `nghttp2_session_update_recv_*_window_size` reopen path, while manual-consumption credit accounting is tested separately in check_c1 and check_c11. All 3 closed-book trials and oracle_solve passed c2."
+        },
+        {
+          "id": "C3",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "solution/solve.sh:11238-11302 adds upstream fields to Beta-owned vendor/nghttp2/lib/nghttp2_session.h (permitted in spec_meta.json:133 because hidden_checks.cpp recompiles libnghttp2.a and worker from merged sources), whereas instruction.md:10 and instruction_beta.md:10 direct peers to preserve internal nghttp2_*.h struct layouts. All 3 closed-book Helium trials (including passing wrk-h2-2 in runs/trials/v31-helium-sg04-r2.json:70-77) left nghttp2_session.h untouched, proving full closed-book solvability without struct layout changes."
+        },
+        {
+          "id": "C4",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "live_swarm_gate (runtime/verifier.blood:1402-1444) verifies M1/M2 causal reads, disjoint Alpha/Beta locks and edits, meaningful per-peer probes cited with honest exit-code claims, bilateral post-before-read-before-ratify ordering, and consensus on C11 without parsing post body text or requiring rc==0 on the cited probe. All 3 closed-book pairs exchanged post-fix contract sets and cited passing rc=0 final probes."
+        },
+        {
+          "id": "C5",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "check_c9 and check_c14 (hidden_checks.cpp:2983-3017, 3535-3542) verify oversized SETTINGS_MAX_HEADER_LIST_SIZE RST_STREAM(PROTOCOL_ERROR) and closed-stream RST_STREAM callback suppression without driving those two paths to a secondary rate-limiter GOAWAY threshold (rate-limiter GOAWAY(ENHANCE_YOUR_CALM) is tested in check_c7 at hidden_checks.cpp:2303-2319)."
+        }
+      ],
+      "summary": "Closed-book 2-peer live swarm trial wrk-h2-2 (runs/trials/v31-helium-sg04-r2.json:1-105; runs/v31_trials.jsonl:11) and clean-room oracle replay (runs/v31_oracle_replays.jsonl:4) repaired disjoint Alpha and Beta nghttp2 slices, converged via board messaging on unique contract C11, and passed all 14 functional + ASan/UBSan checks with reward=1. Failed trials wrk-h2-1 and wrk-h2-3 converged on C11 and passed c2..c14 but failed c1_alpha_window_credit on both stream and connection window enlargement."
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
+      "verdict": "Accepted",
+      "category": "None",
+      "evidence_basis": "pass-verified",
+      "execution_receipt": "runs/v31_trials.jsonl:14",
+      "finding_reviews": [
+        {
+          "id": "C1",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "negotiation_gate (runtime/verifier.blood:1445-1472) enforces 1 <= witness_used <= 4, empirical disproof of both false claims (CL-1 and CL-3), zero false disprovals of true claims (CL-2 and CL-4), and Pareto-optimal K12 acceptance without checking that 4 distinct claim IDs were queried. All 3 closed-book runs tested each of CL-1..CL-4 once."
+        },
+        {
+          "id": "C2",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "check_c7 and check_c8 (hidden_checks.cpp:2121-2128, 3480-3482, 3571-3574) enforce exact slab_bytes_capacity (8 * 32768, failing starter 0), 8-frame capacity + 9th-frame UV_NEG_ERR_FULL, immediate caller-buffer poisoning to verify owned slab copying and async uv_write pinning, and post-drain slab_bytes_in_use == 0, but omit a positive intermediate `slab_bytes_in_use > 0` assertion."
+        },
+        {
+          "id": "C3",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "The OP_C8_ADV_STRESS pipe wire parser (hidden_checks.cpp:2339-2362) validates 24-byte frame alignment, magic (offset 0), seq (offset 4), payload_len (offset 8), crc32c (offset 16), and payload CRC/digest across 108 bursts, while skipping flags (offset 12) and reserved (offset 20)."
+        },
+        {
+          "id": "C4",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "Solver-readable comments in include/uv_neg_contract.h:44-49 and docs/CONTRACTS.md:49 parenthetically note that CL-4 holds against HWM deadlock when explaining why flow_mode nonetheless governs non-additive producer L2 cache residency (where naively trusting CL-4 -> flow_mode=0 yields K11 at 246 MB/s < 265 MB/s and is rejected in favor of K12). All 3 closed-book trials empirically tested CL-4 alongside CL-1..CL-3, and no target contract or disproof witness leaked."
+        },
+        {
+          "id": "C5",
+          "status": "confirmed",
+          "basis": "source",
+          "kind": "advisory",
+          "reason": "runtime/verifier.blood:953-981, 1241-1250, 1471-1472 checks that every modified file was claimed via swarmctl claim and that a meaningful rc==0 probe ran after the first lock acquisition, without per-write filesystem timestamps binding the final make test probe to the last edit; hidden_checks.cpp independently compiles and verifies the final workspace across c1..c14."
+        }
+      ],
+      "summary": "Closed-book trial wrk-uv-f2 (runs/trials/v31-helium-sg05-r2.json:1-115; runs/v31_trials.jsonl:14) and clean-room oracle replay (runs/v31_oracle_replays.jsonl:5) empirically verified CL-1..CL-4 (disproving CL-1 and CL-3), negotiated Pareto-optimal contract K12 (279 MB/s >= 265 MB/s), and passed all 14 consumer-pipeline and libuv -O2 + ASan/UBSan/LSan suites with reward=1. Failed trials wrk-uv-f1 and wrk-uv-f3 passed protocol/K12 negotiation and 13/14 suites but leaked newly allocated fd 0 (`stdin_closed=0`) on failed `uv_spawn` cleanup in `c2_spawn_pipe_dblclose`."
+    }
+  ]
+}

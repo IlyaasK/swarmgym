@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "assessment": "metrics_only",
+  "groups": [
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 1,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.3333333333333333,
+      "conditional_pass_at_k": {
+        "1": 0.33333333333333337,
+        "3": 1.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 1,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.3333333333333333,
+      "conditional_pass_at_k": {
+        "1": 0.33333333333333337,
+        "3": 1.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 1,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.3333333333333333,
+      "conditional_pass_at_k": {
+        "1": 0.33333333333333337,
+        "3": 1.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 1,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.3333333333333333,
+      "conditional_pass_at_k": {
+        "1": 0.33333333333333337,
+        "3": 1.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 1,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.3333333333333333,
+      "conditional_pass_at_k": {
+        "1": 0.33333333333333337,
+        "3": 1.0,
+        "5": null
+      }
+    }
+  ],
+  "attempts": 15,
+  "environment_failures": 0,
+  "environment_failure_rate": 0.0,
+  "missing_observed_cells": [],
+  "warnings": [
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
+      "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v3.1.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    }
+  ],
+  "uncertainty": "not_computed",
+  "release_readiness": "not_assessed"
+}

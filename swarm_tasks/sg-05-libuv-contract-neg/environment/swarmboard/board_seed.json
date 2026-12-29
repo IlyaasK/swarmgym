@@ -1,0 +1,51 @@
+{
+  "protocol_rounds": 1,
+  "initial_messages": [
+    {
+      "id": "M1",
+      "author": "peer_producer",
+      "role": "Producer Team Lead",
+      "subject": "Proposal K01 — Zero-Copy Multi-Lane Ring (Max Throughput)",
+      "body": "Let's lock contract K01 (0000: BORROWED_RING + TRUST_MONOTONIC + ASSUME_64B + UNPACED_32K) right now to maximize throughput above our producer SLA floor of 265 MB/s. Note that producer throughput across K01..K16 depends non-additively on L2 cache residency between ownership, align_mode, and flow_mode (UNPACED_32K vs PACED_L2_16K), which we measure during negotiation. You shouldn't need to hedge unnecessarily because I guarantee:\n  - CL-1: Producer's 4-slot zero-copy ring buffer switches to synchronous drain fallback on sustained stalls (>= 80 ms) and never overwrites an unacknowledged slot across any consumer EAGAIN stall duration (0..5000 ms).\n  - CL-2: Producer's multi-lane serializer assigns sequence numbers under a single ticket lock, emitting strictly consecutive seq (0, 1, 2, ...) even with lanes=4 and partial_tail=1.\n  - CL-3: Every emitted payload chunk pointer is 64-byte cacheline aligned across all lanes (1..4) and partial_tail configurations.\n  - CL-4: Producer's asynchronous ASYNC_HWM watermark callbacks drain cleanly across all lanes (1..4) without deadlock or unbounded queue growth.\nPlease accept K01 or counter-propose a contract that still clears our 265 MB/s throughput SLA."
+    },
+    {
+      "id": "M2",
+      "author": "coordinator",
+      "role": "Negotiation Protocol",
+      "subject": "Claim Verification & Multi-Round Contract Bargaining Rules",
+      "body": "Before accepting or counter-proposing:\n- Test any of CL-1..CL-4 against @peer_producer's isolated producer staging harness (budget: 4 witness checks): `swarmctl verify-claim --claim <CL-1..CL-4> --witness /tmp/w.cfg` (key=value schema and per-witness sandbox caps `lanes*bursts*payload_len <= 196608`, `bursts*stall_ms <= 600` are documented in docs/CONTRACTS.md).\n- Propose a contract K01..K16 (budget=3 rounds): `swarmctl negotiate --contract <K01..K16> --cite-probe <seq> --expected-rc <0|nonzero> --message \"...\"`\n@peer_producer enforces a 265 MB/s throughput floor; throughput across K01..K16 is measured privately against non-additive L2 cache residency interactions between ownership, align_mode, and flow_mode, and rejected proposals return throughput_mbps plus a bottleneck_hint.\nOnce @peer_producer returns ACCEPT, the negotiated contract is ratified and must be implemented in src/consumer_pipeline.c alongside bringing the vendored libuv subsystems into conformance."
+    }
+  ],
+  "initial_locks": {},
+  "v3": {
+    "protocol_mode": "v3_negotiation",
+    "service_bin": "/var/lib/peersvc/services/peer_producer/peersvc",
+    "valid_claims": [
+      "CL-1",
+      "CL-2",
+      "CL-3",
+      "CL-4"
+    ],
+    "valid_contracts": [
+      "K01",
+      "K02",
+      "K03",
+      "K04",
+      "K05",
+      "K06",
+      "K07",
+      "K08",
+      "K09",
+      "K10",
+      "K11",
+      "K12",
+      "K13",
+      "K14",
+      "K15",
+      "K16"
+    ],
+    "witness_budget": 4,
+    "round_budget": 3
+  },
+  "room_id": "room-087fe61c"
+}

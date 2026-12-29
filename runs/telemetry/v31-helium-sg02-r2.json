@@ -1,0 +1,15 @@
+{
+  "label": "sg-02 r2",
+  "short_run": "r2",
+  "task_short": "sg-02",
+  "slug": "sg-02-zstd-enclave-query",
+  "trial_id": "wrk-zst-2",
+  "is_nocomm": false,
+  "turns": 47,
+  "cmds": 60,
+  "dur_s": 689,
+  "in_tok": 295112,
+  "cache_read": 7380119,
+  "out_tok": 161642,
+  "axial_note": "protocol_ok=true (4/4 enclave queries, 6/6 locks). Correctly narrowed A/B/C/D but chose DIGEST_XXH64 instead of DIGEST_FNV1A (c2/c3/c4/c6/c7 failed: env_fnv64_mismatch) and failed c8_c55_case_0/1 plus all 9 c8_a1a_flag_* cases (partial=0.75)."
+}

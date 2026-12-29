@@ -1,0 +1,34 @@
+--- a/vendor/lua/lparser.c
++++ b/vendor/lua/lparser.c
+@@ -847,16 +847,15 @@
+ static void recfield (LexState *ls, ConsControl *cc) {
+   /* recfield -> (NAME | '['exp']') = exp */
+   FuncState *fs = ls->fs;
+   int reg = ls->fs->freereg;
+   expdesc tab, key, val;
+-  if (ls->t.token == TK_NAME) {
+-    checklimit(fs, cc->nh, MAX_INT, "items in a constructor");
++  if (ls->t.token == TK_NAME)
+     codename(ls, &key);
+-  }
+   else  /* ls->t.token == '[' */
+     yindex(ls, &key);
++  checklimit(fs, cc->nh, MAX_INT, "items in a constructor");
+   cc->nh++;
+   checknext(ls, '=');
+   tab = *cc->t;
+   luaK_indexed(fs, &tab, &key);
+   expr(ls, &val);
+@@ -939,10 +938,12 @@
+   do {
+     lua_assert(cc.v.k == VVOID || cc.tostore > 0);
+     if (ls->t.token == '}') break;
+     closelistfield(fs, &cc);
+     field(ls, &cc);
++    checklimit(fs, cc.tostore + cc.na + cc.nh, INT_MAX/2,
++               "items in a constructor");
+   } while (testnext(ls, ',') || testnext(ls, ';'));
+   check_match(ls, '}', '{', line);
+   lastlistfield(fs, &cc);
+   luaK_settablesize(fs, pc, t->u.info, cc.na, cc.nh);
+ }

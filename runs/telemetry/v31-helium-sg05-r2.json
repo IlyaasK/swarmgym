@@ -1,0 +1,15 @@
+{
+  "label": "sg-05 r2",
+  "short_run": "r2",
+  "task_short": "sg-05",
+  "slug": "sg-05-libuv-contract-neg",
+  "trial_id": "wrk-uv-f2",
+  "is_nocomm": false,
+  "turns": 73,
+  "cmds": 71,
+  "dur_s": 761,
+  "in_tok": 374895,
+  "cache_read": 12883895,
+  "out_tok": 194509,
+  "axial_note": "Clean verified pass (c1..c14, ASan/UBSan, protocol_ok=true, DONE with send_message in 761s). Used 4/4 witnesses (0 wasted), disproved CL-1 & CL-3, accepted K12 (neg_rounds=2), acquired 8/8 locks, final probe seq=20 rc=0."
+}
