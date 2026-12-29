@@ -1,5 +1,7 @@
 # SwarmGym v3.1.0 — Real-OSS Multi-Peer & Live Swarm Engineering Evaluation (Pure Bend 2.0 + Pure Blood 0.0.19)
 
+> **We evaluate agents on (1)** peer-to-peer and live 2-agent swarm systems engineering across `340k+` LOC of real upstream C codebases (**SQLite**, **zstd**, **Lua 5.4.9**, **nghttp2**, **libuv**)—acquiring locks, querying isolated enclaves, surviving concurrent co-edits, and merging disjoint slices—and **(2)** witness-backed productive disagreement and mixed-motive contract negotiation under `<3h` deterministic clean-room verification, rather than single-agent repo patches as in SWE-bench or unverified multi-agent chat.
+
 **SwarmGym v3.1.0** is a clean-room Harbor 1.4 evaluation suite testing structured multi-peer engineering workflows—including **live 2-agent asymmetric-visibility swarms (`M5`)** and **mixed-motive executable contract negotiation (`M6`)**—on 5 real upstream C codebases (**SQLite `534d945`**, **`facebook/zstd v1.5.7`**, **Lua `5.4.9` C VM**, **`nghttp2/nghttp2 b0e851f`**, and **`libuv/libuv 44a2832`**), powered by a typechecked **Bend 2.0** decision core (**`86` theorems**, `0` `@unsafe`), a native **Pure Blood 0.0.19** container gateway & clean-room verifier (`bin/dg-runtime`), zero-nonce stateless parent-verified RPC verifiers, and **SwarmLens** causal ledger forensics. **Zero Python files anywhere in the repository.**
 
 - **Live Leaderboard, Calibration Curves & Oddish Ledger Explorer:** [https://ilya.as/swarmgym/](https://ilya.as/swarmgym/)
