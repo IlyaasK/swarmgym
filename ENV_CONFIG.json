@@ -7,9 +7,20 @@
   "context_compaction_strategy": "sliding_checkpoint_summary",
   "tool_call_rate_limit": "unbounded_local_container_exec",
   "network_egress_policy": "none",
-  "container_resources": {"cpus": 4, "memory": "6g", "pids_limit": 512, "user": "agent (uid=1000)"},
+  "container_resources": {
+    "cpus": 4,
+    "memory": "6g",
+    "pids_limit": 512,
+    "user": "agent (uid=1000)"
+  },
   "tool_registry": [
-    {"name": "docker_exec_bash", "surface": "bash -lc inside air-gapped solver container (/app)"},
-    {"name": "swarmctl", "surface": "setgid boardd coordination & enclave/witness gateway (status, read, probe, claim, attribute, contract, query-peer, pr, post, ratify, verify-claim, negotiate)"}
+    {
+      "name": "docker_exec_bash",
+      "surface": "bash -lc inside air-gapped solver container (/app)"
+    },
+    {
+      "name": "swarmctl",
+      "surface": "setgid boardd coordination & enclave/witness gateway (status, read, probe, claim, attribute, contract, query-peer, pr list|show|merge|reject, post, verify-claim, negotiate)"
+    }
   ]
 }

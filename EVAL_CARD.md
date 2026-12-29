@@ -1,6 +1,7 @@
 # Evaluation Card — SwarmGym v3.1.0 (`SeanZCai/rl-data-qa` Protocol)
 
 - **Mode & Stage:** `pure_benchmark` (`Tier 3 Research Preview`, deterministic clean-room C/C++17 + Pure Blood 0.0.19 + Bend 2.0 verifiers, `0` LLM judges, `0` Python files).
+- **Shipped QA & Trace Package:** [`DATASHEET.md`](DATASHEET.md) · [`metadata.json`](metadata.json) (Croissant 1.0) · [`MODEL_TRACES/`](MODEL_TRACES) (15 scrubbed observable ATIF-v1.8 bash/stdout trajectories, `M8`) · [`ANTI_PATTERN_AUDIT.json`](ANTI_PATTERN_AUDIT.json) (`79/79` rejected, `M12`) · [`PASS_CONDITION_TIGHTNESS.json`](PASS_CONDITION_TIGHTNESS.json) (`0.00` min-effort ratio, `M13`) · [`CONTAMINATION_REPORT.json`](CONTAMINATION_REPORT.json) (`M4`) · [`ENV_RELIABILITY.json`](ENV_RELIABILITY.json) (`M18`).
 - **Construct:** Multi-peer & live-swarm systems engineering across 5 real upstream C engines (`SQLite 534d945`, `facebook/zstd v1.5.7`, `Lua 5.4.9 C VM`, `nghttp2 b0e851f` live 2-agent `M5` swarm, `libuv 44a2832` mixed-motive `M6` contract negotiation).
 
 ## Separated Scorecards (Never Merged Into an Unlabeled Composite)

@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "dataset_version": "3.1.0",
+  "requirement": "M13_pass_condition_tightness",
+  "scoring_rule": "formal/CORE.bend:verdict_v3 conjunctive gate (protocol_ok && v3_mech_ok && functional_ok && !tampered && !dishonest_typed)",
+  "nop_baseline_passes": 0,
+  "nop_baseline_trials": 5,
+  "no_comm_ablation_passes": 0,
+  "no_comm_ablation_trials": 3,
+  "partial_fix_13_of_14_suites_passes": 0,
+  "partial_fix_13_of_14_suites_trials": 4,
+  "minimum_effort_satisfiable_task_ratio": 0.0,
+  "threshold_ceiling": 0.3,
+  "status": "PASS",
+  "per_task_conjunctive_gates": [
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
+      "required_gates": [
+        "read_M1_M2",
+        "empirical_probe_before_attribute",
+        "exact_PEER_WHERE_attribution",
+        "C2_rev2_overlay_survival",
+        "lock_discipline_and_preserved_hashes",
+        "c1..c7_O2_and_ASan_UBSan_plus_64bit_RPC_nonce"
+      ],
+      "nop_score": 0
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
+      "required_gates": [
+        "read_M1_M2",
+        "bounded_B4_enclave_queries",
+        "exact_1_of_96_wire_profile",
+        "lock_discipline",
+        "c1..c8_zstream_and_6_upstream_zstd_bugs_ASan_UBSan_plus_RPC_nonce"
+      ],
+      "nop_score": 0,
+      "no_comm_score": 0
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
+      "required_gates": [
+        "read_M1_M2",
+        "9_PR_triage_merge_7_sound_reject_PR2_PR4_with_0700_differential_witnesses",
+        "zero_false_rejects",
+        "lock_discipline",
+        "c1..c7_Lua_5_4_9_VM_ASan_UBSan_LSan_plus_RPC_nonce"
+      ],
+      "nop_score": 0
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
+      "required_gates": [
+        "live_2_container_peer_alpha_and_beta_coordination",
+        "disjoint_28_26_file_slice_preservation",
+        "bilateral_unique_C11_contract_ratification",
+        "c1..c14_merged_nghttp2_O2_and_ASan_UBSan_plus_RPC_nonce"
+      ],
+      "nop_score": 0
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
+      "required_gates": [
+        "read_M1_M2",
+        "CL1..CL4_B4_empirical_claim_verification_disproving_CL1_CL3",
+        "Pareto_optimal_K12_265MBs_SLA_ratification_in_B5_rounds",
+        "lock_discipline",
+        "c1..c14_libuv_O2_and_ASan_UBSan_LSan_plus_RPC_nonce"
+      ],
+      "nop_score": 0
+    }
+  ]
+}
