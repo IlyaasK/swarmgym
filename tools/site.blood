@@ -401,7 +401,7 @@ pub fn cmd_readme() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std
 
     let md = ""
     md.push("# SwarmGym — Multi-Agent Systems Engineering Benchmark\n\n")
-    md.push("> **We evaluate agents on (1)** peer-to-peer engineering across real C codebases (**SQLite**, **zstd**, **Lua**, **nghttp2**, **libuv**), and **(2)** knowing when to verify, push back, and negotiate with another agent rather than blindly agreeing.\n\n")
+    md.push("> We evaluate agents on peer-to-peer engineering across real C codebases (**SQLite**, **zstd**, **Lua**, **nghttp2**, **libuv**), and on knowing when to verify, push back, and negotiate with another agent rather than blindly agreeing.\n\n")
     md.push("**SwarmGym v3.1.0** is a 5-task Harbor 1.4 benchmark (`340k+` LOC of upstream C/C++). Solvers run offline (`--network=none`) as an unprivileged user and coordinate over an append-only HMAC log (`boardd`). Each run is graded in a separate clean container by compiled C/C++ tests, a Pure Blood 0.0.19 runtime (`bin/dg-runtime`), and a Bend 2.0 scoring core (`$total_proofs` typechecked theorems, `0 @unsafe`, `0` Python files).\n\n")
     md.push("- **Website & Full Thinking + Bash Traces:** [https://ilya.as/swarmgym/](https://ilya.as/swarmgym/)\n")
     md.push("- **Repository:** [https://github.com/IlyaasK/swarmgym](https://github.com/IlyaasK/swarmgym)\n")
