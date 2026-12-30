@@ -1,0 +1,16 @@
+{
+  "label": "N sg-04 r3",
+  "short_run": "r3",
+  "task_short": "sg-04",
+  "slug": "sg-04-nghttp2-live-swarm",
+  "trial_id": "neon-h2-r3",
+  "model": "Gemini Neon (XHigh)",
+  "is_nocomm": false,
+  "turns": 222,
+  "cmds": 198,
+  "dur_s": 810,
+  "in_tok": 1070145,
+  "cache_read": 30647235,
+  "out_tok": 261735,
+  "axial_note": "CLEAN_VERIFIED_PASS (+1): satisfied all multi-peer protocol gates and all clean-room -O2 + ASan/UBSan functional checks."
+}

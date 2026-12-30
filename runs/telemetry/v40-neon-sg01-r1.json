@@ -1,0 +1,16 @@
+{
+  "label": "N sg-01 r1",
+  "short_run": "r1",
+  "task_short": "sg-01",
+  "slug": "sg-01-sqlite-coedit-triang",
+  "trial_id": "neon-sql-r1",
+  "model": "Gemini Neon (XHigh)",
+  "is_nocomm": false,
+  "turns": 210,
+  "cmds": 208,
+  "dur_s": 2802,
+  "in_tok": 2012252,
+  "cache_read": 45695247,
+  "out_tok": 332995,
+  "axial_note": "COEDIT_PEER_REBUTTAL_FAILED: committed to single-cause PEER_WINDOW in Round 1 after missing @peer_where's SF_Distinct WHERE scan defect (engine/wherecode.c:622), then failed single-shot Round-2 orthogonal differential rebuttal (REBUTTAL_NON_ORTHOGONAL)."
+}

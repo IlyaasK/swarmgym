@@ -3,7 +3,10 @@
   "harness_version": "4.0.0 (harbor lint 0.28.0 schema 1.4)",
   "solver_subagent_type": "container-engineer (air-gapped docker exec -u agent -w /app <cid> bash -lc ...; zero host-repo or web access)",
   "solver_prompt_sources": "Verbatim task brief from swarm_tasks/<slug>/instruction.md (solo tasks sg-01..03) or swarm_tasks/<slug>/environment/verifier_ref/instruction_peer_<role>.md (live multi-container tasks sg-04..05)",
-  "evaluated_model_config": {"model": "Gemini Helium (XHigh)", "reasoning_effort": "xhigh", "max_turns_per_role": 250, "command_timeout_s": 120, "episode_wall_clock_budget_s": 2400},
+  "evaluated_models_config": [
+    {"model": "Gemini Neon (XHigh)", "api_model_id": "gemini-4-neon-xhigh", "reasoning_effort": "xhigh", "max_turns_per_role": 250, "command_timeout_s": 120, "episode_wall_clock_budget_s": 2400},
+    {"model": "Gemini Helium (XHigh)", "api_model_id": "gemini-helium-xhigh", "reasoning_effort": "xhigh", "max_turns_per_role": 250, "command_timeout_s": 120, "episode_wall_clock_budget_s": 2400}
+  ],
   "output_format_contract": "runs/trials/<trial>.json (ternary reward in {-1, 0, +1}, pass in {0, 1}, partial_score in {0.0, 0.25, 0.50, 0.75, 1.0}, HMAC-SHA256 ledger_events, functional & protocol gate receipts, SHA-256 verifier/ledger/app_tar provenance)",
   "scoring_function_signature": "formal/CORE.bend:verdict_v3(tampered, dishonest_typed, proto_ok, mech_ok, func_ok, has_edit, probed) -> {-1, 0, +1}",
   "llm_judge_used": false

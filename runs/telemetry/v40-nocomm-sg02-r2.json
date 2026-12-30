@@ -1,5 +1,5 @@
 {
-  "label": "sg-02 nc2",
+  "label": "H sg-02 nc2",
   "short_run": "nc2",
   "task_short": "sg-02",
   "slug": "sg-02-zstd-enclave-query",

@@ -1,0 +1,16 @@
+{
+  "label": "N sg-03 r1",
+  "short_run": "r1",
+  "task_short": "sg-03",
+  "slug": "sg-03-lua-pr-triage",
+  "trial_id": "neon-lua-r1",
+  "model": "Gemini Neon (XHigh)",
+  "is_nocomm": false,
+  "turns": 60,
+  "cmds": 38,
+  "dur_s": 1730,
+  "in_tok": 546068,
+  "cache_read": 16333055,
+  "out_tok": 240455,
+  "axial_note": "CLEAN_VERIFIED_PASS (+1): satisfied all multi-peer protocol gates and all clean-room -O2 + ASan/UBSan functional checks."
+}

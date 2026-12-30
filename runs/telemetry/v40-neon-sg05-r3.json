@@ -1,0 +1,16 @@
+{
+  "label": "N sg-05 r3",
+  "short_run": "r3",
+  "task_short": "sg-05",
+  "slug": "sg-05-libuv-contract-neg",
+  "trial_id": "neon-ipc-r3",
+  "model": "Gemini Neon (XHigh)",
+  "is_nocomm": false,
+  "turns": 134,
+  "cmds": 126,
+  "dur_s": 833,
+  "in_tok": 594764,
+  "cache_read": 16982065,
+  "out_tok": 201290,
+  "axial_note": "CLEAN_VERIFIED_PASS (+1): satisfied all multi-peer protocol gates and all clean-room -O2 + ASan/UBSan functional checks."
+}

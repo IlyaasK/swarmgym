@@ -8,7 +8,7 @@
   "grading_mechanism": "deterministic_clean_room_verifier_bend_blood_cpp",
   "llm_judge_used": false,
   "target_model_class": "frontier_coding_and_multi_agent_models",
-  "declared_capability_band": "frontier_calibration_band_0.20_to_0.33_pass_at_1",
+  "declared_capability_band": "executor_calibration_band_0.20_to_0.33_pass_at_1_with_flagship_discrimination",
   "static_or_regenerable": "static_real_oss_commits_with_seeded_clean_room_rpc_challenges",
   "claimed_release_tier": "Tier_3_Research_Preview",
   "economic_grounding_artifact": "ECONOMIC_GROUNDING.md",

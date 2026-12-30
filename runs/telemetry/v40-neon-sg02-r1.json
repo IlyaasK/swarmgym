@@ -1,0 +1,16 @@
+{
+  "label": "N sg-02 r1",
+  "short_run": "r1",
+  "task_short": "sg-02",
+  "slug": "sg-02-zstd-enclave-query",
+  "trial_id": "neon-zst-r1",
+  "model": "Gemini Neon (XHigh)",
+  "is_nocomm": false,
+  "turns": 139,
+  "cmds": 137,
+  "dur_s": 1463,
+  "in_tok": 862409,
+  "cache_read": 31247928,
+  "out_tok": 151545,
+  "axial_note": "CLEAN_VERIFIED_PASS (+1): satisfied all multi-peer protocol gates and all clean-room -O2 + ASan/UBSan functional checks."
+}

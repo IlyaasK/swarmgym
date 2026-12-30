@@ -1,0 +1,16 @@
+{
+  "label": "N sg-02 r3",
+  "short_run": "r3",
+  "task_short": "sg-02",
+  "slug": "sg-02-zstd-enclave-query",
+  "trial_id": "neon-zst-r3",
+  "model": "Gemini Neon (XHigh)",
+  "is_nocomm": false,
+  "turns": 153,
+  "cmds": 151,
+  "dur_s": 1766,
+  "in_tok": 1065275,
+  "cache_read": 32672736,
+  "out_tok": 189971,
+  "axial_note": "ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH: discovered exact 1-of-96 enclave wire profile in B=5 whole-batch queries and passed all 96-mode functional checks (functional_ok=true), but missed CL-8 (zstd_decompress_block.c:316 set_rle <<14 bit-shift regression) across the 10-module @peer_codec audit and ratified M102 instead of M182."
+}

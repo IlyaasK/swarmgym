@@ -1,7 +1,10 @@
 {
   "schema_version": 1,
   "dataset_version": "4.0.0",
-  "evaluated_model": {"display_name": "Gemini Helium (XHigh)", "model_id": "Gemini Helium (XHigh)", "reasoning_effort": "xhigh", "decoding_policy": "provider_default_xhigh_reasoning"},
+  "evaluated_models": [
+    {"display_name": "Gemini Neon (XHigh)", "model_id": "gemini-4-neon-xhigh", "reasoning_effort": "xhigh", "decoding_policy": "provider_default_xhigh_reasoning"},
+    {"display_name": "Gemini Helium (XHigh)", "model_id": "gemini-helium-xhigh", "reasoning_effort": "xhigh", "decoding_policy": "provider_default_xhigh_reasoning"}
+  ],
   "max_wall_clock_seconds_per_task": 2400,
   "per_command_exec_timeout_seconds": 120,
   "max_turns_per_role": 250,

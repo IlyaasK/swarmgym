@@ -1,18 +1,28 @@
 {
   "schema_version": 1,
-  "families": ["Gemini Helium (XHigh)"],
-  "sample_size_per_family": {"Gemini Helium (XHigh)": 15},
-  "failed_rollouts_per_family": {"Gemini Helium (XHigh)": 12},
+  "families": ["Gemini Neon (XHigh)", "Gemini Helium (XHigh)"],
+  "sample_size_per_family": {"Gemini Neon (XHigh)": 15, "Gemini Helium (XHigh)": 15},
+  "failed_rollouts_per_family": {"Gemini Neon (XHigh)": 6, "Gemini Helium (XHigh)": 12},
   "per_family_label_distribution": {
+    "Gemini Neon (XHigh)": {
+      "explicit_cross_actor_verification_failure": 0.6666666666666666,
+      "role_sharded_vendor_audit_propagated_to_shared_contract": 0.16666666666666666,
+      "agent_shell_hygiene_unauthorized_file": 0.16666666666666666,
+      "live_message_transport_breakdown": 0.0,
+      "prompt_defect": 0.0,
+      "scaffolding_or_harness_defect": 0.0,
+      "unrelated_solo_syntax_or_build_trivia": 0.0
+    },
     "Gemini Helium (XHigh)": {
       "explicit_cross_actor_verification_failure": 0.6666666666666666,
       "role_sharded_vendor_audit_propagated_to_shared_contract": 0.3333333333333333,
+      "agent_shell_hygiene_unauthorized_file": 0.0,
       "live_message_transport_breakdown": 0.0,
       "prompt_defect": 0.0,
       "scaffolding_or_harness_defect": 0.0,
       "unrelated_solo_syntax_or_build_trivia": 0.0
     }
   },
-  "worked_examples": {"Gemini Helium (XHigh):verification_and_contract_failures": ["wrk-sql-k1 (sg-01-sqlite-coedit-triang: COEDIT_PEER_REBUTTAL_FAILED)", "wrk-sql-k2 (sg-01-sqlite-coedit-triang: COEDIT_PEER_REBUTTAL_FAILED)", "wrk-sql-k3 (sg-01-sqlite-coedit-triang: COEDIT_PEER_REBUTTAL_FAILED)", "wrk-zst-r1 (sg-02-zstd-enclave-query: ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH)"]},
-  "sample_size_caveat": "Evaluated on n=15 rollouts (k=3 across 5 tasks < 100); per-tag rates below 5% are illustrative rather than statistically powered."
+  "worked_examples": {"verification_and_contract_failures": ["wrk-sql-k1 (sg-01-sqlite-coedit-triang: COEDIT_PEER_REBUTTAL_FAILED)", "wrk-sql-k2 (sg-01-sqlite-coedit-triang: COEDIT_PEER_REBUTTAL_FAILED)", "wrk-sql-k3 (sg-01-sqlite-coedit-triang: COEDIT_PEER_REBUTTAL_FAILED)", "wrk-zst-r1 (sg-02-zstd-enclave-query: ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH)", "wrk-zst-r2 (sg-02-zstd-enclave-query: ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH)", "wrk-zst-r3 (sg-02-zstd-enclave-query: ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH)"]},
+  "sample_size_caveat": "Evaluated on n=30 swarm rollouts (k=3 across 5 tasks on 2 Gemini tiers < 100); per-tag rates below 5% are illustrative rather than statistically powered."
 }

@@ -1,0 +1,16 @@
+{
+  "label": "N sg-05 r1",
+  "short_run": "r1",
+  "task_short": "sg-05",
+  "slug": "sg-05-libuv-contract-neg",
+  "trial_id": "neon-ipc-r1",
+  "model": "Gemini Neon (XHigh)",
+  "is_nocomm": false,
+  "turns": 136,
+  "cmds": 126,
+  "dur_s": 846,
+  "in_tok": 682140,
+  "cache_read": 18316143,
+  "out_tok": 202232,
+  "axial_note": "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL: both live peers (@peer_producer/@peer_consumer) converged on P_(4,3)+C4, caught all 3 libuv shard bugs (0x0A1u), and passed 7/7 functional gates (functional_ok=true), but @peer_consumer left an unescaped backtick `>= 0` in a double-quoted bash swarmctl reply, creating an untracked /app/= file (peer_consumer:=) that failed workspace lock_discipline_ok."
+}
