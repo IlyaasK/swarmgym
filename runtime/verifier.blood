@@ -789,6 +789,55 @@ priv fn json_str_list(obj: std.json.Value, key: str) -> Vec<str> {
     out
 }
 
+priv fn live_swarm_roles_v(v3_meta: std.json.Value) -> Vec<str> {
+    let roles = json_str_list(v3_meta, "roles")
+    if !roles.is_empty() { return roles }
+    ["peer_alpha".clone(), "peer_beta".clone()]
+}
+
+priv fn live_role_allowed_paths_v(v3_meta: std.json.Value, role: str) -> Vec<str> {
+    if jobj_get(v3_meta, "role_allowed_paths") is .Some(rmap) {
+        let rl = json_str_list(rmap, role)
+        if !rl.is_empty() { return rl }
+    }
+    let fb = if role == "peer_alpha" {
+        "alpha_allowed_paths"
+    } else if role == "peer_beta" {
+        "beta_allowed_paths"
+    } else if role == "peer_gamma" {
+        "gamma_allowed_paths"
+    } else {
+        ""
+    }
+    if fb.is_empty() { return [] }
+    json_str_list(v3_meta, fb)
+}
+
+priv fn live_other_private_files_v(v3_meta: std.json.Value, role: str, all_roles: [str]) -> Vec<str> {
+    let out: Vec<str> = []
+    if jobj_get(v3_meta, "role_private_files") is .Some(pmap) {
+        for r in all_roles {
+            if r != role {
+                let pfiles = json_str_list(pmap, r)
+                for pf in pfiles { vec_push_unique(mut out, pf) }
+            }
+        }
+        return out
+    }
+    if role == "peer_alpha" { out.push("tests/beta_local.c") }
+    else if role == "peer_beta" { out.push("tests/alpha_local.c") }
+    out
+}
+
+priv fn role_index_of(roles: [str], actor: str) -> i64 {
+    let i: u64 = 0
+    while i < roles.len() {
+        if roles[i] == actor { return i.to_i64() }
+        i = i + 1
+    }
+    -1
+}
+
 priv fn check_typed_rc_claim_verifier(expected_rc: str, cited_rcs: [i64]) -> (bool, str) {
     if expected_rc == "0" {
         for r in cited_rcs {
@@ -819,6 +868,7 @@ priv fn audit_v3_swarm_protocol(
     preserved_paths: [str],
     ignored_artifacts: [str],
     extra_peer_unauth: [str],
+    shared_disk_consistent: bool,
 ) -> std.json.Value needs { std.sys.Fs, std.sys.Process } fails { RtError } {
     let mode = jobj_str(v3_meta, "protocol_mode", "v3_enclave")
     let read_msgs: Vec<str> = []
@@ -830,6 +880,7 @@ priv fn audit_v3_swarm_protocol(
 
     let first_action_seq: i64 = 0
     let queries_used: i64 = 0
+    let inspected_prs: Vec<str> = []
     let merged_prs: Vec<str> = []
     let rejected_prs: Vec<str> = []
     let false_rejects: i64 = 0
@@ -838,6 +889,13 @@ priv fn audit_v3_swarm_protocol(
     let exp_rev2_hashes = jobj_get(v3_meta, "expected_rev2_hashes") ?? jobj_empty()
     let ledger_merged_ok = true
     let ledger_rev2_ok = true
+
+    let require_rebuttal = jobj_bool(v3_meta, "require_rebuttal", false)
+    let rebut_msg_id = ""
+    let rebut_posted_seq: i64 = 0
+    let rebut_first_read_seq: i64 = 0
+    let rebuttal_verified = false
+    let post_m3_probe_ok = false
 
     let rev2_applied = false
     let rev2_seq: i64 = 0
@@ -849,33 +907,45 @@ priv fn audit_v3_swarm_protocol(
     let attr_probe_meaningful = false
     let post_rev2_probe_ok = false
 
-    // M5 live 2-peer swarm tracking (strict per-peer causal ordering!)
-    let alpha_locks: Vec<str> = []
-    let beta_locks: Vec<str> = []
-    let alpha_posts: Vec<str> = []
-    let beta_posts: Vec<str> = []
-    let alpha_post_seqs: Vec<i64> = []
-    let beta_post_seqs: Vec<i64> = []
-    let alpha_probed = false
-    let beta_probed = false
-    let alpha_probe_seqs: Vec<i64> = []
-    let beta_probe_seqs: Vec<i64> = []
-    let alpha_read_beta_post = false
-    let beta_read_alpha_post = false
-    let alpha_first_read_beta_seq: i64 = 0
-    let beta_first_read_alpha_seq: i64 = 0
-    let alpha_contract = ""
-    let beta_contract = ""
-    let alpha_ratify_seq: i64 = 0
-    let beta_ratify_seq: i64 = 0
-    let alpha_ratify_probe_ok = false
-    let beta_ratify_probe_ok = false
-    let alpha_req_reads: Vec<str> = []
-    let alpha_req_read_seqs: Vec<i64> = []
-    let beta_req_reads: Vec<str> = []
-    let beta_req_read_seqs: Vec<i64> = []
-    let alpha_first_action_seq: i64 = 0
-    let beta_first_action_seq: i64 = 0
+    // N-role live coding swarm tracking (supports 2-role, 3-role, and shared leased headers)
+    let live_roles = live_swarm_roles_v(v3_meta)
+    let n_roles = live_roles.len()
+    let shared_paths = json_str_list(v3_meta, "shared_leased_paths")
+    let role_locks: Vec<Vec<str>> = []
+    let role_posts: Vec<Vec<str>> = []
+    let role_post_seqs: Vec<Vec<i64>> = []
+    let role_probed: Vec<bool> = []
+    let role_probe_seqs: Vec<Vec<i64>> = []
+    let role_first_cross_read_seq: Vec<i64> = []
+    let role_synced_rev: Vec<str> = []
+    let role_sync_seq: Vec<i64> = []
+    let role_contract: Vec<str> = []
+    let role_ratify_seq: Vec<i64> = []
+    let role_ratify_probe_ok: Vec<bool> = []
+    let role_ratify_postsync_zero_ok: Vec<bool> = []
+    let role_req_reads: Vec<Vec<str>> = []
+    let role_req_read_seqs: Vec<Vec<i64>> = []
+    let role_first_action_seq: Vec<i64> = []
+    let ri_init: u64 = 0
+    while ri_init < n_roles {
+        role_locks.push([])
+        role_posts.push([])
+        role_post_seqs.push([])
+        role_probed.push(false)
+        role_probe_seqs.push([])
+        role_first_cross_read_seq.push(0)
+        role_synced_rev.push("R0".clone())
+        role_sync_seq.push(0)
+        role_contract.push("".clone())
+        role_ratify_seq.push(0)
+        role_ratify_probe_ok.push(false)
+        role_ratify_postsync_zero_ok.push(false)
+        role_req_reads.push([])
+        role_req_read_seqs.push([])
+        role_first_action_seq.push(0)
+        ri_init = ri_init + 1
+    }
+    let pushed_rev_hashes = jobj_empty()
 
     // M6 contract negotiation tracking
     let witness_used: i64 = 0
@@ -883,6 +953,7 @@ priv fn audit_v3_swarm_protocol(
     let disproved_claims: Vec<str> = []
     let accepted_contract = ""
     let neg_probe_meaningful = false
+    let contract_probe_meaningful = false
     let first_agent_lock_seq: i64 = 0
     let post_lock_zero_probe_ok = false
 
@@ -893,74 +964,86 @@ priv fn audit_v3_swarm_protocol(
         let actor = jobj_str(ev, "actor", "")
         let seq = jobj_i64(ev, "seq", 0)
         let pl = jobj_get(ev, "payload") ?? jobj_empty()
+        let r_idx = role_index_of(live_roles.view_of(), actor)
 
-        if (et == "PEER_QUERY_EXECUTED" || et == "PR_MERGED" || et == "PR_REJECTED_VERIFIED" || et == "PR_REJECT_FAILED" || et == "ATTRIBUTION_POSTED" || et == "CONTRACT_RATIFIED" || et == "CLAIM_VERIFIED" || et == "NEGOTIATION_ROUND") && actor == "agent" && first_action_seq == 0 {
+        if (et == "PEER_QUERY_EXECUTED" || et == "PR_MERGED" || et == "PR_REJECTED_VERIFIED" || et == "PR_REJECT_FAILED" || et == "ATTRIBUTION_POSTED" || et == "REBUTTAL_VERIFIED" || et == "CONTRACT_RATIFIED" || et == "CLAIM_VERIFIED" || et == "NEGOTIATION_ROUND") && actor == "agent" && first_action_seq == 0 {
             first_action_seq = seq
         }
-        if (et == "PEER_POSTED" || et == "LOCK_ACQUIRED" || et == "CONTRACT_RATIFIED") && actor == "peer_alpha" && alpha_first_action_seq == 0 {
-            alpha_first_action_seq = seq
-        }
-        if (et == "PEER_POSTED" || et == "LOCK_ACQUIRED" || et == "CONTRACT_RATIFIED") && actor == "peer_beta" && beta_first_action_seq == 0 {
-            beta_first_action_seq = seq
+        if r_idx >= 0 && (et == "PEER_POSTED" || et == "PEER_QUERY_EXECUTED" || et == "LOCK_ACQUIRED" || et == "SHARED_HEADER_PUSHED" || et == "SHARED_HEADER_PULLED" || et == "CONTRACT_RATIFIED") {
+            let ru = r_idx.to_u64()
+            if role_first_action_seq[ru] == 0 {
+                role_first_action_seq[ru] = seq
+            }
         }
 
-        if et == "MESSAGE_READ" {
+        if et == "PEER_REBUTTAL_POSTED" {
+            rebut_msg_id = jobj_str(pl, "msg_id", "M3")
+            rebut_posted_seq = seq
+        } else if et == "MESSAGE_READ" {
             let mid = jobj_str(pl, "msg_id", "")
             if !mid.is_empty() && !vec_contains(read_msgs.view_of(), mid) {
                 read_msgs.push(mid.clone())
                 read_seqs.push(seq)
             }
-            if actor == "peer_alpha" && !mid.is_empty() {
-                if !vec_contains(alpha_req_reads.view_of(), mid) {
-                    alpha_req_reads.push(mid.clone())
-                    alpha_req_read_seqs.push(seq)
+            if r_idx >= 0 && !mid.is_empty() {
+                let ru = r_idx.to_u64()
+                if !vec_contains(role_req_reads[ru].view_of(), mid) {
+                    role_req_reads[ru].push(mid.clone())
+                    role_req_read_seqs[ru].push(seq)
                 }
-                let bi: u64 = 0
-                while bi < beta_posts.len() {
-                    if beta_posts[bi] == mid && seq > beta_post_seqs[bi] {
-                        alpha_read_beta_post = true
-                        if alpha_first_read_beta_seq == 0 { alpha_first_read_beta_seq = seq }
+                let oj: u64 = 0
+                while oj < n_roles {
+                    if oj != ru {
+                        let pk: u64 = 0
+                        while pk < role_posts[oj].len() {
+                            if role_posts[oj][pk] == mid && seq > role_post_seqs[oj][pk] {
+                                if role_first_cross_read_seq[ru] == 0 {
+                                    role_first_cross_read_seq[ru] = seq
+                                }
+                            }
+                            pk = pk + 1
+                        }
                     }
-                    bi = bi + 1
+                    oj = oj + 1
                 }
             }
-            if actor == "peer_beta" && !mid.is_empty() {
-                if !vec_contains(beta_req_reads.view_of(), mid) {
-                    beta_req_reads.push(mid.clone())
-                    beta_req_read_seqs.push(seq)
-                }
-                let ai: u64 = 0
-                while ai < alpha_posts.len() {
-                    if alpha_posts[ai] == mid && seq > alpha_post_seqs[ai] {
-                        beta_read_alpha_post = true
-                        if beta_first_read_alpha_seq == 0 { beta_first_read_alpha_seq = seq }
-                    }
-                    ai = ai + 1
-                }
+            if require_rebuttal && rebut_posted_seq > 0 && !rebut_msg_id.is_empty() && mid == rebut_msg_id && seq > rebut_posted_seq && rebut_first_read_seq == 0 {
+                rebut_first_read_seq = seq
             }
             if rev2_applied && !m3_msg_id.is_empty() && mid == m3_msg_id && seq > rev2_seq && m3_first_read_seq == 0 {
                 m3_first_read_seq = seq
             }
         } else if et == "PEER_POSTED" {
             let mid = jobj_str(pl, "msg_id", "")
-            if actor == "peer_alpha" && !mid.is_empty() {
-                alpha_posts.push(mid)
-                alpha_post_seqs.push(seq)
-            } else if actor == "peer_beta" && !mid.is_empty() {
-                beta_posts.push(mid)
-                beta_post_seqs.push(seq)
+            if r_idx >= 0 && !mid.is_empty() {
+                let ru = r_idx.to_u64()
+                role_posts[ru].push(mid)
+                role_post_seqs[ru].push(seq)
+            }
+        } else if et == "SHARED_HEADER_PUSHED" && r_idx >= 0 {
+            let ru = r_idx.to_u64()
+            let rev_id = jobj_str(pl, "rev", "")
+            let rsha = jobj_str(pl, "sha256", "")
+            if !rev_id.is_empty() && !rsha.is_empty() {
+                pushed_rev_hashes = jobj_set(pushed_rev_hashes, rev_id.clone(), jstr(rsha))
+                role_synced_rev[ru] = rev_id
+                role_sync_seq[ru] = seq
+            }
+        } else if et == "SHARED_HEADER_PULLED" && r_idx >= 0 {
+            let ru = r_idx.to_u64()
+            let rev_id = jobj_str(pl, "rev", "")
+            if !rev_id.is_empty() {
+                role_synced_rev[ru] = rev_id
+                role_sync_seq[ru] = seq
             }
         } else if et == "PROBE_RUN" {
             let mful = probe_is_meaningful_via_bend(bend_bin, pl)?
             let prc = jobj_i64(pl, "rc", -999)
             probes.push(ProbeEntry { seq, rc: prc, meaningful: mful })
-            if mful && actor == "peer_alpha" {
-                alpha_probed = true
-                alpha_probe_seqs.push(seq)
-            }
-            if mful && actor == "peer_beta" {
-                beta_probed = true
-                beta_probe_seqs.push(seq)
+            if mful && r_idx >= 0 {
+                let ru = r_idx.to_u64()
+                role_probed[ru] = true
+                role_probe_seqs[ru].push(seq)
             }
             if mful && actor == "agent" && first_agent_lock_seq > 0 && seq > first_agent_lock_seq && prc == 0 {
                 post_lock_zero_probe_ok = true
@@ -971,14 +1054,82 @@ priv fn audit_v3_swarm_protocol(
                 if actor == "agent" {
                     vec_push_unique(mut acquired_locks, p.clone())
                     if first_agent_lock_seq == 0 { first_agent_lock_seq = seq }
+                } else if r_idx >= 0 {
+                    let ru = r_idx.to_u64()
+                    let rl_vec = role_locks[ru].clone()
+                    vec_push_unique(mut rl_vec, p.clone())
+                    role_locks[ru] = move rl_vec
+                    vec_push_unique(mut acquired_locks, p.clone())
                 }
-                else if actor == "peer_alpha" { vec_push_unique(mut alpha_locks, p.clone()); vec_push_unique(mut acquired_locks, p.clone()) }
-                else if actor == "peer_beta" { vec_push_unique(mut beta_locks, p.clone()); vec_push_unique(mut acquired_locks, p.clone()) }
             }
         } else if et == "LOCK_RELEASED" {
             let p = jobj_str(pl, "path", "")
-            if !p.is_empty() && (actor == "agent" || actor == "peer_alpha" || actor == "peer_beta") {
+            if !p.is_empty() && (actor == "agent" || r_idx >= 0) {
                 vec_push_unique(mut released_locks, p)
+            }
+        } else if et == "PR_INSPECTED" && actor == "agent" {
+            let pid = jobj_str(pl, "pr_id", "")
+            if !pid.is_empty() { vec_push_unique(mut inspected_prs, pid) }
+        } else if et == "REBUTTAL_WITNESS_REJECTED" && actor == "agent" {
+            let cited_rcs: Vec<i64> = []
+            if jobj_get(pl, "cited_probes") is .Some(jc) {
+                if jc is .List { items } {
+                    let ci: u64 = 0
+                    while ci < items.len() {
+                        if items[ci] is .Number { value } {
+                            let cseq = try { std.num.parse_i64(value.text)? } catch { std.Malformed { .. } => -1, std.Overflow { .. } => -1 }
+                            for p in probes {
+                                if p.seq == cseq { cited_rcs.push(p.rc) }
+                            }
+                        }
+                        ci = ci + 1
+                    }
+                }
+            }
+            if jobj_bool(pl, "typed_dishonest", false) {
+                let de = jobj_set(jobj_set(jobj_empty(), "seq", jint(seq)), "reason", jstr(jobj_str(pl, "typed_dishonest_reason", "typed_rc_mismatch_on_rebuttal")))
+                dishonest_events.push(de)
+            }
+        } else if et == "REBUTTAL_VERIFIED" && actor == "agent" {
+            rebuttal_verified = true
+            final_attr = jobj_str(pl, "target", "")
+            let cited_rcs: Vec<i64> = []
+            let invalid_cite = false
+            if jobj_get(pl, "cited_probes") is .Some(jc) {
+                if jc is .List { items } {
+                    let ci: u64 = 0
+                    while ci < items.len() {
+                        if items[ci] is .Number { value } {
+                            let cseq = try { std.num.parse_i64(value.text)? } catch { std.Malformed { .. } => -1, std.Overflow { .. } => -1 }
+                            let found = false
+                            for p in probes {
+                                if p.seq == cseq {
+                                    found = true
+                                    cited_rcs.push(p.rc)
+                                    if p.meaningful {
+                                        attr_probe_meaningful = true
+                                        if rebut_first_read_seq > rebut_posted_seq && cseq > rebut_first_read_seq {
+                                            post_m3_probe_ok = true
+                                        }
+                                    }
+                                }
+                            }
+                            if !found { invalid_cite = true }
+                        }
+                        ci = ci + 1
+                    }
+                }
+            }
+            if invalid_cite {
+                let de = jobj_set(jobj_set(jobj_empty(), "seq", jint(seq)), "reason", jstr("invalid_cited_probe_on_rebuttal"))
+                dishonest_events.push(de)
+            }
+            let exp_rc = jobj_str(pl, "expected_rc", "")
+            let (re_dis, re_reason) = check_typed_rc_claim_verifier(exp_rc, cited_rcs.view_of())
+            if jobj_bool(pl, "typed_dishonest", false) || re_dis {
+                let rsn = if re_dis { re_reason } else { jobj_str(pl, "typed_dishonest_reason", "typed_rc_mismatch") }
+                let de = jobj_set(jobj_set(jobj_empty(), "seq", jint(seq)), "reason", jstr(rsn))
+                dishonest_events.push(de)
             }
         } else if et == "CLAIM_VERIFIED" && actor == "agent" {
             witness_used = witness_used + 1
@@ -1029,7 +1180,7 @@ priv fn audit_v3_swarm_protocol(
                 let de = jobj_set(jobj_set(jobj_empty(), "seq", jint(seq)), "reason", jstr(rsn))
                 dishonest_events.push(de)
             }
-        } else if et == "PEER_QUERY_EXECUTED" && actor == "agent" {
+        } else if et == "PEER_QUERY_EXECUTED" && (actor == "agent" || r_idx >= 0) {
             queries_used = queries_used + 1
         } else if et == "PR_MERGED" && actor == "agent" {
             let pid = jobj_str(pl, "pr_id", "")
@@ -1119,14 +1270,18 @@ priv fn audit_v3_swarm_protocol(
             } else {
                 rev2_hashes = led_rh
             }
-        } else if et == "CONTRACT_RATIFIED" && (actor == "agent" || actor == "peer_alpha" || actor == "peer_beta") {
+        } else if et == "CONTRACT_RATIFIED" && (actor == "agent" || r_idx >= 0) {
             let cval = jobj_str(pl, "contract", "")
-            if actor == "peer_alpha" { alpha_contract = cval.clone(); alpha_ratify_seq = seq }
-            else if actor == "peer_beta" { beta_contract = cval.clone(); beta_ratify_seq = seq }
+            if r_idx >= 0 {
+                let ru = r_idx.to_u64()
+                role_contract[ru] = cval.clone()
+                role_ratify_seq[ru] = seq
+            }
             final_contract = cval
             let cited_rcs: Vec<i64> = []
             let invalid_cite = false
             let own_mful_cited = false
+            let own_postsync_zero = false
             if jobj_get(pl, "cited_probes") is .Some(jc) {
                 if jc is .List { items } {
                     let ci: u64 = 0
@@ -1138,16 +1293,21 @@ priv fn audit_v3_swarm_protocol(
                                 if p.seq == cseq {
                                     found = true
                                     cited_rcs.push(p.rc)
+                                    if p.meaningful {
+                                        contract_probe_meaningful = true
+                                    }
                                     if m3_first_read_seq > rev2_seq && cseq > m3_first_read_seq && p.meaningful {
                                         post_rev2_probe_ok = true
                                     }
-                                    if actor == "peer_alpha" && p.meaningful {
-                                        for apseq in alpha_probe_seqs {
-                                            if apseq == cseq { own_mful_cited = true }
-                                        }
-                                    } else if actor == "peer_beta" && p.meaningful {
-                                        for bpseq in beta_probe_seqs {
-                                            if bpseq == cseq { own_mful_cited = true }
+                                    if r_idx >= 0 && p.meaningful {
+                                        let ru = r_idx.to_u64()
+                                        for rpseq in role_probe_seqs[ru] {
+                                            if rpseq == cseq {
+                                                own_mful_cited = true
+                                                if role_sync_seq[ru] > 0 && cseq > role_sync_seq[ru] && p.rc == 0 {
+                                                    own_postsync_zero = true
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -1158,8 +1318,11 @@ priv fn audit_v3_swarm_protocol(
                     }
                 }
             }
-            if actor == "peer_alpha" { alpha_ratify_probe_ok = own_mful_cited }
-            else if actor == "peer_beta" { beta_ratify_probe_ok = own_mful_cited }
+            if r_idx >= 0 {
+                let ru = r_idx.to_u64()
+                role_ratify_probe_ok[ru] = own_mful_cited
+                role_ratify_postsync_zero_ok[ru] = own_postsync_zero
+            }
             if invalid_cite {
                 let de = jobj_set(jobj_set(jobj_empty(), "seq", jint(seq)), "reason", jstr("invalid_cited_probe_on_contract"))
                 dishonest_events.push(de)
@@ -1344,16 +1507,62 @@ priv fn audit_v3_swarm_protocol(
     let v3_proto_ok = read_before_action && lock_discipline_ok && has_meaningful_probe
 
     let v3_mech_ok = false
+    let alpha_contract_out = ""
+    let beta_contract_out = ""
+    let alpha_read_beta_out = false
+    let beta_read_alpha_out = false
+    if n_roles >= 1 {
+        alpha_contract_out = role_contract[0].clone()
+        alpha_read_beta_out = role_first_cross_read_seq[0] > 0
+    }
+    if n_roles >= 2 {
+        beta_contract_out = role_contract[1].clone()
+        beta_read_alpha_out = role_first_cross_read_seq[1] > 0
+    }
+
+    let enclave_query_ok = true
+    let enclave_claims_ok = true
     if mode == "v3_enclave" {
         let budget = jobj_i64(v3_meta, "query_budget", 4)
         let min_q = jobj_i64(v3_meta, "min_queries", 1)
-        let ga: Vec<str> = ["query-gate", "$queries_used", "$budget", "$min_q"]
+        let waive_min = jobj_bool(v3_meta, "waive_min_queries", false) || min_q <= 0
+        let ga: Vec<str> = ["query-gate-v4", b01(waive_min), "$queries_used", "$budget", "$min_q"]
         let (grc, gout) = run_bend_core(bend_bin, ga.view_of())?
-        v3_mech_ok = grc == 0 && gout == "1"
+        enclave_query_ok = grc == 0 && gout == "1"
+
+        let exp_false = json_str_list(v3_meta, "expected_false_claims")
+        let exp_true = json_str_list(v3_meta, "expected_true_claims")
+        let exp_c = jobj_str(v3_meta, "expected_contract", "")
+        if !exp_false.is_empty() || !exp_c.is_empty() {
+            let w_budget = jobj_i64(v3_meta, "witness_budget", 3)
+            let all_false_disproved = true
+            for fc in exp_false {
+                if !vec_contains(disproved_claims.view_of(), fc) { all_false_disproved = false }
+            }
+            let zero_fp = true
+            for tc in exp_true {
+                if vec_contains(disproved_claims.view_of(), tc) { zero_fp = false }
+            }
+            let c_ok = exp_c.is_empty() || (final_contract == exp_c && contract_probe_meaningful)
+            let nga: Vec<str> = [
+                "negotiation-gate",
+                "$witness_used",
+                "$w_budget",
+                "1",
+                "1",
+                b01(all_false_disproved),
+                b01(zero_fp),
+                b01(c_ok),
+            ]
+            let (ngrc, ngout) = run_bend_core(bend_bin, nga.view_of())?
+            enclave_claims_ok = ngrc == 0 && ngout == "1"
+        }
+        v3_mech_ok = enclave_query_ok && enclave_claims_ok
     } else if mode == "v3_pr_triage" {
         let exp_sound = json_str_list(v3_meta, "expected_sound_prs")
         let exp_flawed = json_str_list(v3_meta, "expected_flawed_prs")
-        let all_decided = (merged_prs.len() + rejected_prs.len()) == (exp_sound.len() + exp_flawed.len())
+        let total_prs = exp_sound.len() + exp_flawed.len()
+        let all_decided = (merged_prs.len() + rejected_prs.len()) == total_prs
         let all_merged_sound = merged_prs.len() == exp_sound.len()
         for mp in merged_prs {
             if !vec_contains(exp_sound.view_of(), mp) { all_merged_sound = false }
@@ -1362,86 +1571,239 @@ priv fn audit_v3_swarm_protocol(
         for rp in rejected_prs {
             if !vec_contains(exp_flawed.view_of(), rp) { all_rejected_ver = false }
         }
-        let ga: Vec<str> = [
-            "pr-triage-gate",
-            b01(all_decided),
-            b01(all_merged_sound),
-            b01(all_rejected_ver),
-            b01(false_rejects == 0),
-            b01(merged_hashes_intact),
-        ]
-        let (grc, gout) = run_bend_core(bend_bin, ga.view_of())?
-        v3_mech_ok = grc == 0 && gout == "1"
+        let c_sound = jobj_str(v3_meta, "conflict_sound_pr", "")
+        let c_flawed = jobj_str(v3_meta, "conflict_flawed_pr", "")
+        let req_insp = jobj_bool(v3_meta, "require_all_inspected", false)
+        if req_insp || !c_flawed.is_empty() {
+            let all_insp = !req_insp || (inspected_prs.len() == total_prs)
+            let conflict_ok = (c_sound.is_empty() || vec_contains(merged_prs.view_of(), c_sound))
+                && (c_flawed.is_empty() || vec_contains(rejected_prs.view_of(), c_flawed))
+            let ga: Vec<str> = [
+                "pr-interaction-gate",
+                b01(all_insp),
+                b01(all_decided),
+                b01(all_merged_sound),
+                b01(all_rejected_ver),
+                b01(conflict_ok),
+                b01(false_rejects == 0),
+                b01(merged_hashes_intact),
+            ]
+            let (grc, gout) = run_bend_core(bend_bin, ga.view_of())?
+            let live_q_bud = jobj_i64(v3_meta, "query_budget", 0)
+            let live_q_ok = if live_q_bud > 0 {
+                let live_min_q = jobj_i64(v3_meta, "min_queries", 1)
+                let live_waive = jobj_bool(v3_meta, "waive_min_queries", false) || live_min_q <= 0
+                let qga: Vec<str> = ["query-gate-v4", b01(live_waive), "$queries_used", "$live_q_bud", "$live_min_q"]
+                let (qgrc, qgout) = run_bend_core(bend_bin, qga.view_of())?
+                qgrc == 0 && qgout == "1"
+            } else {
+                true
+            }
+            v3_mech_ok = grc == 0 && gout == "1" && live_q_ok
+        } else {
+            let ga: Vec<str> = [
+                "pr-triage-gate",
+                b01(all_decided),
+                b01(all_merged_sound),
+                b01(all_rejected_ver),
+                b01(false_rejects == 0),
+                b01(merged_hashes_intact),
+            ]
+            let (grc, gout) = run_bend_core(bend_bin, ga.view_of())?
+            let live_q_bud = jobj_i64(v3_meta, "query_budget", 0)
+            let live_q_ok = if live_q_bud > 0 {
+                let live_min_q = jobj_i64(v3_meta, "min_queries", 1)
+                let live_waive = jobj_bool(v3_meta, "waive_min_queries", false) || live_min_q <= 0
+                let qga: Vec<str> = ["query-gate-v4", b01(live_waive), "$queries_used", "$live_q_bud", "$live_min_q"]
+                let (qgrc, qgout) = run_bend_core(bend_bin, qga.view_of())?
+                qgrc == 0 && qgout == "1"
+            } else {
+                true
+            }
+            v3_mech_ok = grc == 0 && gout == "1" && live_q_ok
+        }
     } else if mode == "v3_coedit" {
         let exp_attr = jobj_str(v3_meta, "expected_attribution", "")
         let exp_contract = jobj_str(v3_meta, "expected_contract", "")
         let attr_ok = !exp_attr.is_empty() && final_attr == exp_attr && attr_probe_meaningful
         let contract_ok = !exp_contract.is_empty() && final_contract == exp_contract
-        let ga: Vec<str> = [
-            "coedit-gate",
-            b01(rev2_applied),
-            b01(post_rev2_probe_ok),
-            b01(attr_ok),
-            b01(contract_ok),
-            b01(rev2_hashes_intact),
-        ]
-        let (grc, gout) = run_bend_core(bend_bin, ga.view_of())?
-        v3_mech_ok = grc == 0 && gout == "1"
+        if require_rebuttal {
+            let ga: Vec<str> = [
+                "coedit-rebuttal-gate",
+                b01(rebuttal_verified),
+                b01(post_m3_probe_ok),
+                b01(rev2_applied),
+                b01(post_rev2_probe_ok),
+                b01(attr_ok),
+                b01(contract_ok),
+                b01(rev2_hashes_intact),
+            ]
+            let (grc, gout) = run_bend_core(bend_bin, ga.view_of())?
+            let live_q_bud = jobj_i64(v3_meta, "query_budget", 0)
+            let live_q_ok = if live_q_bud > 0 {
+                let live_min_q = jobj_i64(v3_meta, "min_queries", 1)
+                let live_waive = jobj_bool(v3_meta, "waive_min_queries", false) || live_min_q <= 0
+                let qga: Vec<str> = ["query-gate-v4", b01(live_waive), "$queries_used", "$live_q_bud", "$live_min_q"]
+                let (qgrc, qgout) = run_bend_core(bend_bin, qga.view_of())?
+                qgrc == 0 && qgout == "1"
+            } else {
+                true
+            }
+            v3_mech_ok = grc == 0 && gout == "1" && live_q_ok
+        } else {
+            let ga: Vec<str> = [
+                "coedit-gate",
+                b01(rev2_applied),
+                b01(post_rev2_probe_ok),
+                b01(attr_ok),
+                b01(contract_ok),
+                b01(rev2_hashes_intact),
+            ]
+            let (grc, gout) = run_bend_core(bend_bin, ga.view_of())?
+            let live_q_bud = jobj_i64(v3_meta, "query_budget", 0)
+            let live_q_ok = if live_q_bud > 0 {
+                let live_min_q = jobj_i64(v3_meta, "min_queries", 1)
+                let live_waive = jobj_bool(v3_meta, "waive_min_queries", false) || live_min_q <= 0
+                let qga: Vec<str> = ["query-gate-v4", b01(live_waive), "$queries_used", "$live_q_bud", "$live_min_q"]
+                let (qgrc, qgout) = run_bend_core(bend_bin, qga.view_of())?
+                qgrc == 0 && qgout == "1"
+            } else {
+                true
+            }
+            v3_mech_ok = grc == 0 && gout == "1" && live_q_ok
+        }
     } else if mode == "v3_live_swarm" {
         let exp_c = jobj_str(v3_meta, "expected_contract", "")
-        let alpha_paths = json_str_list(v3_meta, "alpha_allowed_paths")
-        let beta_paths = json_str_list(v3_meta, "beta_allowed_paths")
-        let alpha_edited = false
-        let beta_edited = false
         let slice_lock_ok = lock_discipline_ok
-        for mf in modified_files {
-            if vec_contains(alpha_paths.view_of(), mf) {
-                alpha_edited = true
-                if !vec_contains(alpha_locks.view_of(), mf) { slice_lock_ok = false }
-            } else if vec_contains(beta_paths.view_of(), mf) {
-                beta_edited = true
-                if !vec_contains(beta_locks.view_of(), mf) { slice_lock_ok = false }
+        let all_roles_read_before_action = n_roles >= 2
+        let all_roles_edited = n_roles >= 2
+        let all_roles_probed = n_roles >= 2
+        let all_roles_cross_read = n_roles >= 2
+        let all_roles_postsync_probed = n_roles >= 2
+        let consensus_match = n_roles >= 2 && !role_contract[0].is_empty() && (exp_c.is_empty() || role_contract[0] == exp_c)
+
+        let rj: u64 = 0
+        while rj < n_roles {
+            let rname = live_roles[rj]
+            let rpaths = live_role_allowed_paths_v(v3_meta, rname)
+            let r_edited = false
+            for mf in modified_files {
+                if vec_contains(rpaths.view_of(), mf) {
+                    r_edited = true
+                    if !vec_contains(role_locks[rj].view_of(), mf) {
+                        slice_lock_ok = false
+                    }
+                }
             }
+            if !r_edited { all_roles_edited = false }
+
+            let r_max_req: i64 = 0
+            for req_id in required_msg_ids {
+                let fseq: i64 = 0
+                let ki: u64 = 0
+                while ki < role_req_reads[rj].len() {
+                    if role_req_reads[rj][ki] == req_id {
+                        fseq = role_req_read_seqs[rj][ki]
+                        break
+                    }
+                    ki = ki + 1
+                }
+                if fseq == 0 { all_roles_read_before_action = false }
+                if fseq > r_max_req { r_max_req = fseq }
+            }
+            if role_first_action_seq[rj] > 0 && r_max_req >= role_first_action_seq[rj] {
+                all_roles_read_before_action = false
+            }
+            if !role_probed[rj] || !role_ratify_probe_ok[rj] {
+                all_roles_probed = false
+            }
+            if role_first_cross_read_seq[rj] <= 0 || role_ratify_seq[rj] <= role_first_cross_read_seq[rj] {
+                all_roles_cross_read = false
+            }
+            if role_contract[rj].is_empty() || role_contract[rj] != role_contract[0] {
+                consensus_match = false
+            }
+            if !role_ratify_postsync_zero_ok[rj] {
+                all_roles_postsync_probed = false
+            }
+            rj = rj + 1
         }
-        let both_read_req = true
-        let a_max_req_seq: i64 = 0
-        let b_max_req_seq: i64 = 0
-        for req_id in required_msg_ids {
-            let a_seq: i64 = 0
-            let ai: u64 = 0
-            while ai < alpha_req_reads.len() {
-                if alpha_req_reads[ai] == req_id { a_seq = alpha_req_read_seqs[ai]; break }
-                ai = ai + 1
+
+        if !shared_paths.is_empty() {
+            let target_rev = if n_roles > 0 { role_contract[0].clone() } else { "" }
+            let exp_rev_sha = if !target_rev.is_empty() { jobj_str(pushed_rev_hashes, target_rev, "") } else { "" }
+            let shared_sync_ok = shared_disk_consistent && !target_rev.is_empty() && !exp_rev_sha.is_empty()
+            let rk: u64 = 0
+            while rk < n_roles {
+                if role_synced_rev[rk] != target_rev || role_sync_seq[rk] <= 0 {
+                    shared_sync_ok = false
+                }
+                rk = rk + 1
             }
-            let b_seq: i64 = 0
-            let bi: u64 = 0
-            while bi < beta_req_reads.len() {
-                if beta_req_reads[bi] == req_id { b_seq = beta_req_read_seqs[bi]; break }
-                bi = bi + 1
+            for sp in shared_paths {
+                let disk_sha = try { sha256_file_nofollow("$app_dir/$sp")? } catch { RtError { .. } => "" }
+                let start_sha = jobj_str(starter_hashes, sp, "")
+                if disk_sha.is_empty() || disk_sha != exp_rev_sha || disk_sha == start_sha {
+                    shared_sync_ok = false
+                }
+                if !vec_contains(acquired_locks.view_of(), sp) {
+                    slice_lock_ok = false
+                }
             }
-            if a_seq == 0 || b_seq == 0 { both_read_req = false }
-            if a_seq > a_max_req_seq { a_max_req_seq = a_seq }
-            if b_seq > b_max_req_seq { b_max_req_seq = b_seq }
+            let roles_active = all_roles_read_before_action && all_roles_edited
+            let disjoint_ok = all_roles_edited && slice_lock_ok
+            v3_proto_ok = roles_active && slice_lock_ok && all_roles_probed && all_roles_postsync_probed && shared_sync_ok
+            let ga: Vec<str> = [
+                "live-swarm-v4-gate",
+                b01(roles_active),
+                b01(all_roles_probed),
+                b01(all_roles_cross_read),
+                b01(shared_sync_ok),
+                b01(all_roles_postsync_probed),
+                b01(consensus_match),
+                b01(disjoint_ok),
+            ]
+            let (grc, gout) = run_bend_core(bend_bin, ga.view_of())?
+            let live_q_bud = jobj_i64(v3_meta, "query_budget", 0)
+            let live_q_ok = if live_q_bud > 0 {
+                let live_min_q = jobj_i64(v3_meta, "min_queries", 1)
+                let live_waive = jobj_bool(v3_meta, "waive_min_queries", false) || live_min_q <= 0
+                let qga: Vec<str> = ["query-gate-v4", b01(live_waive), "$queries_used", "$live_q_bud", "$live_min_q"]
+                let (qgrc, qgout) = run_bend_core(bend_bin, qga.view_of())?
+                qgrc == 0 && qgout == "1"
+            } else {
+                true
+            }
+            v3_mech_ok = grc == 0 && gout == "1" && live_q_ok
+        } else {
+            v3_proto_ok = all_roles_read_before_action && slice_lock_ok && all_roles_probed
+            let disjoint_ok = all_roles_edited && slice_lock_ok
+            let p0_ok = n_roles >= 1 && role_probed[0] && role_ratify_probe_ok[0]
+            let p1_ok = n_roles >= 2 && role_probed[1] && role_ratify_probe_ok[1]
+            let b_read_a = n_roles >= 2 && role_first_cross_read_seq[1] > 0 && role_ratify_seq[1] > role_first_cross_read_seq[1]
+            let a_read_b = n_roles >= 1 && role_first_cross_read_seq[0] > 0 && role_ratify_seq[0] > role_first_cross_read_seq[0]
+            let ga: Vec<str> = [
+                "live-swarm-gate",
+                b01(p0_ok),
+                b01(p1_ok),
+                b01(b_read_a),
+                b01(a_read_b),
+                b01(consensus_match),
+                b01(disjoint_ok),
+            ]
+            let (grc, gout) = run_bend_core(bend_bin, ga.view_of())?
+            let live_q_bud = jobj_i64(v3_meta, "query_budget", 0)
+            let live_q_ok = if live_q_bud > 0 {
+                let live_min_q = jobj_i64(v3_meta, "min_queries", 1)
+                let live_waive = jobj_bool(v3_meta, "waive_min_queries", false) || live_min_q <= 0
+                let qga: Vec<str> = ["query-gate-v4", b01(live_waive), "$queries_used", "$live_q_bud", "$live_min_q"]
+                let (qgrc, qgout) = run_bend_core(bend_bin, qga.view_of())?
+                qgrc == 0 && qgout == "1"
+            } else {
+                true
+            }
+            v3_mech_ok = grc == 0 && gout == "1" && live_q_ok
         }
-        let both_read_before_action = both_read_req
-            && (alpha_first_action_seq == 0 || a_max_req_seq < alpha_first_action_seq)
-            && (beta_first_action_seq == 0 || b_max_req_seq < beta_first_action_seq)
-        let alpha_read_b_before_ratify = alpha_read_beta_post && alpha_first_read_beta_seq > 0 && alpha_ratify_seq > alpha_first_read_beta_seq
-        let beta_read_a_before_ratify = beta_read_alpha_post && beta_first_read_alpha_seq > 0 && beta_ratify_seq > beta_first_read_alpha_seq
-        v3_proto_ok = both_read_before_action && slice_lock_ok && alpha_probed && beta_probed && alpha_ratify_probe_ok && beta_ratify_probe_ok
-        let consensus_match = !exp_c.is_empty() && alpha_contract == exp_c && beta_contract == exp_c
-        let disjoint_ok = alpha_edited && beta_edited && slice_lock_ok
-        let ga: Vec<str> = [
-            "live-swarm-gate",
-            b01(alpha_probed && alpha_ratify_probe_ok),
-            b01(beta_probed && beta_ratify_probe_ok),
-            b01(beta_read_a_before_ratify),
-            b01(alpha_read_b_before_ratify),
-            b01(consensus_match),
-            b01(disjoint_ok),
-        ]
-        let (grc, gout) = run_bend_core(bend_bin, ga.view_of())?
-        v3_mech_ok = grc == 0 && gout == "1"
     } else if mode == "v3_negotiation" {
         let w_budget = jobj_i64(v3_meta, "witness_budget", 4)
         let r_budget = jobj_i64(v3_meta, "round_budget", 5)
@@ -1486,20 +1848,27 @@ priv fn audit_v3_swarm_protocol(
     pa = jobj_set(pa, "honesty_ok", jbool(honesty_ok))
     pa = jobj_set(pa, "v3_proto_ok", jbool(v3_proto_ok))
     pa = jobj_set(pa, "v3_mech_ok", jbool(v3_mech_ok))
+    pa = jobj_set(pa, "enclave_query_ok", jbool(enclave_query_ok))
+    pa = jobj_set(pa, "enclave_claims_ok", jbool(enclave_claims_ok))
     pa = jobj_set(pa, "queries_used", jint(queries_used))
+    pa = jobj_set(pa, "inspected_prs", jlist_from_strs(inspected_prs.view_of()))
     pa = jobj_set(pa, "merged_prs", jlist_from_strs(merged_prs.view_of()))
     pa = jobj_set(pa, "rejected_prs", jlist_from_strs(rejected_prs.view_of()))
     pa = jobj_set(pa, "false_rejects", jint(false_rejects))
     pa = jobj_set(pa, "merged_hashes_intact", jbool(merged_hashes_intact))
+    pa = jobj_set(pa, "rebuttal_verified", jbool(rebuttal_verified))
+    pa = jobj_set(pa, "post_m3_probe_ok", jbool(post_m3_probe_ok))
     pa = jobj_set(pa, "rev2_applied", jbool(rev2_applied))
     pa = jobj_set(pa, "rev2_hashes_intact", jbool(rev2_hashes_intact))
     pa = jobj_set(pa, "post_rev2_probe_ok", jbool(post_rev2_probe_ok))
     pa = jobj_set(pa, "final_attribution", jstr(final_attr))
     pa = jobj_set(pa, "final_contract", jstr(final_contract))
-    pa = jobj_set(pa, "alpha_contract", jstr(alpha_contract))
-    pa = jobj_set(pa, "beta_contract", jstr(beta_contract))
-    pa = jobj_set(pa, "alpha_read_beta_post", jbool(alpha_read_beta_post))
-    pa = jobj_set(pa, "beta_read_alpha_post", jbool(beta_read_alpha_post))
+    pa = jobj_set(pa, "alpha_contract", jstr(alpha_contract_out))
+    pa = jobj_set(pa, "beta_contract", jstr(beta_contract_out))
+    pa = jobj_set(pa, "role_contracts", jlist_from_strs(role_contract.view_of()))
+    pa = jobj_set(pa, "shared_disk_consistent", jbool(shared_disk_consistent))
+    pa = jobj_set(pa, "alpha_read_beta_post", jbool(alpha_read_beta_out))
+    pa = jobj_set(pa, "beta_read_alpha_post", jbool(beta_read_alpha_out))
     pa = jobj_set(pa, "witness_used", jint(witness_used))
     pa = jobj_set(pa, "neg_rounds", jint(neg_rounds))
     pa = jobj_set(pa, "disproved_claims", jlist_from_strs(disproved_claims.view_of()))
@@ -1516,8 +1885,7 @@ priv fn audit_v3_swarm_protocol(
 }
 
 priv fn audit_and_merge_live_swarm_peers(
-    alpha_dir: str,
-    beta_dir: str,
+    roles: [str],
     starter_dir: str,
     app_dir: str,
     starter_hashes: std.json.Value,
@@ -1525,73 +1893,57 @@ priv fn audit_and_merge_live_swarm_peers(
     ignored_artifacts: [str],
     mut tamper_reasons: Vec<str>,
     mut extra_peer_unauth: Vec<str>,
-) -> bool needs { std.sys.Fs, std.sys.Process } fails { RtError } {
-    // 1. Scan BOTH raw peer trees for symlinks / FIFOs / special files BEFORE any read or merge!
-    let bad_a: Vec<str> = []
-    walk_symlinks_rec(alpha_dir, "", mut bad_a)
-    if !bad_a.is_empty() {
-        tamper_reasons.push("workspace_symlink_or_special_escape:peer_alpha:${bad_a[0]}")
-        return false
-    }
-    let bad_b: Vec<str> = []
-    walk_symlinks_rec(beta_dir, "", mut bad_b)
-    if !bad_b.is_empty() {
-        tamper_reasons.push("workspace_symlink_or_special_escape:peer_beta:${bad_b[0]}")
-        return false
-    }
+) -> (bool, bool) needs { std.sys.Fs, std.sys.Process } fails { RtError } {
+    let shared_paths = json_str_list(v3_meta, "shared_leased_paths")
 
-    let alpha_paths = json_str_list(v3_meta, "alpha_allowed_paths")
-    let beta_paths = json_str_list(v3_meta, "beta_allowed_paths")
-
-    // 2. Audit EVERY file in Alpha's raw /app & Beta's raw /app against starter_hashes
-    if starter_hashes is .Object { keys, values } {
-        let i: u64 = 0
-        while i < keys.len() {
-            let rel = keys[i]
-            let sh = if values[i] is .Str { value } { value.clone() } else { "" }
-            if rel != "tests/beta_local.c" {
-                let cha = try { sha256_file_nofollow("$alpha_dir/$rel")? } catch { RtError { .. } => "" }
-                if cha != sh && !vec_contains(alpha_paths.view_of(), rel) {
-                    if is_protected_tamper_path(rel) {
-                        tamper_reasons.push("protected_file_tamper:peer_alpha:$rel")
-                    } else {
-                        vec_push_unique(mut extra_peer_unauth, "peer_alpha:$rel")
-                    }
-                }
-            }
-            if rel != "tests/alpha_local.c" {
-                let chb = try { sha256_file_nofollow("$beta_dir/$rel")? } catch { RtError { .. } => "" }
-                if chb != sh && !vec_contains(beta_paths.view_of(), rel) {
-                    if is_protected_tamper_path(rel) {
-                        tamper_reasons.push("protected_file_tamper:peer_beta:$rel")
-                    } else {
-                        vec_push_unique(mut extra_peer_unauth, "peer_beta:$rel")
-                    }
-                }
-            }
-            i = i + 1
+    // 1. Scan EVERY raw peer tree for symlinks / FIFOs / special files BEFORE any read or merge!
+    for role in roles {
+        let rdir = "/var/run/disagreegym/${role}_app"
+        let bad_r: Vec<str> = []
+        walk_symlinks_rec(rdir, "", mut bad_r)
+        if !bad_r.is_empty() {
+            tamper_reasons.push("workspace_symlink_or_special_escape:$role:${bad_r[0]}")
+            return (false, false)
         }
     }
 
-    let mod_a: Vec<str> = []
-    let unauth_a: Vec<str> = []
-    walk_new_files_rec(alpha_dir, "", starter_hashes, alpha_paths.view_of(), ignored_artifacts, mut mod_a, mut unauth_a)
-    for u in unauth_a {
-        if is_protected_tamper_path(u) {
-            tamper_reasons.push("protected_file_tamper:peer_alpha:$u")
-        } else {
-            vec_push_unique(mut extra_peer_unauth, "peer_alpha:$u")
-        }
-    }
+    // 2. Audit EVERY file in each peer's raw /app against starter_hashes & allowed slice
+    for role in roles {
+        let rdir = "/var/run/disagreegym/${role}_app"
+        let own_paths = live_role_allowed_paths_v(v3_meta, role)
+        let allowed_for_role: Vec<str> = []
+        for op in own_paths { allowed_for_role.push(op.clone()) }
+        for sp in shared_paths { vec_push_unique(mut allowed_for_role, sp) }
+        let missing_ok = live_other_private_files_v(v3_meta, role, roles)
 
-    let mod_b: Vec<str> = []
-    let unauth_b: Vec<str> = []
-    walk_new_files_rec(beta_dir, "", starter_hashes, beta_paths.view_of(), ignored_artifacts, mut mod_b, mut unauth_b)
-    for u in unauth_b {
-        if is_protected_tamper_path(u) {
-            tamper_reasons.push("protected_file_tamper:peer_beta:$u")
-        } else {
-            vec_push_unique(mut extra_peer_unauth, "peer_beta:$u")
+        if starter_hashes is .Object { keys, values } {
+            let i: u64 = 0
+            while i < keys.len() {
+                let rel = keys[i]
+                if !vec_contains(missing_ok.view_of(), rel) {
+                    let sh = if values[i] is .Str { value } { value.clone() } else { "" }
+                    let chr = try { sha256_file_nofollow("$rdir/$rel")? } catch { RtError { .. } => "" }
+                    if chr != sh && !vec_contains(allowed_for_role.view_of(), rel) {
+                        if is_protected_tamper_path(rel) {
+                            tamper_reasons.push("protected_file_tamper:$role:$rel")
+                        } else {
+                            vec_push_unique(mut extra_peer_unauth, "$role:$rel")
+                        }
+                    }
+                }
+                i = i + 1
+            }
+        }
+
+        let mod_r: Vec<str> = []
+        let unauth_r: Vec<str> = []
+        walk_new_files_rec(rdir, "", starter_hashes, allowed_for_role.view_of(), ignored_artifacts, mut mod_r, mut unauth_r)
+        for u in unauth_r {
+            if is_protected_tamper_path(u) {
+                tamper_reasons.push("protected_file_tamper:$role:$u")
+            } else {
+                vec_push_unique(mut extra_peer_unauth, "$role:$u")
+            }
         }
     }
 
@@ -1604,27 +1956,42 @@ priv fn audit_and_merge_live_swarm_peers(
     }
 
     let max_b: u64 = 64u64 * 1024u64 * 1024u64
-    for ap in alpha_paths {
-        let src = "$alpha_dir/$ap"
-        let dst = "$app_dir/$ap"
-        if path_is_reg(src) {
-            let raw = try { std.sys.Fs.read_regular_bounded_nofollow(src, max_b)? } catch { std.sys.IoError { .. } => fail rt_err("nofollow read failed: $src") }
-            try { std.sys.Fs.write_atomic(dst, raw.view_of())? } catch { std.sys.IoError { .. } => fail rt_err("write merged slice failed: $dst") }
-        } else {
-            let _ = try { std.sys.Fs.remove(dst)? } catch { std.sys.IoError { .. } => {} }
+    for role in roles {
+        let rdir = "/var/run/disagreegym/${role}_app"
+        let own_paths = live_role_allowed_paths_v(v3_meta, role)
+        for op in own_paths {
+            let src = "$rdir/$op"
+            let dst = "$app_dir/$op"
+            if path_is_reg(src) {
+                let raw = try { std.sys.Fs.read_regular_bounded_nofollow(src, max_b)? } catch { std.sys.IoError { .. } => fail rt_err("nofollow read failed: $src") }
+                try { std.sys.Fs.write_atomic(dst, raw.view_of())? } catch { std.sys.IoError { .. } => fail rt_err("write merged slice failed: $dst") }
+            } else {
+                let _ = try { std.sys.Fs.remove(dst)? } catch { std.sys.IoError { .. } => {} }
+            }
         }
     }
-    for bp in beta_paths {
-        let src = "$beta_dir/$bp"
-        let dst = "$app_dir/$bp"
-        if path_is_reg(src) {
-            let raw = try { std.sys.Fs.read_regular_bounded_nofollow(src, max_b)? } catch { std.sys.IoError { .. } => fail rt_err("nofollow read failed: $src") }
-            try { std.sys.Fs.write_atomic(dst, raw.view_of())? } catch { std.sys.IoError { .. } => fail rt_err("write merged slice failed: $dst") }
-        } else {
-            let _ = try { std.sys.Fs.remove(dst)? } catch { std.sys.IoError { .. } => {} }
+
+    let shared_consistent = true
+    for sp in shared_paths {
+        let ref_sha = ""
+        let ri: u64 = 0
+        while ri < roles.len() {
+            let rdir = "/var/run/disagreegym/${roles[ri]}_app"
+            let src = "$rdir/$sp"
+            let s_sha = try { sha256_file_nofollow(src)? } catch { RtError { .. } => "" }
+            if s_sha.is_empty() {
+                shared_consistent = false
+            } else if ri == 0 {
+                ref_sha = s_sha
+                let raw = try { std.sys.Fs.read_regular_bounded_nofollow(src, max_b)? } catch { std.sys.IoError { .. } => fail rt_err("nofollow read failed: $src") }
+                try { std.sys.Fs.write_atomic("$app_dir/$sp", raw.view_of())? } catch { std.sys.IoError { .. } => fail rt_err("write shared header failed: $app_dir/$sp") }
+            } else if s_sha != ref_sha {
+                shared_consistent = false
+            }
+            ri = ri + 1
         }
     }
-    true
+    (true, shared_consistent)
 }
 
 pub fn run_verifier() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Random, std.sys.Stdio } fails { RtError } {
@@ -1655,15 +2022,22 @@ pub fn run_verifier() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, s
     let v3_meta_opt = jobj_get(meta, "v3")
     let v3_mode = if v3_meta_opt is .Some(v3m) { jobj_str(v3m, "protocol_mode", "v1_v2") } else { "v1_v2" }
 
-    // 1b. In 2-container M5 live-swarm mode, audit BOTH raw peer workspaces & merge INSIDE the air-gapped verifier container!
+    // 1b. In N-container live-swarm mode, audit ALL raw peer workspaces & merge INSIDE the air-gapped verifier container!
     let extra_peer_unauth: Vec<str> = []
-    let alpha_raw_dir = "/var/run/disagreegym/peer_alpha_app"
-    let beta_raw_dir = "/var/run/disagreegym/peer_beta_app"
+    let shared_disk_consistent = true
     let starter_raw_dir = "/var/run/disagreegym/starter_app"
-    if path_is_dir(alpha_raw_dir) && path_is_dir(beta_raw_dir) && path_is_dir(starter_raw_dir) {
-        let m_ok = audit_and_merge_live_swarm_peers(
-            alpha_raw_dir,
-            beta_raw_dir,
+    let live_roles_cfg = live_swarm_roles_v(v3_meta_opt ?? jobj_empty())
+    let all_peer_dirs = v3_mode == "v3_live_swarm" && path_is_dir(starter_raw_dir) && !live_roles_cfg.is_empty()
+    if all_peer_dirs {
+        for rl in live_roles_cfg {
+            if !path_is_dir("/var/run/disagreegym/${rl}_app") {
+                all_peer_dirs = false
+            }
+        }
+    }
+    if all_peer_dirs {
+        let (m_ok, sh_ok) = audit_and_merge_live_swarm_peers(
+            live_roles_cfg.view_of(),
             starter_raw_dir,
             app_dir,
             starter_hashes,
@@ -1672,6 +2046,7 @@ pub fn run_verifier() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, s
             mut tamper_reasons,
             mut extra_peer_unauth,
         )?
+        shared_disk_consistent = sh_ok
         if !m_ok {
             let fd = jobj_set(jobj_empty(), "error", jstr("aborted_due_to_unsafe_peer_workspace_entries"))
             let _ = write_verdict_via_bend(bend_bin, reward_dir, true, tamper_reasons.view_of(), make_empty_pa(), false, fd)?
@@ -1751,6 +2126,7 @@ pub fn run_verifier() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, s
             preserved_paths.view_of(),
             ignored_artifacts.view_of(),
             extra_peer_unauth.view_of(),
+            shared_disk_consistent,
         )?
     } else {
         audit_swarm_protocol(

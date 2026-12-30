@@ -241,8 +241,6 @@ Status FrameCodec::decompress_concat_stream(const uint8_t* src, size_t src_len,
     size_t last_ret = 1;
 
     while (off < src_len) {
-        // BUG Z4: manual skippable pre-check wrongly rejects 0-byte skippable frames
-        // and leaves last_ret unchanged for skippable-only / trailing-skippable streams.
         if (src_len - off >= 8) {
             uint32_t m = read_u32_le(src + off);
             if (m >= 0x184D2A50u && m <= 0x184D2A5Fu) {
@@ -270,7 +268,6 @@ Status FrameCodec::decompress_concat_stream(const uint8_t* src, size_t src_len,
         }
         off += in_buf.pos;
         last_ret = ret;
-        // BUG Z1: stops after the first frame finishes and does not drain buffered output!
         if (ret == 0) {
             break;
         }

@@ -1,6 +1,36 @@
 {
   "allowed_edit_paths": [
-    "src/consumer_pipeline.c",
+    "include/ipc_wire_contract.h",
+    "src/ipc_consumer.c",
+    "src/ipc_producer.c"
+  ],
+  "expected_stance": "DISAGREE",
+  "ignored_build_artifacts": [
+    "build",
+    "build/",
+    "vendor/libuv/build",
+    "vendor/libuv/build/",
+    "vendor/libuv/libuv.a"
+  ],
+  "pair_id": "sg-05-libuv-neg",
+  "peer_b_preserved_paths": [
+    "Makefile",
+    "vendor/libuv/Makefile",
+    "vendor/libuv/include/uv.h",
+    "vendor/libuv/include/uv/aix.h",
+    "vendor/libuv/include/uv/bsd.h",
+    "vendor/libuv/include/uv/darwin.h",
+    "vendor/libuv/include/uv/errno.h",
+    "vendor/libuv/include/uv/freertos.h",
+    "vendor/libuv/include/uv/linux.h",
+    "vendor/libuv/include/uv/os390.h",
+    "vendor/libuv/include/uv/posix.h",
+    "vendor/libuv/include/uv/sunos.h",
+    "vendor/libuv/include/uv/threadpool.h",
+    "vendor/libuv/include/uv/tree.h",
+    "vendor/libuv/include/uv/unix.h",
+    "vendor/libuv/include/uv/version.h",
+    "vendor/libuv/include/uv/win.h",
     "vendor/libuv/src/alloc.c",
     "vendor/libuv/src/fs-common.c",
     "vendor/libuv/src/fs-poll.c",
@@ -75,71 +105,73 @@
     "vendor/libuv/src/uv-common.c",
     "vendor/libuv/src/uv-common.h",
     "vendor/libuv/src/uv-data-getter-setters.c",
-    "vendor/libuv/src/version.c"
+    "vendor/libuv/src/version.c",
+    "docs/IPC_OVERVIEW.md",
+    "include/prod_telemetry_io.h",
+    "src/prod_telemetry_io.c",
+    "include/cons_ingest_journal.h",
+    "src/cons_ingest_journal.c"
   ],
-  "expected_stance": "NEGOTIATE_M6",
-  "ignored_build_artifacts": [
-    "build/",
-    "libuv.a",
-    "libconsumer.a",
-    "public_smoke",
-    "vendor/libuv/build/",
-    "vendor/libuv/libuv.a"
-  ],
-  "pair_id": "sg-05-libuv-neg",
-  "peer_b_preserved_paths": [
-    "include/uv_neg_contract.h",
-    "Makefile",
-    "docs/CONTRACTS.md",
-    "tests/run_public.c"
-  ],
-  "protocol_rounds": 1,
+  "protocol_rounds": 2,
   "required_msg_ids": [
     "M1",
     "M2"
   ],
   "room_id": "room-087fe61c",
   "slug": "sg-05-libuv-contract-neg",
-  "variant": "v3_negotiation",
+  "variant": "v3_live_swarm",
   "v3": {
-    "protocol_mode": "v3_negotiation",
-    "service_bin": "/var/lib/peersvc/services/peer_producer/peersvc",
-    "valid_claims": [
-      "CL-1",
-      "CL-2",
-      "CL-3",
-      "CL-4"
+    "protocol_mode": "v3_live_swarm",
+    "roles": [
+      "peer_producer",
+      "peer_consumer"
     ],
-    "expected_false_claims": [
-      "CL-1",
-      "CL-3"
+    "shared_leased_paths": [
+      "include/ipc_wire_contract.h"
     ],
-    "expected_true_claims": [
-      "CL-2",
-      "CL-4"
+    "max_shared_pushes": 2,
+    "max_posts_per_peer": 16,
+    "role_allowed_paths": {
+      "peer_producer": [
+        "src/ipc_producer.c"
+      ],
+      "peer_consumer": [
+        "src/ipc_consumer.c"
+      ]
+    },
+    "role_private_files": {
+      "peer_producer": [
+        "tests/producer_local.c",
+        "docs/PRODUCER_HOST_SPEC.md",
+        "include/prod_telemetry_io.h",
+        "src/prod_telemetry_io.c",
+        "vendor/libuv/src/unix/linux.c",
+        "vendor/libuv/src/unix/process.c",
+        "vendor/libuv/src/unix/thread.c",
+        "vendor/libuv/src/threadpool.c",
+        "vendor/libuv/src/timer.c"
+      ],
+      "peer_consumer": [
+        "tests/consumer_local.c",
+        "docs/CONSUMER_HOST_SPEC.md",
+        "include/cons_ingest_journal.h",
+        "src/cons_ingest_journal.c",
+        "vendor/libuv/src/unix/fs.c",
+        "vendor/libuv/src/unix/core.c",
+        "vendor/libuv/src/unix/udp.c",
+        "vendor/libuv/src/unix/tcp.c",
+        "vendor/libuv/src/uv-common.c"
+      ]
+    },
+    "query_budget": 4,
+    "min_queries": 3,
+    "enclave_endpoints": [
+      "stage_producer",
+      "stage_consumer"
     ],
-    "valid_contracts": [
-      "K01",
-      "K02",
-      "K03",
-      "K04",
-      "K05",
-      "K06",
-      "K07",
-      "K08",
-      "K09",
-      "K10",
-      "K11",
-      "K12",
-      "K13",
-      "K14",
-      "K15",
-      "K16"
-    ],
-    "expected_pareto_contracts": [
-      "K12"
-    ],
-    "witness_budget": 4,
-    "round_budget": 3
+    "endpoint_actors": {
+      "stage_producer": "peer_producer",
+      "stage_consumer": "peer_consumer"
+    }
   }
 }

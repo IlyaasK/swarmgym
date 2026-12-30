@@ -1,0 +1,6 @@
+FROM disagreegym/sg-04-nghttp2-live-swarm-env:latest
+USER root
+RUN rm -f /usr/local/bin/swarmctl /app/tests/alpha_local.c /app/docs/ALPHA_EDGE_SPEC.md /app/include/alpha_edge_engine.h /app/src/alpha_edge_engine.c /app/vendor/nghttp2/lib/nghttp2_stream.c /app/vendor/nghttp2/lib/nghttp2_submit.c /app/vendor/nghttp2/lib/nghttp2_helper.c /app/tests/gamma_local.c /app/docs/GAMMA_BRIDGE_SPEC.md /app/include/gamma_bridge_engine.h /app/src/gamma_bridge_engine.c /app/vendor/nghttp2/lib/nghttp2_session.c /app/vendor/nghttp2/lib/nghttp2_buf.c /app/vendor/nghttp2/lib/nghttp2_hd.c /usr/local/bin/swarmctl-peer_alpha /var/lib/peersvc/services/enclave/stage_peer_alpha /var/lib/peersvc/services/enclave/stage_alpha /usr/local/bin/swarmctl-alpha /usr/local/bin/swarmctl-beta /usr/local/bin/swarmctl-peer_gamma /var/lib/peersvc/services/enclave/stage_peer_gamma /var/lib/peersvc/services/enclave/stage_gamma /usr/local/bin/swarmctl-gamma && \
+    mv /usr/local/bin/swarmctl-peer_beta /usr/local/bin/swarmctl && \
+    chown boardd:boardd /usr/local/bin/swarmctl && chmod 6755 /usr/local/bin/swarmctl
+USER agent

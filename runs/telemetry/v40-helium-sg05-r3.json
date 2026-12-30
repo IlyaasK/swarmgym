@@ -1,0 +1,16 @@
+{
+  "label": "sg-05 r3",
+  "short_run": "r3",
+  "task_short": "sg-05",
+  "slug": "sg-05-libuv-contract-neg",
+  "trial_id": "wrk-ipc-s3",
+  "model": "Gemini Helium (XHigh)",
+  "is_nocomm": false,
+  "turns": 120,
+  "cmds": 124,
+  "dur_s": 333,
+  "in_tok": 517896,
+  "cache_read": 14664006,
+  "out_tok": 144270,
+  "axial_note": "CLEAN_VERIFIED_PASS (+1): satisfied all multi-peer protocol gates and all clean-room -O2 + ASan/UBSan functional checks."
+}

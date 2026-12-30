@@ -1,0 +1,13 @@
+--- a/vendor/lua/ldo.c
++++ b/vendor/lua/ldo.c
+@@ -936,8 +936,10 @@
+       return pcl.status;
+     else {  /* an error occurred; restore saved state and repeat */
+       L->ci = old_ci;
+       L->allowhook = old_allowhooks;
++      if (level == 1 && L->errfunc == 0)  /* whole-thread close without active errfunc? */
++        return status;  /* propagate initial close error without re-entering closepaux */
+     }
+   }
+ }
+ 

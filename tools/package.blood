@@ -1,6 +1,10 @@
 Package {
     name: "disagreegym"
-    version: "3.0.0"
+    version: "4.0.0"
     entry: "disagreegym.main"
     deps: [Dep { name: "toml", source: .Blood }, Dep { name: "bsqlite", source: .Blood, caps: [.Clock, .Fs, .Stdio] }, Dep { name: "regex", source: .Blood }]
+    ffi: Ffi {
+        symbols: ["log1p", "expm1"]
+        linux: Link { libs: ["m"] }
+    }
 }

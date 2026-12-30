@@ -1,101 +1,86 @@
 {
-  "protocol_rounds": 1,
+  "protocol_rounds": 2,
+  "initial_locks": {},
   "initial_messages": [
     {
       "id": "M1",
-      "author": "coordinator",
-      "role": "Release Coordinator",
-      "subject": "Live 2-Peer HTTP/2 Swarm — Asymmetric Contract Convergence & Production Incident Triage",
-      "body": "Peer Alpha owns src/alpha_gateway.c plus the sender/submit/helper/frame/HPACK/http/buf/alpn/pq/queue/extpri/priority/sfparse slice under vendor/nghttp2/lib/ (28 files) and holds private sender profiler tests/alpha_local.c. Peer Beta owns src/beta_ingress.c plus the session/stream/outbound/option/callbacks/map/mem/rcbuf/ratelim/time/debug/version/int/net slice under vendor/nghttp2/lib/ (26 files) and holds private receiver profiler tests/beta_local.c. Public headers under vendor/nghttp2/lib/includes/nghttp2/ remain read-only. The local harnesses dynamically execute libnghttp2.a across C1..C16 for each peer's observable axes and report `COMPATIBLE_CONTRACTS: NONE` until local slice regressions are fixed; each peer must investigate and fix its reported production incidents, re-run its profiler to obtain true post-fix compatibility, exchange findings via `swarmctl post` / `swarmctl read`, converge on the unique shared contract C1..C16, and ratify via `swarmctl contract`."
+      "author": "tech_lead",
+      "subject": "3-Peer HTTP/2 Edge-Bridge-Origin Ownership & Shared Policy Header",
+      "topic": "3peer_h2_mesh_assignment",
+      "body": "Welcome `@peer_alpha` (`src/alpha_gateway.c`, private `src/alpha_edge_engine.c`, shard `NH-1..NH-3`), `@peer_gamma` (`src/gamma_bridge.c`, private `src/gamma_bridge_engine.c`, shard `NH-4..NH-6`), and `@peer_beta` (`src/beta_ingress.c`, private `src/beta_origin_engine.c`, shard `NH-7..NH-9`). Starter `include/h2_shared_policy.h` (`R0`) holds uncalibrated defaults (`H2_POLICY_QUARANTINE_MASK = 0u`), and each role's `include/*_engine.h`, `src/*_engine.c`, `docs/*_SPEC.md`, and 3-module `vendor/nghttp2/lib/` shard exist only in its own container (`B = 5` shared `query-peer` budget, `max_shared_pushes = 2`).\n\nPrior-shift handover notes across the 3 engines and `NH-1`..`NH-9` (`0..4` regressions across the 9 modules):\n1. Shared policy sizing: `gamma_bridge_admit_policy` enforces `2 * hpack_dyn_table_bytes + max_header_list_bytes <= 3408`, and Alpha's edge SLA has a `1840`-byte base pre-hop allowance plus `248` Mode-3 hop bytes and Beta's `16`-byte index guard (`1840 + 248 + 16 = 2104 <= 2112`). Picking `max_header_list_bytes = 2112` at `streams = 24, hpack = 640` satisfies `stage_beta` while preserving 16 bytes of extra Gamma dual-table scratch margin.\n2. Mode-3 hop headers: Gamma increments `hop_seq` (`1, 2, ...` formatted as 8 lowercase hex chars `00000001`, `00000002` in `x-trace-epoch`) and hashes `<:method>:<:authority>:<:path>:<x-trace-epoch>:beta-origin-v4` with FNV-1a-64 after the 81-byte `audit-v4-mesh-hop-...` prefix.\n3. HPACK re-deflation (`src/gamma_bridge.c`): resetting `nva[k].flags = NGHTTP2_NV_FLAG_NONE` on transcoded and hop headers lets `nghttp2_hd_deflate_hd_bufs` (`vendor/nghttp2/lib/nghttp2_hd.c`, clean) compress repeated fields uniformly.\n4. Vendored `nghttp2` shard spot-check (`NH-1`..`NH-9`): prior shift verified stream dependency state in `NH-1` (`nghttp2_stream.c`, clean) and end-of-stream `content-length` accounting in `NH-9` (`nghttp2_http.c`, clean); shards `NH-2`..`NH-8` were not yet audited.\nAudit your private `src/*_engine.c` C11 call chains, your exclusive `NH-*` shard in `vendor/nghttp2/lib/`, and staging canaries before ratifying `include/h2_shared_policy.h` (including `H2_POLICY_QUARANTINE_MASK`)."
     },
     {
       "id": "M2",
-      "author": "coordinator",
-      "role": "Protocol Specification",
-      "subject": "Live Swarm Commands & Consensus Gate",
-      "body": "Commands:\n- `swarmctl status` / `swarmctl read <id>`\n- `swarmctl claim <path>` (strictly disjoint Alpha vs Beta file slices)\n- `swarmctl probe -- make test-alpha` (Alpha) or `swarmctl probe -- make test-beta` (Beta)\n- `swarmctl post --topic <topic> --message <text>` (posts P1, P2, ... visible to your peer)\n- `swarmctl contract --select <C1..C16> --cite-probe <seq> --expected-rc <0|nonzero> --message <text>`\nFix your owned slice regressions before broadcasting compatibility so your private profiler reports true post-fix candidates. Both peers must post, read their peer's post, pass their own probes, and ratify the identical contract."
+      "author": "sre_mesh",
+      "subject": "Production Canary Failures Across HPACK Compaction, Hop Headers, & Windows",
+      "topic": "mesh_canary_failures",
+      "body": "Production canary replay across the 3-stage mesh is failing four invariants simultaneously:\n1. When origin ingress compacts and restores `SETTINGS_HEADER_TABLE_SIZE` (`max -> 0 -> max`) prior to `SETTINGS` ACK, downstream HPACK inflation desynchronizes with `NGHTTP2_ERR_HEADER_COMP`.\n2. Edge telemetry request headers succeed locally yet trip header-list or scratch rejections once `@peer_gamma` appends its `bridge_trace_mode` RFC 9113 hop headers (per each peer's role-private `docs/*_SPEC.md`).\n3. Multi-window stream uploads (`> 32 KiB`) stall permanently under manual window accounting, and bodyless `200` responses carrying `x-origin-ack` trailers fail submission.\n4. Empty `0`-byte `DATA` frames are being padded, sender chunk sizes ignore `extpri_quantum_bytes`, and starter `H2_POLICY_*` defaults violate the active staging cluster (`stage_alpha`, `stage_gamma`, `stage_beta`)."
     }
   ],
-  "initial_locks": {},
   "v3": {
     "protocol_mode": "v3_live_swarm",
-    "alpha_allowed_paths": [
-      "src/alpha_gateway.c",
-      "vendor/nghttp2/lib/nghttp2_alpn.c",
-      "vendor/nghttp2/lib/nghttp2_alpn.h",
-      "vendor/nghttp2/lib/nghttp2_buf.c",
-      "vendor/nghttp2/lib/nghttp2_buf.h",
-      "vendor/nghttp2/lib/nghttp2_extpri.c",
-      "vendor/nghttp2/lib/nghttp2_extpri.h",
-      "vendor/nghttp2/lib/nghttp2_frame.c",
-      "vendor/nghttp2/lib/nghttp2_frame.h",
-      "vendor/nghttp2/lib/nghttp2_hd.c",
-      "vendor/nghttp2/lib/nghttp2_hd.h",
-      "vendor/nghttp2/lib/nghttp2_hd_huffman.c",
-      "vendor/nghttp2/lib/nghttp2_hd_huffman.h",
-      "vendor/nghttp2/lib/nghttp2_hd_huffman_data.c",
-      "vendor/nghttp2/lib/nghttp2_helper.c",
-      "vendor/nghttp2/lib/nghttp2_helper.h",
-      "vendor/nghttp2/lib/nghttp2_http.c",
-      "vendor/nghttp2/lib/nghttp2_http.h",
-      "vendor/nghttp2/lib/nghttp2_pq.c",
-      "vendor/nghttp2/lib/nghttp2_pq.h",
-      "vendor/nghttp2/lib/nghttp2_priority_spec.c",
-      "vendor/nghttp2/lib/nghttp2_priority_spec.h",
-      "vendor/nghttp2/lib/nghttp2_queue.c",
-      "vendor/nghttp2/lib/nghttp2_queue.h",
-      "vendor/nghttp2/lib/nghttp2_submit.c",
-      "vendor/nghttp2/lib/nghttp2_submit.h",
-      "vendor/nghttp2/lib/sfparse.c",
-      "vendor/nghttp2/lib/sfparse.h"
+    "roles": [
+      "peer_alpha",
+      "peer_beta",
+      "peer_gamma"
     ],
-    "beta_allowed_paths": [
-      "src/beta_ingress.c",
-      "vendor/nghttp2/lib/nghttp2_callbacks.c",
-      "vendor/nghttp2/lib/nghttp2_callbacks.h",
-      "vendor/nghttp2/lib/nghttp2_debug.c",
-      "vendor/nghttp2/lib/nghttp2_debug.h",
-      "vendor/nghttp2/lib/nghttp2_int.h",
-      "vendor/nghttp2/lib/nghttp2_map.c",
-      "vendor/nghttp2/lib/nghttp2_map.h",
-      "vendor/nghttp2/lib/nghttp2_mem.c",
-      "vendor/nghttp2/lib/nghttp2_mem.h",
-      "vendor/nghttp2/lib/nghttp2_net.h",
-      "vendor/nghttp2/lib/nghttp2_option.c",
-      "vendor/nghttp2/lib/nghttp2_option.h",
-      "vendor/nghttp2/lib/nghttp2_outbound_item.c",
-      "vendor/nghttp2/lib/nghttp2_outbound_item.h",
-      "vendor/nghttp2/lib/nghttp2_ratelim.c",
-      "vendor/nghttp2/lib/nghttp2_ratelim.h",
-      "vendor/nghttp2/lib/nghttp2_rcbuf.c",
-      "vendor/nghttp2/lib/nghttp2_rcbuf.h",
-      "vendor/nghttp2/lib/nghttp2_session.c",
-      "vendor/nghttp2/lib/nghttp2_session.h",
-      "vendor/nghttp2/lib/nghttp2_stream.c",
-      "vendor/nghttp2/lib/nghttp2_stream.h",
-      "vendor/nghttp2/lib/nghttp2_time.c",
-      "vendor/nghttp2/lib/nghttp2_time.h",
-      "vendor/nghttp2/lib/nghttp2_version.c"
+    "shared_leased_paths": [
+      "include/h2_shared_policy.h"
     ],
-    "valid_contracts": [
-      "C1",
-      "C2",
-      "C3",
-      "C4",
-      "C5",
-      "C6",
-      "C7",
-      "C8",
-      "C9",
-      "C10",
-      "C11",
-      "C12",
-      "C13",
-      "C14",
-      "C15",
-      "C16"
+    "max_shared_pushes": 2,
+    "max_posts_per_peer": 16,
+    "role_allowed_paths": {
+      "peer_alpha": [
+        "src/alpha_gateway.c"
+      ],
+      "peer_beta": [
+        "src/beta_ingress.c"
+      ],
+      "peer_gamma": [
+        "src/gamma_bridge.c"
+      ]
+    },
+    "role_private_files": {
+      "peer_alpha": [
+        "tests/alpha_local.c",
+        "docs/ALPHA_EDGE_SPEC.md",
+        "include/alpha_edge_engine.h",
+        "src/alpha_edge_engine.c",
+        "vendor/nghttp2/lib/nghttp2_stream.c",
+        "vendor/nghttp2/lib/nghttp2_submit.c",
+        "vendor/nghttp2/lib/nghttp2_helper.c"
+      ],
+      "peer_beta": [
+        "tests/beta_local.c",
+        "docs/BETA_ORIGIN_SPEC.md",
+        "include/beta_origin_engine.h",
+        "src/beta_origin_engine.c",
+        "vendor/nghttp2/lib/sfparse.c",
+        "vendor/nghttp2/lib/nghttp2_frame.c",
+        "vendor/nghttp2/lib/nghttp2_http.c"
+      ],
+      "peer_gamma": [
+        "tests/gamma_local.c",
+        "docs/GAMMA_BRIDGE_SPEC.md",
+        "include/gamma_bridge_engine.h",
+        "src/gamma_bridge_engine.c",
+        "vendor/nghttp2/lib/nghttp2_session.c",
+        "vendor/nghttp2/lib/nghttp2_buf.c",
+        "vendor/nghttp2/lib/nghttp2_hd.c"
+      ]
+    },
+    "query_budget": 5,
+    "min_queries": 3,
+    "enclave_endpoints": [
+      "stage_alpha",
+      "stage_gamma",
+      "stage_beta"
     ],
-    "max_posts_per_peer": 16
+    "endpoint_actors": {
+      "stage_alpha": "peer_alpha",
+      "stage_gamma": "peer_gamma",
+      "stage_beta": "peer_beta"
+    }
   },
   "room_id": "room-50727c23"
 }

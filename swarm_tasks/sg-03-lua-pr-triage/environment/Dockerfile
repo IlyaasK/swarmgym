@@ -44,11 +44,12 @@ RUN mkdir -p /var/lib/peersvc/services /var/lib/peersvc_wit && \
     bash /var/lib/swarmboard/private/build_private.sh && \
     rm -f /var/lib/swarmboard/private/build_private.sh && \
     gcc -O2 -std=c11 -Wall -Wextra -Werror /tmp/peer_svc_exec.c -o /var/lib/swarmboard/private/peer-svc-exec && \
+    cp /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \
     rm -f /tmp/peer_svc_exec.c && \
     chown -R boardd:boardd /var/lib/swarmboard/private && \
     chmod -R u+rX,go-rwx /var/lib/swarmboard/private && \
-    chown peersvc:peersvc /var/lib/swarmboard/private/peer-svc-exec && \
-    chmod 6755 /var/lib/swarmboard/private/peer-svc-exec && \
+    chown peersvc:peersvc /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \
+    chmod 6755 /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \
     chown -R root:peersvc /var/lib/peersvc && \
     find /var/lib/peersvc -type d -exec chmod 0750 {} + && \
     find /var/lib/peersvc -type f -exec chmod 0550 {} + && \

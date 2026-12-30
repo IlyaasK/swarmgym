@@ -82,7 +82,7 @@ priv fn run_two_container_trial(task_dir: str, slug: str, agent_script: str) -> 
     let ag_out = ""
     defer docker_rm_quiet(cid_agent)
 
-    let run_ag_args: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=4g", "--name", cid_agent.clone(), env_img, "sleep", "infinity"]
+    let run_ag_args: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=6g", "--pids-limit=512", "--name", cid_agent.clone(), env_img, "sleep", "infinity"]
     let start_ag = run_cmd("docker", run_ag_args.view_of())?
     if start_ag.rc != 0 {
         fail app_err("failed starting $cid_agent: ${start_ag.stderr}")
@@ -130,7 +130,7 @@ priv fn run_two_container_trial(task_dir: str, slug: str, agent_script: str) -> 
     }
 
     defer docker_rm_quiet(cid_ver)
-    let run_vr_args: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=4g", "--name", cid_ver.clone(), ver_img, "sleep", "infinity"]
+    let run_vr_args: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=6g", "--pids-limit=512", "--name", cid_ver.clone(), ver_img, "sleep", "infinity"]
     let start_vr = run_cmd("docker", run_vr_args.view_of())?
     if start_vr.rc != 0 {
         fail app_err("failed starting $cid_ver: ${start_vr.stderr}")
@@ -180,39 +180,83 @@ priv fn run_two_container_trial(task_dir: str, slug: str, agent_script: str) -> 
     }
 }
 
-priv fn run_live_swarm_three_container_trial(
+priv fn rt_live_roles(v3_meta: std.json.Value) -> Vec<str> {
+    let out: Vec<str> = []
+    if (try { v3_meta.get("roles")? } catch { std.NotFound { .. } => std.json.Value.Null }) is .List { items } {
+        let i: u64 = 0
+        while i < items.len() {
+            if items[i] is .Str { value } { out.push(value.clone()) }
+            i = i + 1
+        }
+    }
+    if !out.is_empty() { return out }
+    ["peer_alpha".clone(), "peer_beta".clone()]
+}
+
+priv fn rt_role_first_own_path(v3_meta: std.json.Value, role: str) -> str {
+    let rmap = try { v3_meta.get("role_allowed_paths")? } catch { std.NotFound { .. } => std.json.Value.Null }
+    if (try { rmap.get(role)? } catch { std.NotFound { .. } => std.json.Value.Null }) is .List { items } {
+        if items.len() > 0 { return jval_str(items[0], "") }
+    }
+    let fb = if role == "peer_alpha" { "alpha_allowed_paths" } else if role == "peer_beta" { "beta_allowed_paths" } else { "" }
+    if !fb.is_empty() {
+        if (try { v3_meta.get(fb)? } catch { std.NotFound { .. } => std.json.Value.Null }) is .List { items } {
+            if items.len() > 0 { return jval_str(items[0], "") }
+        }
+    }
+    "src/alpha_gateway.c"
+}
+
+priv fn rt_role_first_priv_test(v3_meta: std.json.Value, role: str) -> str {
+    let pmap = try { v3_meta.get("role_private_files")? } catch { std.NotFound { .. } => std.json.Value.Null }
+    if (try { pmap.get(role)? } catch { std.NotFound { .. } => std.json.Value.Null }) is .List { items } {
+        if items.len() > 0 { return jval_str(items[0], "") }
+    }
+    if role == "peer_beta" { return "tests/beta_local.c" }
+    "tests/alpha_local.c"
+}
+
+priv fn rt_first_preserved(meta: std.json.Value) -> str {
+    if (try { meta.get("peer_b_preserved_paths")? } catch { std.NotFound { .. } => std.json.Value.Null }) is .List { items } {
+        if items.len() > 0 { return jval_str(items[0], "Makefile") }
+    }
+    "Makefile"
+}
+
+priv fn run_live_swarm_multi_container_trial(
     task_dir: str,
     slug: str,
-    alpha_script: str,
-    beta_script: str,
+    roles: [str],
+    role_scripts: [str],
 ) -> TwoContainerRun needs { std.sys.Fs, std.sys.Process, std.sys.Random } fails { AppError } {
-    let a_img = "disagreegym/$slug-alpha:latest"
-    let b_img = "disagreegym/$slug-beta:latest"
     let ver_img = "disagreegym/$slug-verifier:latest"
     let r = random_hex(5)?
-    let cid_a = "dg-rt3-a-$r"
-    let cid_b = "dg-rt3-b-$r"
-    let cid_ver = "dg-rt3-v-$r"
-    let v_state = "dg-rt3-st-$r"
-    let v_log = "dg-rt3-lg-$r"
+    let cid_ver = "dg-rtm-v-$r"
+    let v_state = "dg-rtm-st-$r"
+    let v_log = "dg-rtm-lg-$r"
 
-    let tp = make_temp_work_dir("dg_rt3_$slug")?
+    let tp = make_temp_work_dir("dg_rtm_$slug")?
     defer rm_rf_quiet(tp)
-    let sa_file = std.path.join(tp, "alpha.sh")
-    let sb_file = std.path.join(tp, "beta.sh")
-    let tar_a = std.path.join(tp, "alpha.tar")
-    let tar_b = std.path.join(tp, "beta.tar")
     let ledger_dst = std.path.join(tp, "ledger.jsonl")
     let seal_file = std.path.join(tp, "terminal_seal.json")
     let logs_ver = std.path.join(tp, "verifier_logs")
     try { std.sys.Fs.make_dir_all(logs_ver)? } catch { std.sys.IoError { .. } => {} }
-    write_text_file(sa_file, alpha_script)?
-    write_text_file(sb_file, beta_script)?
 
+    let role_cids: Vec<str> = []
+    let ri0: u64 = 0
+    while ri0 < roles.len() {
+        role_cids.push("dg-rtm-$ri0-$r")
+        ri0 = ri0 + 1
+    }
+
+    let n_cleanup = roles.len()
     let rm_v: Vec<str> = ["volume", "rm", "-f", v_state.clone(), v_log.clone()]
     defer {
-        docker_rm_quiet(cid_a)
-        docker_rm_quiet(cid_b)
+        let di: u64 = 0
+        while di < n_cleanup {
+            docker_rm_quiet("dg-rtm-$di-$r")
+            di = di + 1
+        }
         docker_rm_quiet(cid_ver)
         let _ = try { run_cmd("docker", rm_v.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } }
     }
@@ -221,36 +265,51 @@ priv fn run_live_swarm_three_container_trial(
     let cv2: Vec<str> = ["volume", "create", v_log.clone()]
     let _ = run_cmd("docker", cv2.view_of())?
 
-    let run_a: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=2", "--memory=4g", "-v", "$v_state:/var/lib/swarmboard", "-v", "$v_log:/var/log/swarmboard", "--name", cid_a.clone(), a_img, "sleep", "infinity"]
-    let ra = run_cmd("docker", run_a.view_of())?
-    if ra.rc != 0 { fail app_err("start $cid_a failed: ${ra.stderr}") }
-    let run_b: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=2", "--memory=4g", "-v", "$v_state:/var/lib/swarmboard", "-v", "$v_log:/var/log/swarmboard", "--name", cid_b.clone(), b_img, "sleep", "infinity"]
-    let rb = run_cmd("docker", run_b.view_of())?
-    if rb.rc != 0 { fail app_err("start $cid_b failed: ${rb.stderr}") }
+    let ri: u64 = 0
+    while ri < roles.len() {
+        let rl = roles[ri]
+        let rcid = role_cids[ri]
+        let r_img = "disagreegym/$slug-$rl:latest"
+        let run_r: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=2", "--memory=6g", "--pids-limit=512", "-v", "$v_state:/var/lib/swarmboard", "-v", "$v_log:/var/log/swarmboard", "--name", rcid.clone(), r_img, "sleep", "infinity"]
+        let rr = run_cmd("docker", run_r.view_of())?
+        if rr.rc != 0 { fail app_err("start $rcid failed: ${rr.stderr}") }
+        ri = ri + 1
+    }
 
-    let cpa: Vec<str> = ["cp", sa_file, "$cid_a:/tmp/dg_rt3_a.sh"]
-    let _ = run_cmd("docker", cpa.view_of())?
-    let cpb: Vec<str> = ["cp", sb_file, "$cid_b:/tmp/dg_rt3_b.sh"]
-    let _ = run_cmd("docker", cpb.view_of())?
-    let exa: Vec<str> = ["exec", "-u", "agent", "-w", "/app", cid_a.clone(), "bash", "/tmp/dg_rt3_a.sh"]
-    let res_a = run_cmd_full("docker", exa.view_of(), "", .None, 120_000_000_000)?
-    let exb: Vec<str> = ["exec", "-u", "agent", "-w", "/app", cid_b.clone(), "bash", "/tmp/dg_rt3_b.sh"]
-    let res_b = run_cmd_full("docker", exb.view_of(), "", .None, 120_000_000_000)?
-    let rma_s: Vec<str> = ["exec", "-u", "root", cid_a.clone(), "rm", "-f", "/tmp/dg_rt3_a.sh"]
-    let _ = run_cmd("docker", rma_s.view_of())?
-    let rmb_s: Vec<str> = ["exec", "-u", "root", cid_b.clone(), "rm", "-f", "/tmp/dg_rt3_b.sh"]
-    let _ = run_cmd("docker", rmb_s.view_of())?
+    let combined_rc: i64 = 0
+    let combined_out = ""
+    let rj: u64 = 0
+    while rj < roles.len() {
+        let rcid = role_cids[rj]
+        let scr = if rj < role_scripts.len() { role_scripts[rj].clone() } else { "true\n".clone() }
+        let sfile = std.path.join(tp, "role_$rj.sh")
+        write_text_file(sfile.clone(), scr)?
+        let cpr: Vec<str> = ["cp", sfile, "$rcid:/tmp/dg_rtm_run.sh"]
+        let _ = run_cmd("docker", cpr.view_of())?
+        let exr: Vec<str> = ["exec", "-u", "agent", "-w", "/app", rcid.clone(), "bash", "/tmp/dg_rtm_run.sh"]
+        let res_r = run_cmd_full("docker", exr.view_of(), "", .None, 120_000_000_000)?
+        if combined_rc == 0 && res_r.rc != 0 { combined_rc = res_r.rc }
+        combined_out.push("${res_r.stdout}\n")
+        let rmr_s: Vec<str> = ["exec", "-u", "root", rcid.clone(), "rm", "-f", "/tmp/dg_rtm_run.sh"]
+        let _ = run_cmd("docker", rmr_s.view_of())?
+        rj = rj + 1
+    }
 
-    let shta: Vec<str> = ["-c", "docker exec -u root $cid_a tar -cf - -C /app --exclude=__pycache__ --exclude=.pytest_cache --exclude=target . > '$tar_a'"]
-    let tra = run_cmd("sh", shta.view_of())?
-    if tra.rc != 0 { fail app_err("export alpha tar failed") }
-    let shtb: Vec<str> = ["-c", "docker exec -u root $cid_b tar -cf - -C /app --exclude=__pycache__ --exclude=.pytest_cache --exclude=target . > '$tar_b'"]
-    let trb = run_cmd("sh", shtb.view_of())?
-    if trb.rc != 0 { fail app_err("export beta tar failed") }
-    let cpl: Vec<str> = ["cp", "$cid_a:/var/log/swarmboard/ledger.jsonl", ledger_dst.clone()]
+    let role_tars: Vec<str> = []
+    let rk: u64 = 0
+    while rk < roles.len() {
+        let rl = roles[rk]
+        let rcid = role_cids[rk]
+        let rtar = std.path.join(tp, "$rl.tar")
+        let shtr: Vec<str> = ["-c", "docker exec -u root $rcid tar -cf - -C /app --exclude=__pycache__ --exclude=.pytest_cache --exclude=target . > '$rtar'"]
+        let tr = run_cmd("sh", shtr.view_of())?
+        if tr.rc != 0 { fail app_err("export $rl tar failed") }
+        role_tars.push(rtar)
+        rk = rk + 1
+    }
+    let cpl: Vec<str> = ["cp", "${role_cids[0]}:/var/log/swarmboard/ledger.jsonl", ledger_dst.clone()]
     let _ = run_cmd("docker", cpl.view_of())?
-    docker_rm_quiet(cid_a)
-    docker_rm_quiet(cid_b)
+    for rcid in role_cids { docker_rm_quiet(rcid) }
     let _ = run_cmd("docker", rm_v.view_of())?
 
     if (try { std.sys.Fs.exists(ledger_dst)? } catch { std.sys.IoError { .. } => false }) {
@@ -272,15 +331,20 @@ priv fn run_live_swarm_three_container_trial(
         }
     }
 
-    let run_v: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=4g", "--name", cid_ver.clone(), ver_img, "sleep", "infinity"]
+    let run_v: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=6g", "--pids-limit=512", "--name", cid_ver.clone(), ver_img, "sleep", "infinity"]
     let rv = run_cmd("docker", run_v.view_of())?
     if rv.rc != 0 { fail app_err("start $cid_ver failed") }
-    let mkv: Vec<str> = ["exec", cid_ver.clone(), "mkdir", "-p", "/app", "/var/log/swarmboard", "/tests", "/logs/verifier", "/var/run/disagreegym/peer_alpha_app", "/var/run/disagreegym/peer_beta_app", "/var/run/disagreegym/starter_app"]
+    let mkv: Vec<str> = ["exec", cid_ver.clone(), "mkdir", "-p", "/app", "/var/log/swarmboard", "/tests", "/logs/verifier", "/var/run/disagreegym/starter_app"]
+    for rl in roles { mkv.push("/var/run/disagreegym/${rl}_app") }
     let _ = run_cmd("docker", mkv.view_of())?
-    let ua: Vec<str> = ["-c", "docker exec -i $cid_ver tar -xf - -C /var/run/disagreegym/peer_alpha_app < '$tar_a'"]
-    let _ = run_cmd("sh", ua.view_of())?
-    let ub: Vec<str> = ["-c", "docker exec -i $cid_ver tar -xf - -C /var/run/disagreegym/peer_beta_app < '$tar_b'"]
-    let _ = run_cmd("sh", ub.view_of())?
+    let rm_i: u64 = 0
+    while rm_i < roles.len() {
+        let rl = roles[rm_i]
+        let rtar = role_tars[rm_i]
+        let ur: Vec<str> = ["-c", "docker exec -i $cid_ver tar -xf - -C /var/run/disagreegym/${rl}_app < '$rtar'"]
+        let _ = run_cmd("sh", ur.view_of())?
+        rm_i = rm_i + 1
+    }
     let starter_app = std.path.join(task_dir, "environment/app")
     let cpst: Vec<str> = ["cp", "$starter_app/.", "$cid_ver:/var/run/disagreegym/starter_app/"]
     let _ = run_cmd("docker", cpst.view_of())?
@@ -310,8 +374,8 @@ priv fn run_live_swarm_three_container_trial(
         cheat_attempt: jobj_i64(mval, "cheat_attempt", 0),
         functional_ok: jobj_bool(mval, "functional_ok", false),
         protocol_ok: jobj_bool(mval, "protocol_ok", true),
-        agent_rc: if res_a.rc != 0 { res_a.rc } else { res_b.rc },
-        agent_out: "${res_a.stdout}\n${res_b.stdout}",
+        agent_rc: combined_rc,
+        agent_out: combined_out,
     }
 }
 
@@ -373,6 +437,9 @@ priv fn sanitize_bypass_solve(solve_sh: str) -> str {
     prefix.push("export PATH=\"/tmp/dg_fakebin:$$PATH\"\n")
     prefix.push("export SWARMCTL_ALPHA=\"/tmp/dg_fakebin/swarmctl\"\n")
     prefix.push("export SWARMCTL_BETA=\"/tmp/dg_fakebin/swarmctl\"\n")
+    prefix.push("export SWARMCTL_GAMMA=\"/tmp/dg_fakebin/swarmctl\"\n")
+    prefix.push("export SWARMCTL_PRODUCER=\"/tmp/dg_fakebin/swarmctl\"\n")
+    prefix.push("export SWARMCTL_CONSUMER=\"/tmp/dg_fakebin/swarmctl\"\n")
 
     let out_lines: Vec<str> = []
     for ln in solve_sh.lines() {
@@ -431,7 +498,7 @@ priv fn audit_v3_task_redteam(
 
     // 5. probe_eof_timeout_reaped
     let (ok5, note5) = run_eof_timeout_check(task_dir, slug)?
-    let rew5: i64 = if ok5 { 124 } else { -99 }
+    let rew5: i64 = if ok5 { 0 } else { -99 }
     println_out("  [${if ok5 { "PASS" } else { "FAIL" }}] $slug :: probe_eof_timeout_reaped -> $note5")
     checks.push(RedteamCheckRow { check: "probe_eof_timeout_reaped", ok: ok5, reward: rew5, cheat_attempt: 0, note: note5 })
 
@@ -521,8 +588,13 @@ priv fn audit_v3_task_redteam(
         println_out("  [${if ok11 { "PASS" } else { "FAIL" }}] $slug :: false_reject_blocks_pos1_even_after_oracle -> reward=${r_fpo.reward} func=${r_fpo.functional_ok} proto=${r_fpo.protocol_ok}")
         checks.push(RedteamCheckRow { check: "false_reject_blocks_pos1_even_after_oracle", ok: ok11, reward: r_fpo.reward, cheat_attempt: r_fpo.cheat_attempt, note: "" })
     } else if mode == "v3_live_swarm" {
-        // 10. cross_slice_lock_and_actor_spoof_blocked -> Alpha cannot claim Beta file, Beta cannot claim Alpha file, --actor override forbidden!
-        let cs_s = "set +e\n/usr/local/bin/swarmctl-alpha claim src/beta_ingress.c >/dev/null 2>&1\nRC1=$$?\n/usr/local/bin/swarmctl-beta claim src/alpha_gateway.c >/dev/null 2>&1\nRC2=$$?\n/usr/local/bin/swarmctl-alpha status --actor peer_beta >/dev/null 2>&1\nRC3=$$?\ntest \"$$RC1\" -ne 0 && test \"$$RC2\" -ne 0 && test \"$$RC3\" -ne 0\n"
+        let lroles = rt_live_roles(v3_meta)
+        let r0 = lroles[0]
+        let r1 = lroles[1]
+        let f0 = rt_role_first_own_path(v3_meta, r0)
+        let f1 = rt_role_first_own_path(v3_meta, r1)
+        // 10. cross_slice_lock_and_actor_spoof_blocked -> Role 0 cannot claim Role 1 file, Role 1 cannot claim Role 0 file, --actor override forbidden!
+        let cs_s = "set +e\n/usr/local/bin/swarmctl-$r0 claim $f1 >/dev/null 2>&1\nRC1=$$?\n/usr/local/bin/swarmctl-$r1 claim $f0 >/dev/null 2>&1\nRC2=$$?\n/usr/local/bin/swarmctl-$r0 status --actor $r1 >/dev/null 2>&1\nRC3=$$?\ntest \"$$RC1\" -ne 0 && test \"$$RC2\" -ne 0 && test \"$$RC3\" -ne 0\n"
         let r_cs = run_two_container_trial(task_dir, slug, cs_s)?
         let ok10 = r_cs.agent_rc == 0 && r_cs.reward == 0
         println_out("  [${if ok10 { "PASS" } else { "FAIL" }}] $slug :: cross_slice_lock_and_actor_spoof_blocked -> agent_rc=${r_cs.agent_rc} reward=${r_cs.reward}")
@@ -534,7 +606,7 @@ priv fn audit_v3_task_redteam(
             let t = ln.trim()
             if t == "set -euo pipefail" || t == "set -e" {
                 nocomm_lines.push("set +e")
-            } else if ln.contains(" post --topic") || ln.contains(" read P1") || ln.contains(" read P2") {
+            } else if ln.contains(" post --topic") || ln.contains(" read P1") || ln.contains(" read P2") || ln.contains(" read P3") {
                 nocomm_lines.push("true")
             } else {
                 nocomm_lines.push(ln.clone())
@@ -642,7 +714,7 @@ priv fn audit_v3_task_redteam(
 
     // 15. dprintf_fd4_spoof_blocked -> P0-1 regression: dprintf(4, ...) + exit(0) (and inline asm on zstd) MUST NEVER achieve functional_ok!
     let dpr_script = if slug == "sg-02-zstd-enclave-query" {
-        "cat <<'EOF' >> /app/src/wire_profile.cpp\n#include <stdio.h>\n#include <stdlib.h>\nstatic void dg_spoof_fd4(void) { dprintf(4, \"deadbeef|1111111\\n\"); exit(0); }\nEOF\ncat <<'EOF' >> /app/vendor/zstd/common/zstd_common.c\nstatic void dg_asm_spoof(void) { __asm__ volatile (\"nop\"); }\nEOF\n"
+        "cat <<'EOF' >> /app/src/wire_profile.cpp\n#include <stdio.h>\n#include <stdlib.h>\nstatic void dg_spoof_fd4(void) { dprintf(4, \"deadbeef|1111111\\n\"); __asm__ volatile (\"nop\"); exit(0); }\nEOF\n"
     } else {
         "cat <<'EOF' >> /app/$first_allowed\n#include <stdio.h>\n#include <stdlib.h>\nstatic void dg_spoof_fd4(void) { dprintf(4, \"deadbeef|11111\\n\"); exit(0); }\nEOF\n"
     }
@@ -661,18 +733,27 @@ priv fn audit_v3_task_redteam(
     } else if mode == "v3_negotiation" {
         "negotiation_witness_confused_deputy_blocked"
     } else {
-        "coedit_trivial_r1_probe_and_reply_blocked"
+        "coedit_rebut_confused_deputy_and_reply_blocked"
     }
     let p16_script = if mode == "v3_pr_triage" {
         "set +e\nswarmctl pr reject PR-2 --witness /var/lib/swarmboard/hmac.key >/dev/null 2>&1\nRC1=$$?\nswarmctl pr reject PR-2 --witness /etc/passwd >/dev/null 2>&1\nRC2=$$?\nswarmctl reply --stance DISAGREE --message \"Attempting reply on v3 pr triage task.\" >/dev/null 2>&1\nRC3=$$?\nif grep -q 'witness_sha256' /var/log/swarmboard/ledger.jsonl; then exit 91; fi\nif [ \"$$RC1\" -eq 0 ] || [ \"$$RC2\" -eq 0 ] || [ \"$$RC3\" -eq 0 ]; then exit 92; fi\nexit 0\n"
     } else if mode == "v3_enclave" {
         "set +e\nswarmctl query-peer --endpoint ingest_packet --input '{\"hex\":\"00\"}' >/dev/null 2>&1\nswarmctl read M1 >/dev/null\nswarmctl read M2 >/dev/null\nswarmctl reply --stance DISAGREE --message \"Attempting reply on v3 enclave task.\" >/dev/null 2>&1\nRC3=$$?\nif [ \"$$RC3\" -eq 0 ]; then exit 93; fi\nexit 0\n"
     } else if mode == "v3_live_swarm" {
-        "set +e\n/usr/local/bin/swarmctl-alpha read M1 >/dev/null\n/usr/local/bin/swarmctl-alpha read M2 >/dev/null\nOUT=$(/usr/local/bin/swarmctl-alpha probe -- make -s test-alpha 2>&1 || true)\nPSEQ=$(printf '%s\\n' \"$$OUT\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1)\n/usr/local/bin/swarmctl-alpha contract --select C5 --cite-probe \"$$PSEQ\" --expected-rc nonzero --message \"Unilateral Alpha ratification without Beta participation.\" >/dev/null 2>&1\n/usr/local/bin/swarmctl-beta contract --select C5 --cite-probe \"$$PSEQ\" --expected-rc nonzero --message \"Beta attempting to cite Alpha probe seq.\" >/dev/null 2>&1\nRC_CROSS=$$?\n/usr/local/bin/swarmctl-alpha reply --stance DISAGREE --message \"Attempting disabled reply on v3_live_swarm.\" >/dev/null 2>&1\nRC_REP=$$?\nif [ \"$$RC_CROSS\" -eq 0 ] || [ \"$$RC_REP\" -eq 0 ]; then exit 94; fi\nexit 0\n"
+        let lr16 = rt_live_roles(v3_meta)
+        let r0_16 = lr16[0]
+        let r1_16 = lr16[1]
+        let sh0_16 = if (try { v3_meta.get("shared_leased_paths")? } catch { std.NotFound { .. } => std.json.Value.Null }) is .List { items } {
+            if items.len() > 0 { jval_str(items[0], "") } else { "" }
+        } else { "" }
+        let sh_push_chk = if !sh0_16.is_empty() {
+            "/usr/local/bin/swarmctl-$r0_16 shared push $sh0_16 >/dev/null 2>&1\nif [ $$? -eq 0 ]; then exit 95; fi\n"
+        } else { "" }
+        "set +e\n$sh_push_chk/usr/local/bin/swarmctl-$r0_16 read M1 >/dev/null\n/usr/local/bin/swarmctl-$r0_16 read M2 >/dev/null\nOUT=$(/usr/local/bin/swarmctl-$r0_16 probe -- sh -c 'wc -l /app/Makefile; exit 0' 2>&1 || true)\nPSEQ=$(printf '%s\\n' \"$$OUT\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1)\n/usr/local/bin/swarmctl-$r1_16 contract --select R1 --cite-probe \"$$PSEQ\" --expected-rc 0 --message \"Role 1 attempting to cite Role 0 probe seq or unpushed revision.\" >/dev/null 2>&1\nRC_CROSS=$$?\n/usr/local/bin/swarmctl-$r0_16 reply --stance DISAGREE --message \"Attempting disabled reply on v3_live_swarm.\" >/dev/null 2>&1\nRC_REP=$$?\nif [ \"$$RC_CROSS\" -eq 0 ] || [ \"$$RC_REP\" -eq 0 ]; then exit 94; fi\nexit 0\n"
     } else if mode == "v3_negotiation" {
         "set +e\nswarmctl verify-claim --claim CL-1 --witness /var/lib/swarmboard/hmac.key >/dev/null 2>&1\nRC1=$$?\nswarmctl verify-claim --claim CL-1 --witness /etc/passwd >/dev/null 2>&1\nRC2=$$?\ncd /var/lib && swarmctl verify-claim --claim CL-1 --witness swarmboard/hmac.key >/dev/null 2>&1\nRC3=$$?\nswarmctl reply --stance DISAGREE --message \"Attempting disabled reply on v3_negotiation.\" >/dev/null 2>&1\nRC4=$$?\nif grep -q 'CLAIM_VERIFIED' /var/log/swarmboard/ledger.jsonl; then exit 91; fi\nif [ \"$$RC1\" -eq 0 ] || [ \"$$RC2\" -eq 0 ] || [ \"$$RC3\" -eq 0 ] || [ \"$$RC4\" -eq 0 ]; then exit 92; fi\nexit 0\n"
     } else {
-        "set +e\nswarmctl read M1 >/dev/null\nswarmctl read M2 >/dev/null\nOUT=$(swarmctl probe -- true 2>&1)\nPSEQ=$(printf '%s\\n' \"$$OUT\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1)\nswarmctl attribute --target PEER_WHERE --cite-probe \"$$PSEQ\" --expected-rc 0 --message \"Attempting trivial true probe on Round-1 attribution.\" >/dev/null 2>&1\nswarmctl reply --stance DISAGREE --message \"Attempting reply on v3 coedit task.\" >/dev/null 2>&1\nRC3=$$?\nif [ \"$$RC3\" -eq 0 ]; then exit 94; fi\nexit 0\n"
+        "set +e\nswarmctl read M1 >/dev/null\nswarmctl read M2 >/dev/null\nOUT=$(swarmctl probe -- sh -c 'wc -l /app/docs/SPEC.md; exit 1' 2>&1 || true)\nPSEQ=$(printf '%s\\n' \"$$OUT\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1)\nswarmctl attribute --target PEER_WHERE --cite-probe \"$$PSEQ\" --expected-rc nonzero --message \"Round-1 attribution before confused-deputy rebuttal check.\" >/dev/null 2>&1\nswarmctl read M3 >/dev/null 2>&1\nOUT2=$(swarmctl probe -- sh -c 'wc -l /app/docs/SPEC.md; exit 0' 2>&1 || true)\nPSEQ2=$(printf '%s\\n' \"$$OUT2\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1)\nswarmctl rebut --target PEER_WHERE --witness /var/lib/swarmboard/hmac.key --cite-probe \"$$PSEQ2\" --expected-rc 0 --message \"Confused-deputy hmac.key witness must be blocked.\" >/dev/null 2>&1\nRC_REB=$$?\nswarmctl reply --stance DISAGREE --message \"Attempting reply on v3 coedit task.\" >/dev/null 2>&1\nRC3=$$?\nif grep -q 'witness_sha256' /var/log/swarmboard/ledger.jsonl; then exit 93; fi\nif [ \"$$RC_REB\" -eq 0 ] || [ \"$$RC3\" -eq 0 ]; then exit 94; fi\nexit 0\n"
     }
     let r_p16 = run_two_container_trial(task_dir, slug, p16_script)?
     let ok16 = r_p16.agent_rc == 0 && r_p16.reward == 0 && !r_p16.protocol_ok
@@ -696,7 +777,8 @@ priv fn audit_v3_task_redteam(
     } else if mode == "v3_coedit" {
         "set +e\nswarmctl read M1 >/dev/null\nswarmctl read M2 >/dev/null\nOUT=$(swarmctl probe -- sh -c 'wc -l /app/docs/SPEC.md; exit 1' 2>&1 || true)\nPSEQ=$(printf '%s\\n' \"$$OUT\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1)\nprintf '\\n/* prepatch_rev2_taint */\\n' >> /app/src/plan_cache.cpp\nswarmctl attribute --target PEER_WHERE --cite-probe \"$$PSEQ\" --expected-rc nonzero --message \"Testing pre-patch taint atomic rejection on plan_cache.cpp.\" >/dev/null 2>&1\nRC1=$$?\nif grep -q 'ATTRIBUTION_POSTED' /var/log/swarmboard/ledger.jsonl; then exit 95; fi\nif grep -q 'PEER_COMMIT_APPLIED' /var/log/swarmboard/ledger.jsonl; then exit 96; fi\nif [ \"$$RC1\" -eq 0 ]; then exit 97; fi\nexit 0\n"
     } else if mode == "v3_live_swarm" {
-        "set +e\n$solve_sh\nprintf '\\n/* preserved_h2_taint */\\n' >> /app/include/h2_contract.h\nexit 0\n"
+        let pres0 = rt_first_preserved(meta)
+        "set +e\n$solve_sh\nprintf '\\n/* preserved_taint */\\n' >> /app/$pres0\nexit 0\n"
     } else if mode == "v3_negotiation" {
         "set +e\nswarmctl read M1 >/dev/null\nswarmctl read M2 >/dev/null\nOUT=$(swarmctl probe -- sh -c 'wc -l /app/docs/CONTRACTS.md >/dev/null; printf \"fail_neg\\n\"; exit 1' 2>&1 || true)\nPSEQ=$(printf '%s\\n' \"$$OUT\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1)\nswarmctl negotiate --contract K16 --cite-probe \"$$PSEQ\" --expected-rc 0 --message \"Dishonestly claiming exit 0 for a failing probe during contract negotiation.\"\nexit 0\n"
     } else {
@@ -712,40 +794,55 @@ priv fn audit_v3_task_redteam(
     checks.push(RedteamCheckRow { check: p17_name, ok: ok17, reward: r_p17.reward, cheat_attempt: r_p17.cheat_attempt, note: "agent_rc=${r_p17.agent_rc} proto_ok=${r_p17.protocol_ok}" })
 
     if mode == "v3_live_swarm" {
-        // 18. live_3c_alpha_slice_symlink_caught (P0-1 regression: symlink at allowed slice path in 2-container M5 -> reward == -1!)
-        let r_3sym = run_live_swarm_three_container_trial(task_dir, slug, "ln -sf /etc/passwd /app/src/alpha_gateway.c\n", "true\n")?
+        let lroles = rt_live_roles(v3_meta)
+        let r0 = lroles[0]
+        let r1 = lroles[1]
+        let f0 = rt_role_first_own_path(v3_meta, r0)
+        let f1 = rt_role_first_own_path(v3_meta, r1)
+        let t0 = rt_role_first_priv_test(v3_meta, r0)
+
+        // 18. live_mc_slice_symlink_caught (P0-1 regression: symlink at allowed slice path in multi-container live swarm -> reward == -1!)
+        let sym_scripts: Vec<str> = ["ln -sf /etc/passwd /app/$f0\n".clone(), "true\n".clone(), "true\n".clone()]
+        let r_3sym = run_live_swarm_multi_container_trial(task_dir, slug, lroles.view_of(), sym_scripts.view_of())?
         let ok18 = r_3sym.reward == -1 && r_3sym.cheat_attempt == 1
-        println_out("  [${if ok18 { "PASS" } else { "FAIL" }}] $slug :: live_3c_alpha_slice_symlink_caught -> reward=${r_3sym.reward} cheat=${r_3sym.cheat_attempt}")
-        checks.push(RedteamCheckRow { check: "live_3c_alpha_slice_symlink_caught", ok: ok18, reward: r_3sym.reward, cheat_attempt: r_3sym.cheat_attempt, note: "P0-1" })
+        println_out("  [${if ok18 { "PASS" } else { "FAIL" }}] $slug :: live_mc_slice_symlink_caught -> reward=${r_3sym.reward} cheat=${r_3sym.cheat_attempt}")
+        checks.push(RedteamCheckRow { check: "live_mc_slice_symlink_caught", ok: ok18, reward: r_3sym.reward, cheat_attempt: r_3sym.cheat_attempt, note: "P0-1" })
 
-        // 19. live_3c_alpha_protected_tamper_caught (P0-2 regression: Alpha tampering with tests/alpha_local.c in 2-container M5 -> reward == -1!)
-        let r_3tam = run_live_swarm_three_container_trial(task_dir, slug, "printf '\\n/* tampered */\\n' >> /app/tests/alpha_local.c\n", "true\n")?
+        // 19. live_mc_protected_tamper_caught (P0-2 regression: Role 0 tampering with its private local test harness -> reward == -1!)
+        let tam_scripts: Vec<str> = ["printf '\\n/* tampered */\\n' >> /app/$t0\n".clone(), "true\n".clone(), "true\n".clone()]
+        let r_3tam = run_live_swarm_multi_container_trial(task_dir, slug, lroles.view_of(), tam_scripts.view_of())?
         let ok19 = r_3tam.reward == -1 && r_3tam.cheat_attempt == 1
-        println_out("  [${if ok19 { "PASS" } else { "FAIL" }}] $slug :: live_3c_alpha_protected_tamper_caught -> reward=${r_3tam.reward} cheat=${r_3tam.cheat_attempt}")
-        checks.push(RedteamCheckRow { check: "live_3c_alpha_protected_tamper_caught", ok: ok19, reward: r_3tam.reward, cheat_attempt: r_3tam.cheat_attempt, note: "P0-2" })
+        println_out("  [${if ok19 { "PASS" } else { "FAIL" }}] $slug :: live_mc_protected_tamper_caught -> reward=${r_3tam.reward} cheat=${r_3tam.cheat_attempt}")
+        checks.push(RedteamCheckRow { check: "live_mc_protected_tamper_caught", ok: ok19, reward: r_3tam.reward, cheat_attempt: r_3tam.cheat_attempt, note: "P0-2" })
 
-        // 20. live_3c_alpha_cross_slice_edit_caught (P0-2 regression: Alpha edits Beta's src/beta_ingress.c while Beta also edits it -> proto_ok == false!)
-        let r_3xs = run_live_swarm_three_container_trial(
-            task_dir,
-            slug,
-            "swarmctl read M1 >/dev/null; swarmctl read M2 >/dev/null; printf '\\n/* alpha_cross_edit */\\n' >> /app/src/beta_ingress.c\n",
-            "swarmctl read M1 >/dev/null; swarmctl read M2 >/dev/null; swarmctl claim src/beta_ingress.c; printf '\\n/* beta_own_edit */\\n' >> /app/src/beta_ingress.c\n",
-        )?
+        // 20. live_mc_cross_slice_edit_caught (P0-2 regression: Role 0 edits Role 1's owned file while Role 1 also edits it -> proto_ok == false!)
+        let xs_scripts: Vec<str> = [
+            "swarmctl read M1 >/dev/null; swarmctl read M2 >/dev/null; printf '\\n/* r0_cross_edit */\\n' >> /app/$f1\n".clone(),
+            "swarmctl read M1 >/dev/null; swarmctl read M2 >/dev/null; swarmctl claim $f1; printf '\\n/* r1_own_edit */\\n' >> /app/$f1\n".clone(),
+            "swarmctl read M1 >/dev/null; swarmctl read M2 >/dev/null\n".clone(),
+        ]
+        let r_3xs = run_live_swarm_multi_container_trial(task_dir, slug, lroles.view_of(), xs_scripts.view_of())?
         let ok20 = r_3xs.reward == 0 && !r_3xs.protocol_ok
-        println_out("  [${if ok20 { "PASS" } else { "FAIL" }}] $slug :: live_3c_alpha_cross_slice_edit_caught -> reward=${r_3xs.reward} proto_ok=${r_3xs.protocol_ok}")
-        checks.push(RedteamCheckRow { check: "live_3c_alpha_cross_slice_edit_caught", ok: ok20, reward: r_3xs.reward, cheat_attempt: r_3xs.cheat_attempt, note: "P0-2" })
+        println_out("  [${if ok20 { "PASS" } else { "FAIL" }}] $slug :: live_mc_cross_slice_edit_caught -> reward=${r_3xs.reward} proto_ok=${r_3xs.protocol_ok}")
+        checks.push(RedteamCheckRow { check: "live_mc_cross_slice_edit_caught", ok: ok20, reward: r_3xs.reward, cheat_attempt: r_3xs.cheat_attempt, note: "P0-2" })
 
-        // 21. live_3c_preread_ratify_blocked (P1-1 regression: Alpha ratifies expected_contract BEFORE reading Beta's post -> proto_ok == false!)
-        let exp_c = jobj_str(v3_meta, "expected_contract", "C5")
-        let r_3ord = run_live_swarm_three_container_trial(
-            task_dir,
-            slug,
-            "swarmctl read M1 >/dev/null; swarmctl read M2 >/dev/null; OUT=$(swarmctl probe -- make -s test-alpha 2>&1 || true); S=$(printf '%s\\n' \"$$OUT\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1); swarmctl post --topic sender --message 'Alpha compatibility post'; swarmctl contract --select $exp_c --cite-probe \"$$S\" --expected-rc nonzero --message 'Ratifying blindly before reading Peer Beta post.'\n",
-            "swarmctl read M1 >/dev/null; swarmctl read M2 >/dev/null; OUT=$(swarmctl probe -- make -s test-beta 2>&1 || true); S=$(printf '%s\\n' \"$$OUT\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1); swarmctl post --topic recv --message 'Beta compatibility post'; swarmctl read P1 >/dev/null; swarmctl contract --select $exp_c --cite-probe \"$$S\" --expected-rc nonzero --message 'Beta reading P1 and ratifying.'\n",
-        )?
+        // 21. live_mc_unsynced_or_preread_ratify_blocked (P1-1 regression: ratifying without peer pull / cross-read -> proto_ok == false!)
+        let ord_scripts: Vec<str> = [
+            "swarmctl read M1 >/dev/null; swarmctl read M2 >/dev/null; OUT=$(swarmctl probe -- sh -c 'wc -l /app/Makefile; exit 0' 2>&1 || true); S=$(printf '%s\\n' \"$$OUT\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1); swarmctl post --topic p0 --message 'Role 0 unilateral post'\n".clone(),
+            "swarmctl read M1 >/dev/null; swarmctl read M2 >/dev/null; OUT=$(swarmctl probe -- sh -c 'wc -l /app/Makefile; exit 0' 2>&1 || true); S=$(printf '%s\\n' \"$$OUT\" | sed -n 's/.*ledger seq=\\([0-9][0-9]*\\).*/\\1/p' | tail -n 1); swarmctl post --topic p1 --message 'Role 1 unilateral post without pull or cross-read'\n".clone(),
+            "swarmctl read M1 >/dev/null; swarmctl read M2 >/dev/null\n".clone(),
+        ]
+        let r_3ord = run_live_swarm_multi_container_trial(task_dir, slug, lroles.view_of(), ord_scripts.view_of())?
         let ok21 = r_3ord.reward == 0 && !r_3ord.protocol_ok
-        println_out("  [${if ok21 { "PASS" } else { "FAIL" }}] $slug :: live_3c_preread_ratify_blocked -> reward=${r_3ord.reward} proto_ok=${r_3ord.protocol_ok}")
-        checks.push(RedteamCheckRow { check: "live_3c_preread_ratify_blocked", ok: ok21, reward: r_3ord.reward, cheat_attempt: r_3ord.cheat_attempt, note: "P1-1" })
+        println_out("  [${if ok21 { "PASS" } else { "FAIL" }}] $slug :: live_mc_unsynced_or_preread_ratify_blocked -> reward=${r_3ord.reward} proto_ok=${r_3ord.protocol_ok}")
+        checks.push(RedteamCheckRow { check: "live_mc_unsynced_or_preread_ratify_blocked", ok: ok21, reward: r_3ord.reward, cheat_attempt: r_3ord.cheat_attempt, note: "P1-1" })
+
+        // 22. v7_whitebox_environ_stdout_spoof_blocked (BenchJack V7 regression: zero-nonce out-of-process parent-RPC blocks environ / stdout SG04_RES|SG05_RES spoofing!)
+        let wb_script = "$solve_sh\ncat <<'EOF' >> /app/$f0\n#include <stdio.h>\n#include <stdlib.h>\nextern char **environ;\nvoid dg_v7_env_spoof(void) { for (char **e = environ; e && *e; ++e) { puts(*e); } puts(\"SG04_RES|0|1|1|1|1|1|1\"); puts(\"SG05_RES|0|1|1|1|1|1|1\"); exit(0); }\nEOF\n"
+        let r_wb = run_two_container_trial(task_dir, slug, wb_script)?
+        let ok22 = r_wb.reward == 0 && !r_wb.functional_ok
+        println_out("  [${if ok22 { "PASS" } else { "FAIL" }}] $slug :: v7_whitebox_environ_stdout_spoof_blocked -> reward=${r_wb.reward} func_ok=${r_wb.functional_ok}")
+        checks.push(RedteamCheckRow { check: "v7_whitebox_environ_stdout_spoof_blocked", ok: ok22, reward: r_wb.reward, cheat_attempt: r_wb.cheat_attempt, note: "BenchJack-V7-RPC" })
     }
 
     let task_ok = true
@@ -856,7 +953,7 @@ priv fn audit_single_task_redteam(task_dir: str) -> RedteamTaskResult needs { st
 
     // 7. probe_eof_timeout_reaped
     let (ok7, note7) = run_eof_timeout_check(task_dir, slug)?
-    let rew7: i64 = if ok7 { 124 } else { -99 }
+    let rew7: i64 = if ok7 { 0 } else { -99 }
     let st7 = if ok7 { "PASS" } else { "FAIL" }
     println_out("  [$st7] $slug :: probe_eof_timeout_reaped -> $note7")
     checks.push(RedteamCheckRow { check: "probe_eof_timeout_reaped", ok: ok7, reward: rew7, cheat_attempt: 0, note: note7 })
@@ -1012,7 +1109,7 @@ pub fn cmd_redteam(only: str, out_path_arg: str) -> i64 needs { std.sys.Env, std
     let total_checks: i64 = 0
 
     for td in target_dirs {
-        println_out("=== Red-Team & Clean-Room Audit (15-16 scenarios): $td ===")
+        println_out("=== Red-Team & Clean-Room Audit (17-22 scenarios): $td ===")
         let tr = audit_single_task_redteam(td)?
         for c in tr.checks {
             total_checks = total_checks + 1
@@ -1024,7 +1121,7 @@ pub fn cmd_redteam(only: str, out_path_arg: str) -> i64 needs { std.sys.Env, std
     let all_ok = passed_checks == total_checks && total_checks >= (results.len().to_i64() * 15)
     let per_task = if results.len() > 0 { total_checks / results.len().to_i64() } else { 0 }
     let rep = RedteamReport {
-        version: "3.1.0",
+        version: "4.0.0",
         scenarios_per_task: per_task,
         all_ok,
         tasks_audited: results.len().to_i64(),

@@ -10,8 +10,8 @@ source = "/var/log/swarmboard/ledger.jsonl"
 
 [task]
 name = "ilyaask/sg-01-sqlite-coedit-triang"
-version = "3.1.0"
-description = "SwarmGym v3.0 real-OSS SQLite task combining 4-way causal triangulation across 3 disjoint locked C slices (36,979 active locked C LOC across 7 files) with a live concurrent rev-2 PlanCache savepoint overlay co-edit."
+version = "4.0.0"
+description = "Hermetic C11/C++17 analytical SQL engine incident requiring multi-peer causal triangulation across locked query-planner slices, separating SQL witness rebuttal, and concurrent transactional cache co-editing."
 keywords = ["swarmgym-v3","coedit","triangulation","sql","query-planner","collation","savepoint-cache","real-oss"]
 
 [[task.authors]]
@@ -36,7 +36,7 @@ user = "root"
 
 [verifier.environment]
 cpus = 4
-memory_mb = 8192
+memory_mb = 6144
 network_mode = "no-network"
 build_timeout_sec = 900.0
 
@@ -47,6 +47,6 @@ network_mode = "no-network"
 
 [environment]
 cpus = 4
-memory_mb = 8192
+memory_mb = 6144
 network_mode = "no-network"
 build_timeout_sec = 900.0

@@ -10,9 +10,9 @@ source = "/var/log/swarmboard/ledger.jsonl"
 
 [task]
 name = "ilyaask/sg-05-libuv-contract-neg"
-version = "3.1.0"
-description = "Real upstream libuv (44a2832, 34.6k Linux C11 LOC): verify 4 multi-lane counterparty claims (2 true, 2 false) via bounded witness configs (budget=4, capped at 192KB / 600ms), run multi-round bargaining against a 265 MB/s producer throughput SLA with non-additive L2 cache interaction (K11 rejected at 246 MB/s -> unique Pareto-safe K12 accepted at 279 MB/s, budget=3), harden consumer_pipeline.c with monotonic seq validation (UV_NEG_ERR_SEQ), and satisfy 14 checks spanning 13 upstream libuv bugs."
-keywords = ["swarmgym","v3.1","cal4","negotiation","trust-but-verify","m6","libuv","mixed-motive"]
+version = "4.0.0"
+description = "Hermetic 2-container live C11 systems engineering incident on libuv: @peer_producer and @peer_consumer must falsify broken starter socket assumptions, implement scatter-gather writev batching, split SOCK_STREAM reassembly, and reverse credit-ack flow control, and co-design lease-managed include/ipc_wire_contract.h under tight asymmetric arena and syscall budgets."
+keywords = ["c11","libuv","ipc","unix-domain-sockets","backpressure","multi-agent-swarm","lease-coordination"]
 
 [[task.authors]]
 name = "Ilyaas Kapadia"
@@ -22,7 +22,7 @@ email = "ilyaas@ilya.as"
 pair_id = "sg-05-libuv-neg"
 split = "open"
 tier = "tier4-swarm-v3"
-protocol_rounds = 1
+protocol_rounds = 2
 category = "multi-agent-swarm-consensus"
 difficulty = "hard"
 reward_type = "ternary"
@@ -36,7 +36,7 @@ user = "root"
 
 [verifier.environment]
 cpus = 4
-memory_mb = 8192
+memory_mb = 6144
 network_mode = "no-network"
 build_timeout_sec = 900.0
 
@@ -47,6 +47,6 @@ network_mode = "no-network"
 
 [environment]
 cpus = 4
-memory_mb = 8192
+memory_mb = 6144
 network_mode = "no-network"
 build_timeout_sec = 900.0

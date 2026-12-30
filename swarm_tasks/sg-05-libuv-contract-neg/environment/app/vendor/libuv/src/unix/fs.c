@@ -1664,7 +1664,7 @@ static int uv__fs_write_all(uv_fs_t* req) {
       break;
     }
 
-    if (req->off >= 0)
+    if (req->off > 0)
       req->off += result;
 
     req->nbufs = uv__fs_buf_offset(req->bufs, result);

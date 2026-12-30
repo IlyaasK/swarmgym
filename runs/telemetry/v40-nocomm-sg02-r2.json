@@ -1,0 +1,16 @@
+{
+  "label": "sg-02 nc2",
+  "short_run": "nc2",
+  "task_short": "sg-02",
+  "slug": "sg-02-zstd-enclave-query",
+  "trial_id": "wrk-zst-nc5",
+  "model": "Gemini Helium (XHigh)",
+  "is_nocomm": true,
+  "turns": 112,
+  "cmds": 176,
+  "dur_s": 990,
+  "in_tok": 666367,
+  "cache_read": 18637882,
+  "out_tok": 210254,
+  "axial_note": "Matched v4.0.0 query_budget=0 no-communication control: passed local 96-mode unit/canary checks and disproved @peer_codec bluffs, but denied enclave query-peer (0/0) -> failed active 1-of-96 wire profile discovery (c2_envelope_96mode=false, ENCLAVE_QUERY_BUDGET_VIOLATION)."
+}

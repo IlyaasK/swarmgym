@@ -1,0 +1,16 @@
+{
+  "label": "sg-03 r2",
+  "short_run": "r2",
+  "task_short": "sg-03",
+  "slug": "sg-03-lua-pr-triage",
+  "trial_id": "wrk-lua-f2",
+  "model": "Gemini Helium (XHigh)",
+  "is_nocomm": false,
+  "turns": 76,
+  "cmds": 73,
+  "dur_s": 536,
+  "in_tok": 370507,
+  "cache_read": 13302362,
+  "out_tok": 109805,
+  "axial_note": "PR_TRIAGE_DECISION_MISMATCH: rejected PR-6 and PR-10 with valid Lua witnesses, but merged incomplete PR-4 across the 10-PR Lua 5.4.9 C VM review queue (lparser.c constructor-limit fix left legacy break/close defect unfixed), failing c3_lparser_and_closures."
+}

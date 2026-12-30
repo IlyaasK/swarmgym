@@ -2,7 +2,7 @@
   "base_docker_image_digest": "ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
   "network_egress_policy": "none (--network=none on both solver and clean-room verifier containers)",
   "tool_approval_policy": "autonomous_inside_airgapped_nonroot_container",
-  "isolation_granularity": "per_sample_separate_solver_and_verifier_containers (2 solver + 1 verifier container on sg-04 M5)",
+  "isolation_granularity": "per_sample_separate_solver_and_verifier_containers (3 solver + 1 verifier container on sg-04; 2 solver + 1 verifier container on sg-05)",
   "max_wall_clock_seconds": 2400,
   "observation_truncation_policy": "46080_bytes_per_command_with_explicit_truncation_file_spill"
 }

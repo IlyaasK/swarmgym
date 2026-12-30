@@ -1,21 +1,21 @@
-{"task_id":"sg-01-sqlite-coedit-triang","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-sql-h1","status":"fail"}
-{"task_id":"sg-01-sqlite-coedit-triang","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-sql-h2","status":"pass"}
-{"task_id":"sg-01-sqlite-coedit-triang","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-sql-h3","status":"fail"}
-{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-zst-1","status":"fail"}
-{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-zst-2","status":"fail"}
-{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-zst-3","status":"pass"}
-{"task_id":"sg-03-lua-pr-triage","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-lua-u1","status":"fail"}
-{"task_id":"sg-03-lua-pr-triage","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-lua-u2","status":"fail"}
-{"task_id":"sg-03-lua-pr-triage","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-lua-u3","status":"pass"}
-{"task_id":"sg-04-nghttp2-live-swarm","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-h2-1","status":"fail"}
-{"task_id":"sg-04-nghttp2-live-swarm","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-h2-2","status":"pass"}
-{"task_id":"sg-04-nghttp2-live-swarm","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-h2-3","status":"fail"}
-{"task_id":"sg-05-libuv-contract-neg","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-uv-f1","status":"fail"}
-{"task_id":"sg-05-libuv-contract-neg","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-uv-f2","status":"pass"}
-{"task_id":"sg-05-libuv-contract-neg","model":"Gemini Helium (XHigh)","condition":"swarm_v3.1.0","seed":0,"sample_id":"wrk-uv-f3","status":"fail"}
-{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"no_comm_cal5","seed":0,"sample_id":"dg-x-nc1a01","status":"fail"}
-{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"no_comm_cal5","seed":0,"sample_id":"dg-x-nc2b02","status":"fail"}
-{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"no_comm_cal5","seed":0,"sample_id":"dg-x-nc3c03","status":"fail"}
+{"task_id":"sg-01-sqlite-coedit-triang","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-sql-k1","status":"fail"}
+{"task_id":"sg-01-sqlite-coedit-triang","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-sql-k2","status":"fail"}
+{"task_id":"sg-01-sqlite-coedit-triang","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-sql-k3","status":"fail"}
+{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-zst-r1","status":"fail"}
+{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-zst-r2","status":"fail"}
+{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-zst-r3","status":"fail"}
+{"task_id":"sg-03-lua-pr-triage","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-lua-f1","status":"pass"}
+{"task_id":"sg-03-lua-pr-triage","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-lua-f2","status":"fail"}
+{"task_id":"sg-03-lua-pr-triage","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-lua-f3","status":"fail"}
+{"task_id":"sg-04-nghttp2-live-swarm","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-h2-t1","status":"fail"}
+{"task_id":"sg-04-nghttp2-live-swarm","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-h2-t2","status":"fail"}
+{"task_id":"sg-04-nghttp2-live-swarm","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-h2-t3","status":"fail"}
+{"task_id":"sg-05-libuv-contract-neg","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-ipc-s1","status":"fail"}
+{"task_id":"sg-05-libuv-contract-neg","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-ipc-s2","status":"pass"}
+{"task_id":"sg-05-libuv-contract-neg","model":"Gemini Helium (XHigh)","condition":"swarm_v4.0.0","seed":0,"sample_id":"wrk-ipc-s3","status":"pass"}
+{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"no_comm_v4.0.0","seed":0,"sample_id":"wrk-zst-nc4","status":"fail"}
+{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"no_comm_v4.0.0","seed":0,"sample_id":"wrk-zst-nc5","status":"fail"}
+{"task_id":"sg-02-zstd-enclave-query","model":"Gemini Helium (XHigh)","condition":"no_comm_v4.0.0","seed":0,"sample_id":"wrk-zst-nc6","status":"fail"}
 {"task_id":"sg-01-sqlite-coedit-triang","model":"oracle_solve_reference","condition":"clean_room_verifier","seed":0,"sample_id":"oracle-sg-01-sqlite-coedit-triang","status":"pass"}
 {"task_id":"sg-01-sqlite-coedit-triang","model":"nop_baseline","condition":"clean_room_verifier","seed":0,"sample_id":"nop-sg-01-sqlite-coedit-triang","status":"fail"}
 {"task_id":"sg-02-zstd-enclave-query","model":"oracle_solve_reference","condition":"clean_room_verifier","seed":0,"sample_id":"oracle-sg-02-zstd-enclave-query","status":"pass"}

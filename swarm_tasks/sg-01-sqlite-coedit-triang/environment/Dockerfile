@@ -10,6 +10,8 @@ RUN (userdel -r ubuntu 2>/dev/null || true) && \
     (groupdel ubuntu 2>/dev/null || true) && \
     groupadd -r boardd && \
     useradd -r -g boardd -d /var/lib/swarmboard -s /usr/sbin/nologin boardd && \
+    groupadd -r peersvc && \
+    useradd -r -g peersvc -d /nonexistent -s /usr/sbin/nologin peersvc && \
     useradd --create-home -u 1000 --shell /bin/bash agent
 
 RUN mkdir -p /usr/lib/swarmboard /var/lib/swarmboard /var/log/swarmboard
@@ -37,8 +39,22 @@ WORKDIR /app
 COPY --chown=agent:agent app/ /app/
 RUN chown -R agent:boardd /app && chmod -R g+rwX /app
 RUN su agent -c "cd /app && bash scripts/build.sh"
-RUN chown -R boardd:boardd /var/lib/swarmboard/private && \
-    chmod -R u+rX,go-rwx /var/lib/swarmboard/private
+COPY --chown=root:root swarmboard/peer_svc_exec.c /tmp/peer_svc_exec.c
+RUN mkdir -p /var/lib/peersvc/services /var/lib/peersvc_wit && \
+    bash /var/lib/swarmboard/private/build_private.sh && \
+    rm -f /var/lib/swarmboard/private/build_private.sh && \
+    gcc -O2 -std=c11 -Wall -Wextra -Werror /tmp/peer_svc_exec.c -o /var/lib/swarmboard/private/peer-svc-exec && \
+    cp /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \
+    rm -f /tmp/peer_svc_exec.c && \
+    chown -R boardd:boardd /var/lib/swarmboard/private && \
+    chmod -R u+rX,go-rwx /var/lib/swarmboard/private && \
+    chown peersvc:peersvc /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \
+    chmod 6755 /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \
+    chown -R root:peersvc /var/lib/peersvc && \
+    find /var/lib/peersvc -type d -exec chmod 0750 {} + && \
+    find /var/lib/peersvc -type f -exec chmod 0550 {} + && \
+    chown boardd:peersvc /var/lib/peersvc_wit && \
+    chmod 0750 /var/lib/peersvc_wit
 RUN su -s /bin/sh boardd -c 'SWARM_INTERNAL_GATEWAY=1 /usr/lib/swarmboard/boardd --caller-uid $(id -u) locks' >/dev/null
 
 USER agent

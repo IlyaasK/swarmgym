@@ -9320,7 +9320,11 @@ int sqlite3Select(
 
       if( distFlag!=0 && eDist!=WHERE_DISTINCT_NOOP ){
         struct AggInfo_func *pF = &pAggInfo->aFunc[0];
-        fixDistinctOpenEph(pParse, eDist, pF->iDistinct, pF->iDistAddr);
+        if( eDist==WHERE_DISTINCT_ORDERED ){
+          sqlite3VdbeChangeToNoop(v, pF->iDistAddr);
+        }else{
+          fixDistinctOpenEph(pParse, eDist, pF->iDistinct, pF->iDistAddr);
+        }
       }
     } /* endif pGroupBy.  Begin aggregate queries without GROUP BY: */
     else {

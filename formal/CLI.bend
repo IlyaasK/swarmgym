@@ -1,8 +1,8 @@
-# SwarmGym v3.1.0 — Executable Bend Decision CLI (CLI.bend -> shared/bend_core.c)
+# SwarmGym v4.0.0 — Executable Bend Decision CLI (CLI.bend -> shared/bend_core.c)
 #
 # Strict argument parsing (rejects negative/non-digit numbers and malformed booleans)
-# and verified Harbor/SwarmGym/DAPO decision CLI over `formal/CORE.bend` (70 executable
-# CLI.bend-reachable theorems + 16 architectural model theorems = 86 total).
+# and verified Harbor/SwarmGym/DAPO decision CLI over `formal/CORE.bend` (88 executable
+# CLI.bend-reachable theorems + 16 architectural model theorems = 104 total).
 
 import Base
 import ./CORE.bend as Core
@@ -504,17 +504,94 @@ def cmd_negotiation_gate(+args: +List<String>) -> IO(Unit):
   par = parse_bool(arg_at(args, 8n))
   IO.print(show_bool_01(Core.negotiation_gate(wu, wb, ru, rb, ae, zfp, par)))
 
-def dispatch16_eq(eq: Bool, args: +List<String>) -> IO(Unit):
+def cmd_query_gate_v4(+args: +List<String>) -> IO(Unit):
+  wm = parse_bool(arg_at(args, 2n))
+  u  = parse_u32(arg_at(args, 3n))
+  b  = parse_u32(arg_at(args, 4n))
+  m  = parse_u32(arg_at(args, 5n))
+  IO.print(show_bool_01(Core.query_gate_v4(wm, u, b, m)))
+
+def cmd_coedit_rebuttal_gate(+args: +List<String>) -> IO(Unit):
+  rv = parse_bool(arg_at(args, 2n))
+  m3 = parse_bool(arg_at(args, 3n))
+  ra = parse_bool(arg_at(args, 4n))
+  p2 = parse_bool(arg_at(args, 5n))
+  at = parse_bool(arg_at(args, 6n))
+  co = parse_bool(arg_at(args, 7n))
+  pr = parse_bool(arg_at(args, 8n))
+  IO.print(show_bool_01(Core.coedit_rebuttal_gate(rv, m3, ra, p2, at, co, pr)))
+
+def cmd_pr_interaction_gate(+args: +List<String>) -> IO(Unit):
+  ins = parse_bool(arg_at(args, 2n))
+  dec = parse_bool(arg_at(args, 3n))
+  mrg = parse_bool(arg_at(args, 4n))
+  rej = parse_bool(arg_at(args, 5n))
+  cfl = parse_bool(arg_at(args, 6n))
+  zfp = parse_bool(arg_at(args, 7n))
+  igo = parse_bool(arg_at(args, 8n))
+  IO.print(show_bool_01(Core.pr_interaction_gate(ins, dec, mrg, rej, cfl, zfp, igo)))
+
+def cmd_live_swarm_v4_gate(+args: +List<String>) -> IO(Unit):
+  act = parse_bool(arg_at(args, 2n))
+  prb = parse_bool(arg_at(args, 3n))
+  xrd = parse_bool(arg_at(args, 4n))
+  syn = parse_bool(arg_at(args, 5n))
+  psp = parse_bool(arg_at(args, 6n))
+  cns = parse_bool(arg_at(args, 7n))
+  dsj = parse_bool(arg_at(args, 8n))
+  IO.print(show_bool_01(Core.live_swarm_v4_gate(act, prb, xrd, syn, psp, cns, dsj)))
+
+def dispatch20_eq(eq: Bool, args: +List<String>) -> IO(Unit):
   match eq:
     case True{}:
-      cmd_negotiation_gate(args)
+      cmd_live_swarm_v4_gate(args)
     case False{}:
       do IO<Unit>:
         IO.print_err("unknown bend_core subcommand")
         IO.exit(2)
 
-def dispatch16(cmd: String, +args: +List<String>) -> IO(Unit):
-  dispatch16_eq(str_eq(cmd, "negotiation-gate"), args)
+def dispatch20(cmd: String, +args: +List<String>) -> IO(Unit):
+  dispatch20_eq(str_eq(cmd, "live-swarm-v4-gate"), args)
+
+def dispatch19_eq(eq: Bool, cmd: String, +args: +List<String>) -> IO(Unit):
+  match eq:
+    case True{}:
+      cmd_pr_interaction_gate(args)
+    case False{}:
+      dispatch20(cmd, args)
+
+def dispatch19(+cmd: String, +args: +List<String>) -> IO(Unit):
+  dispatch19_eq(str_eq(cmd, "pr-interaction-gate"), cmd, args)
+
+def dispatch18_eq(eq: Bool, cmd: String, +args: +List<String>) -> IO(Unit):
+  match eq:
+    case True{}:
+      cmd_coedit_rebuttal_gate(args)
+    case False{}:
+      dispatch19(cmd, args)
+
+def dispatch18(+cmd: String, +args: +List<String>) -> IO(Unit):
+  dispatch18_eq(str_eq(cmd, "coedit-rebuttal-gate"), cmd, args)
+
+def dispatch17_eq(eq: Bool, cmd: String, +args: +List<String>) -> IO(Unit):
+  match eq:
+    case True{}:
+      cmd_query_gate_v4(args)
+    case False{}:
+      dispatch18(cmd, args)
+
+def dispatch17(+cmd: String, +args: +List<String>) -> IO(Unit):
+  dispatch17_eq(str_eq(cmd, "query-gate-v4"), cmd, args)
+
+def dispatch16_eq(eq: Bool, cmd: String, +args: +List<String>) -> IO(Unit):
+  match eq:
+    case True{}:
+      cmd_negotiation_gate(args)
+    case False{}:
+      dispatch17(cmd, args)
+
+def dispatch16(+cmd: String, +args: +List<String>) -> IO(Unit):
+  dispatch16_eq(str_eq(cmd, "negotiation-gate"), cmd, args)
 
 def dispatch15_eq(eq: Bool, cmd: String, +args: +List<String>) -> IO(Unit):
   match eq:

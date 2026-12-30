@@ -1388,7 +1388,8 @@ _shortestPath:   /* cur, last_pos, best_mlen, best_off have to be set */
                 opt[storeEnd].mlen = 0;
                 storeStart = storeEnd-1;
                 opt[storeStart] = lastStretch;
-            } {
+            }
+            {
                 opt[storeEnd] = lastStretch;  /* note: litlen will be fixed */
                 storeStart = storeEnd;
             }

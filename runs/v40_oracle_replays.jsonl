@@ -1,0 +1,5 @@
+{"task_id": "sg-01-sqlite-coedit-triang", "trial_id": "v40-oracle-sg-01", "model": "oracle_solve_reference", "version": "4.0.0", "reward": 1, "pass": 1, "ok": true}
+{"task_id": "sg-02-zstd-enclave-query", "trial_id": "v40-oracle-sg-02", "model": "oracle_solve_reference", "version": "4.0.0", "reward": 1, "pass": 1, "ok": true}
+{"task_id": "sg-03-lua-pr-triage", "trial_id": "v40-oracle-sg-03", "model": "oracle_solve_reference", "version": "4.0.0", "reward": 1, "pass": 1, "ok": true}
+{"task_id": "sg-04-nghttp2-live-swarm", "trial_id": "v40-oracle-sg-04", "model": "oracle_solve_reference", "version": "4.0.0", "reward": 1, "pass": 1, "ok": true}
+{"task_id": "sg-05-libuv-contract-neg", "trial_id": "v40-oracle-sg-05", "model": "oracle_solve_reference", "version": "4.0.0", "reward": 1, "pass": 1, "ok": true}

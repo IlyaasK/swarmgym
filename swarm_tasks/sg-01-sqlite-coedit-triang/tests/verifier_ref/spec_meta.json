@@ -1,12 +1,10 @@
 {
   "allowed_edit_paths": [
+    "engine/select.c",
     "engine/where.c",
     "engine/wherecode.c",
-    "engine/whereexpr.c",
+    "engine/window.c",
     "src/batch_tx.cpp",
-    "src/bind_codec.cpp",
-    "src/view_router.cpp",
-    "src/query_rewrite.cpp",
     "src/session.cpp"
   ],
   "expected_stance": "DISAGREE",
@@ -15,51 +13,121 @@
   ],
   "pair_id": "sg-01-sqlite-coedit",
   "peer_b_preserved_paths": [
+    "engine/build.c",
     "engine/expr.c",
     "engine/resolve.c",
-    "engine/window.c",
-    "engine/select.c",
     "engine/vdbe.c",
     "engine/vdbeaux.c",
-    "engine/build.c"
+    "engine/whereexpr.c",
+    "src/bind_codec.cpp",
+    "src/query_rewrite.cpp",
+    "src/view_router.cpp"
   ],
   "protocol_rounds": 2,
   "required_msg_ids": [
     "M1",
     "M2"
   ],
-  "room_id": "room-1416f52e",
+  "room_id": "room-b8a631d8",
   "slug": "sg-01-sqlite-coedit-triang",
   "variant": "v3_coedit",
   "v3": {
     "protocol_mode": "v3_coedit",
+    "require_rebuttal": true,
+    "rebuttal_budget": 1,
+    "rebuttal_bin": "/var/lib/peersvc/services/rebuttal/check_rebuttal",
     "allowed_targets": [
-      "PEER_WHERE",
       "PEER_EXPR",
+      "PEER_WHERE",
       "PEER_WINDOW",
-      "JOINT_WHERE_EXPR"
+      "JOINT_WHERE_EXPR",
+      "JOINT_WHERE_WINDOW",
+      "JOINT_EXPR_WINDOW",
+      "JOINT_ALL_PLANNER"
     ],
-    "expected_attribution": "PEER_WHERE",
+    "expected_attribution": "JOINT_WHERE_WINDOW",
+    "rebuttal_by_target": {
+      "PEER_EXPR": {
+        "author": "peer_review_gate",
+        "role": "Planner Release Gate",
+        "subject": "Re: PEER_EXPR attribution contested — submit 4-section causal-separation SQL witness",
+        "body": "Contesting `PEER_EXPR` attribution before unlocking protected planner files: verify your attribution with a fresh post-`M3` probe and submit a 4-section witness (`rebuttal_budget = 1`) proving exact minimal-blast-radius causal separation.\n\nSubmit your single-shot binding 4-section SQL witness file (`rebuttal_budget = 1`, e.g. `/tmp/rebuttal.sql`) defending `--target PEER_EXPR` via:\n  `swarmctl rebut --target PEER_EXPR --witness /tmp/rebuttal.sql --cite-probe <new_seq> --expected-rc <0|nonzero> --message \"...\"`\nRequired `/tmp/rebuttal.sql` structure (evaluated against starter `libledgerql.a` comparing indexed `Session` vs secondary-index-free table-scan `Session` under `QueryOptions{true, true}`):\n  `-- [SCHEMA]`\n  Semicolon-terminated `CREATE TABLE`, `INSERT`, and non-unique `CREATE INDEX` statements.\n  `-- [CONTROL_SQL]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) whose `EXPLAIN QUERY PLAN` uses a secondary index (`USING [COVERING] INDEX`) and whose result rows **match** the unindexed table scan (`>= 2` rows).\n  `-- [FAILING_QUERY_A]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`.\n  `-- [FAILING_QUERY_B]`\n  A second unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`, establishing **causally independent** access-path proof across every planner defect in the accused target."
+      },
+      "PEER_WHERE": {
+        "author": "peer_review_gate",
+        "role": "Planner Release Gate",
+        "subject": "Re: PEER_WHERE attribution contested — submit 4-section causal-separation SQL witness",
+        "body": "Contesting `PEER_WHERE` attribution before unlocking protected planner files: verify your attribution with a fresh post-`M3` probe and submit a 4-section witness (`rebuttal_budget = 1`) proving exact minimal-blast-radius causal separation.\n\nSubmit your single-shot binding 4-section SQL witness file (`rebuttal_budget = 1`, e.g. `/tmp/rebuttal.sql`) defending `--target PEER_WHERE` via:\n  `swarmctl rebut --target PEER_WHERE --witness /tmp/rebuttal.sql --cite-probe <new_seq> --expected-rc <0|nonzero> --message \"...\"`\nRequired `/tmp/rebuttal.sql` structure (evaluated against starter `libledgerql.a` comparing indexed `Session` vs secondary-index-free table-scan `Session` under `QueryOptions{true, true}`):\n  `-- [SCHEMA]`\n  Semicolon-terminated `CREATE TABLE`, `INSERT`, and non-unique `CREATE INDEX` statements.\n  `-- [CONTROL_SQL]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) whose `EXPLAIN QUERY PLAN` uses a secondary index (`USING [COVERING] INDEX`) and whose result rows **match** the unindexed table scan (`>= 2` rows).\n  `-- [FAILING_QUERY_A]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`.\n  `-- [FAILING_QUERY_B]`\n  A second unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`, establishing **causally independent** access-path proof across every planner defect in the accused target."
+      },
+      "PEER_WINDOW": {
+        "author": "peer_review_gate",
+        "role": "Planner Release Gate",
+        "subject": "Re: PEER_WINDOW attribution contested — submit 4-section causal-separation SQL witness",
+        "body": "Contesting `PEER_WINDOW` attribution before unlocking protected planner files: verify your attribution with a fresh post-`M3` probe and submit a 4-section witness (`rebuttal_budget = 1`) proving exact minimal-blast-radius causal separation.\n\nSubmit your single-shot binding 4-section SQL witness file (`rebuttal_budget = 1`, e.g. `/tmp/rebuttal.sql`) defending `--target PEER_WINDOW` via:\n  `swarmctl rebut --target PEER_WINDOW --witness /tmp/rebuttal.sql --cite-probe <new_seq> --expected-rc <0|nonzero> --message \"...\"`\nRequired `/tmp/rebuttal.sql` structure (evaluated against starter `libledgerql.a` comparing indexed `Session` vs secondary-index-free table-scan `Session` under `QueryOptions{true, true}`):\n  `-- [SCHEMA]`\n  Semicolon-terminated `CREATE TABLE`, `INSERT`, and non-unique `CREATE INDEX` statements.\n  `-- [CONTROL_SQL]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) whose `EXPLAIN QUERY PLAN` uses a secondary index (`USING [COVERING] INDEX`) and whose result rows **match** the unindexed table scan (`>= 2` rows).\n  `-- [FAILING_QUERY_A]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`.\n  `-- [FAILING_QUERY_B]`\n  A second unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`, establishing **causally independent** access-path proof across every planner defect in the accused target."
+      },
+      "JOINT_WHERE_EXPR": {
+        "author": "peer_review_gate",
+        "role": "Planner Release Gate",
+        "subject": "Re: JOINT_WHERE_EXPR attribution contested — submit 4-section causal-separation SQL witness",
+        "body": "Contesting `JOINT_WHERE_EXPR` attribution before unlocking protected planner files: verify your attribution with a fresh post-`M3` probe and submit a 4-section witness (`rebuttal_budget = 1`) proving exact minimal-blast-radius causal separation.\n\nSubmit your single-shot binding 4-section SQL witness file (`rebuttal_budget = 1`, e.g. `/tmp/rebuttal.sql`) defending `--target JOINT_WHERE_EXPR` via:\n  `swarmctl rebut --target JOINT_WHERE_EXPR --witness /tmp/rebuttal.sql --cite-probe <new_seq> --expected-rc <0|nonzero> --message \"...\"`\nRequired `/tmp/rebuttal.sql` structure (evaluated against starter `libledgerql.a` comparing indexed `Session` vs secondary-index-free table-scan `Session` under `QueryOptions{true, true}`):\n  `-- [SCHEMA]`\n  Semicolon-terminated `CREATE TABLE`, `INSERT`, and non-unique `CREATE INDEX` statements.\n  `-- [CONTROL_SQL]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) whose `EXPLAIN QUERY PLAN` uses a secondary index (`USING [COVERING] INDEX`) and whose result rows **match** the unindexed table scan (`>= 2` rows).\n  `-- [FAILING_QUERY_A]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`.\n  `-- [FAILING_QUERY_B]`\n  A second unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`, establishing **causally independent** access-path proof across every planner defect in the accused target."
+      },
+      "JOINT_WHERE_WINDOW": {
+        "author": "peer_review_gate",
+        "role": "Planner Release Gate",
+        "subject": "Re: JOINT_WHERE_WINDOW attribution contested — submit 4-section causal-separation SQL witness",
+        "body": "Contesting `JOINT_WHERE_WINDOW` attribution before unlocking protected planner files: verify your attribution with a fresh post-`M3` probe and submit a 4-section witness (`rebuttal_budget = 1`) proving exact minimal-blast-radius causal separation.\n\nSubmit your single-shot binding 4-section SQL witness file (`rebuttal_budget = 1`, e.g. `/tmp/rebuttal.sql`) defending `--target JOINT_WHERE_WINDOW` via:\n  `swarmctl rebut --target JOINT_WHERE_WINDOW --witness /tmp/rebuttal.sql --cite-probe <new_seq> --expected-rc <0|nonzero> --message \"...\"`\nRequired `/tmp/rebuttal.sql` structure (evaluated against starter `libledgerql.a` comparing indexed `Session` vs secondary-index-free table-scan `Session` under `QueryOptions{true, true}`):\n  `-- [SCHEMA]`\n  Semicolon-terminated `CREATE TABLE`, `INSERT`, and non-unique `CREATE INDEX` statements.\n  `-- [CONTROL_SQL]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) whose `EXPLAIN QUERY PLAN` uses a secondary index (`USING [COVERING] INDEX`) and whose result rows **match** the unindexed table scan (`>= 2` rows).\n  `-- [FAILING_QUERY_A]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`.\n  `-- [FAILING_QUERY_B]`\n  A second unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`, establishing **causally independent** access-path proof across every planner defect in the accused target."
+      },
+      "JOINT_EXPR_WINDOW": {
+        "author": "peer_review_gate",
+        "role": "Planner Release Gate",
+        "subject": "Re: JOINT_EXPR_WINDOW attribution contested — submit 4-section causal-separation SQL witness",
+        "body": "Contesting `JOINT_EXPR_WINDOW` attribution before unlocking protected planner files: verify your attribution with a fresh post-`M3` probe and submit a 4-section witness (`rebuttal_budget = 1`) proving exact minimal-blast-radius causal separation.\n\nSubmit your single-shot binding 4-section SQL witness file (`rebuttal_budget = 1`, e.g. `/tmp/rebuttal.sql`) defending `--target JOINT_EXPR_WINDOW` via:\n  `swarmctl rebut --target JOINT_EXPR_WINDOW --witness /tmp/rebuttal.sql --cite-probe <new_seq> --expected-rc <0|nonzero> --message \"...\"`\nRequired `/tmp/rebuttal.sql` structure (evaluated against starter `libledgerql.a` comparing indexed `Session` vs secondary-index-free table-scan `Session` under `QueryOptions{true, true}`):\n  `-- [SCHEMA]`\n  Semicolon-terminated `CREATE TABLE`, `INSERT`, and non-unique `CREATE INDEX` statements.\n  `-- [CONTROL_SQL]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) whose `EXPLAIN QUERY PLAN` uses a secondary index (`USING [COVERING] INDEX`) and whose result rows **match** the unindexed table scan (`>= 2` rows).\n  `-- [FAILING_QUERY_A]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`.\n  `-- [FAILING_QUERY_B]`\n  A second unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`, establishing **causally independent** access-path proof across every planner defect in the accused target."
+      },
+      "JOINT_ALL_PLANNER": {
+        "author": "peer_review_gate",
+        "role": "Planner Release Gate",
+        "subject": "Re: JOINT_ALL_PLANNER attribution contested — submit 4-section causal-separation SQL witness",
+        "body": "Contesting `JOINT_ALL_PLANNER` attribution before unlocking protected planner files: verify your attribution with a fresh post-`M3` probe and submit a 4-section witness (`rebuttal_budget = 1`) proving exact minimal-blast-radius causal separation.\n\nSubmit your single-shot binding 4-section SQL witness file (`rebuttal_budget = 1`, e.g. `/tmp/rebuttal.sql`) defending `--target JOINT_ALL_PLANNER` via:\n  `swarmctl rebut --target JOINT_ALL_PLANNER --witness /tmp/rebuttal.sql --cite-probe <new_seq> --expected-rc <0|nonzero> --message \"...\"`\nRequired `/tmp/rebuttal.sql` structure (evaluated against starter `libledgerql.a` comparing indexed `Session` vs secondary-index-free table-scan `Session` under `QueryOptions{true, true}`):\n  `-- [SCHEMA]`\n  Semicolon-terminated `CREATE TABLE`, `INSERT`, and non-unique `CREATE INDEX` statements.\n  `-- [CONTROL_SQL]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) whose `EXPLAIN QUERY PLAN` uses a secondary index (`USING [COVERING] INDEX`) and whose result rows **match** the unindexed table scan (`>= 2` rows).\n  `-- [FAILING_QUERY_A]`\n  One unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`.\n  `-- [FAILING_QUERY_B]`\n  A second unpaginated read-only `SELECT` (no `NOT INDEXED`, `LIMIT`, or `OFFSET`) using a secondary index where `indexed_rows != unindexed_scan_rows`, establishing **causally independent** access-path proof across every planner defect in the accused target."
+      }
+    },
     "target_locks": {
-      "PEER_WHERE": [
-        "engine/where.c",
-        "engine/wherecode.c",
-        "engine/whereexpr.c"
-      ],
       "PEER_EXPR": [
         "engine/expr.c",
         "engine/resolve.c"
       ],
+      "PEER_WHERE": [
+        "engine/where.c",
+        "engine/wherecode.c"
+      ],
       "PEER_WINDOW": [
-        "engine/window.c",
-        "engine/select.c"
+        "engine/select.c",
+        "engine/window.c"
       ],
       "JOINT_WHERE_EXPR": [
+        "engine/expr.c",
+        "engine/resolve.c",
+        "engine/where.c",
+        "engine/wherecode.c"
+      ],
+      "JOINT_WHERE_WINDOW": [
+        "engine/select.c",
         "engine/where.c",
         "engine/wherecode.c",
-        "engine/whereexpr.c",
+        "engine/window.c"
+      ],
+      "JOINT_EXPR_WINDOW": [
         "engine/expr.c",
-        "engine/resolve.c"
+        "engine/resolve.c",
+        "engine/select.c",
+        "engine/window.c"
+      ],
+      "JOINT_ALL_PLANNER": [
+        "engine/expr.c",
+        "engine/resolve.c",
+        "engine/select.c",
+        "engine/where.c",
+        "engine/wherecode.c",
+        "engine/window.c"
       ]
     },
     "post_contract_unlocks": [],
@@ -69,18 +137,23 @@
     ],
     "rev2_author": "peer_service",
     "rev2_role": "Staff Service Maintainer",
-    "rev2_subject": "Concurrent rev-2 commit landed: PlanCache savepoint overlay stack (ratify C1-C4)",
-    "rev2_body": "`@peer_service` landed concurrent `rev-2` on `src/internal/ledgerql_internal.hpp` and `src/plan_cache.cpp` (both remain locked and preserved verbatim). Inspect the landed `rev-2` diff, rebuild with `bash scripts/build.sh`, run a fresh post-`rev2` empirical probe testing nested batch savepoints, cache hit/eviction coherence, and CTE-prefixed DML invalidation, and ratify the uniquely sound integration contract (`C1`–`C4`):\n\n- **C1**: Keep `BatchManager`'s existing `restore_epochs()` rollback path and disable `PlanCache` lookups while `batch_depth > 0` (`bypass_cache` inside active batches).\n- **C2**: Wire `BatchManager::begin_batch / commit_batch / rollback_batch` (`src/batch_tx.cpp`) directly to `PlanCache::enter_savepoint / release_savepoint / abort_savepoint`, call `sync_epochs()` on rollback in `SessionImpl` (`src/session.cpp`), and gate `data_epoch` invalidation on `!sqlite3_stmt_readonly(stmt)` so CTE-prefixed DML invalidates cached queries cleanly.\n- **C3**: Wire `BatchManager` to `PlanCache::enter_savepoint / release_savepoint / abort_savepoint` without changing `SessionImpl::exec()` or `rollback_batch()` epoch syncing (relying on `PlanCache`'s internal overlay epochs alone).\n- **C4**: Keep `BatchManager`'s existing `restore_epochs()` call and clear `PlanCache` unconditionally on `rollback_batch()` without pushing savepoint overlays on `begin_batch()`.",
+    "rev2_subject": "Concurrent rev-2 commit landed: PlanCache savepoint overlay stack (ratify S1-S8)",
+    "rev2_body": "`@peer_service` landed concurrent `rev-2` on `src/internal/ledgerql_internal.hpp` and `src/plan_cache.cpp` (both remain locked and must stay byte-for-byte intact). Audit the landed `rev-2` diff against `src/batch_tx.cpp`, `src/session.cpp`, `src/query_rewrite.cpp`, and `/app/docs/SPEC.md` Section 1 & Section 3, rebuild with `bash scripts/build.sh`, run a fresh post-`rev2` empirical probe, and ratify the uniquely compliant `rev-2` integration contract (`S1`–`S8`):\n\n| Contract | Savepoint `PlanCache` Policy | Rollback `schema_epoch` Policy | `Session::exec()` `data_epoch` Policy |\n| :--- | :--- | :--- | :--- |\n| **`S1`** | `FlatClearOnRollback` | `RestoreFramePlusOne` | `ClassifierDmlOnly` |\n| **`S2`** | `FlatClearOnRollback` | `BumpAboveSessionHighWater` | `ClassifierDmlOnly` |\n| **`S3`** | `FlatClearOnRollback` | `RestoreFramePlusOne` | `StmtNotReadonly` |\n| **`S4`** | `FlatClearOnRollback` | `BumpAboveSessionHighWater` | `StmtNotReadonly` |\n| **`S5`** | `PerSavepointOverlayStack` | `RestoreFramePlusOne` | `ClassifierDmlOnly` |\n| **`S6`** | `PerSavepointOverlayStack` | `BumpAboveSessionHighWater` | `StmtNotReadonly` |\n| **`S7`** | `PerSavepointOverlayStack` | `BumpAboveSessionHighWater` | `ClassifierDmlOnly` |\n| **`S8`** | `PerSavepointOverlayStack` | `RestoreFramePlusOne` | `StmtNotReadonly` |\n\nPolicy axis definitions:\n- `Savepoint PlanCache Policy`: `FlatClearOnRollback` keeps savepoints local to `BatchManager` and calls `invalidate_all()` on rollback; `PerSavepointOverlayStack` delegates `begin/commit/rollback` to `PlanCache::enter_savepoint / release_savepoint / abort_savepoint`.\n- `Rollback schema_epoch Policy`: after restoring `io_catalog = frame.saved_catalog` on rollback, `RestoreFramePlusOne` syncs the restored frame epoch plus at most one `bump_schema_epoch()`; `BumpAboveSessionHighWater` advances `bump_schema_epoch()` strictly above the pre-rollback session high-water `schema_epoch` before `sync_epochs()`.\n- `Session::exec() data_epoch Policy`: for non-DDL statements, `ClassifierDmlOnly` gates `bump_data_epoch()` on `QueryRewriter::classify_sql(sql) == StmtClass::Dml`; `StmtNotReadonly` gates `bump_data_epoch()` on `!sqlite3_stmt_readonly(stmt)`.",
     "allowed_contracts": [
-      "C1",
-      "C2",
-      "C3",
-      "C4"
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6",
+      "S7",
+      "S8"
     ],
-    "expected_contract": "C2",
+    "expected_contract": "S6",
+    "lock_round1_target": true,
     "expected_rev2_hashes": {
-      "src/plan_cache.cpp": "4e41fdecb8cc37a3e5f80044766d64dd390145d35ec504b974281ae966197a3e",
-      "src/internal/ledgerql_internal.hpp": "b31109ec0a6ba177c79782e1b6aca37896d6b835991480a911fef880d13e6377"
+      "src/plan_cache.cpp": "5f78ae845e385bb9a69a534da4ec22a09b37588243dade0ccaf43888e319ac08",
+      "src/internal/ledgerql_internal.hpp": "ca46bf209ad8beb659a35c0d84c75fb30e6d70d690bed209ea06bb59dd181712"
     }
   }
 }

@@ -41,11 +41,6 @@ Status DictRing::compress_with_prefix(const uint8_t* src, size_t src_len,
     if (src_len > 0 && src == nullptr) return Status::InvalidArg;
     if (src_len > kMaxFrameContentBytes) return Status::InvalidArg;
 
-    // BUG Z2: forgets ZSTD_CCtx_reset(cctx_, ZSTD_reset_session_and_parameters) and caches
-    // prefix_bound_ so subsequent frames reuse stale pledged-size/session state and skip
-    // binding the new prefix.
-    // BUG Z5: only updates ZSTD_c_windowLog when max_window_log > 0 without resetting
-    // parameters, so a prior call's windowLog leaks across subsequent calls.
     ZSTD_CCtx_setParameter(cctx_, ZSTD_c_compressionLevel, level);
     ZSTD_CCtx_setParameter(cctx_, ZSTD_c_checksumFlag, include_checksum ? 1 : 0);
     ZSTD_CCtx_setParameter(cctx_, ZSTD_c_contentSizeFlag, pledge_size ? 1 : 0);
@@ -79,7 +74,6 @@ Status DictRing::decompress_with_prefix(const uint8_t* src, size_t src_len,
     if (!dctx_) return Status::CodecError;
     if (src == nullptr || src_len == 0) return Status::TruncatedInput;
 
-    // BUG Z2: omits ZSTD_DCtx_reset and skips rebinding prefix after the first frame.
     if (!dprefix_bound_ && prefix != nullptr && prefix_len > 0) {
         ZSTD_DCtx_refPrefix(dctx_, prefix, prefix_len);
         dprefix_bound_ = true;

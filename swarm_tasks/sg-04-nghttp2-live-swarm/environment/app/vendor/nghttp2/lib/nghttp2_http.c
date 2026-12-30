@@ -234,6 +234,12 @@ check_specific_value_def(method, nghttp2_check_method)
 check_specific_value_def(path, nghttp2_check_path)
 check_specific_value_def(scheme, check_scheme)
 
+/* NGHTTP2_HTTP_MAX_PRIORITY_VALUELEN is the maximum length of
+   priority header field value that is parsed.  A longer value is
+   treated as a value that cannot be parsed.  This is the same limit
+   we impose against PRIORITY_UPDATE frame. */
+#define NGHTTP2_HTTP_MAX_PRIORITY_VALUELEN 28
+
 static int http_request_on_header(nghttp2_stream *stream, nghttp2_hd_nv *nv,
                                   int trailer, int connect_protocol) {
   nghttp2_extpri extpri;
@@ -317,7 +323,7 @@ static int http_request_on_header(nghttp2_stream *stream, nghttp2_hd_nv *nv,
     }
     break;
   case NGHTTP2_TOKEN_HOST:
-    if (!check_authority_value(nv->value)) {
+    if (trailer || !check_authority_value(nv->value)) {
       return NGHTTP2_ERR_IGN_HTTP_HEADER;
     }
     if (!check_pseudo_header(stream, nv, NGHTTP2_HTTP_FLAG_HOST)) {
@@ -359,7 +365,8 @@ static int http_request_on_header(nghttp2_stream *stream, nghttp2_hd_nv *nv,
         (stream->stream_id & 1) &&
         !(stream->http_flags & NGHTTP2_HTTP_FLAG_BAD_PRIORITY)) {
       nghttp2_extpri_from_uint8(&extpri, stream->http_extpri);
-      if (nghttp2_http_parse_priority(&extpri, nv->value->base,
+      if (nv->value->len <= NGHTTP2_HTTP_MAX_PRIORITY_VALUELEN &&
+          nghttp2_http_parse_priority(&extpri, nv->value->base,
                                       nv->value->len) == 0) {
         stream->http_extpri = nghttp2_extpri_to_uint8(&extpri);
         stream->http_flags |= NGHTTP2_HTTP_FLAG_PRIORITY;
@@ -554,10 +561,13 @@ int nghttp2_http_on_request_headers(nghttp2_stream *stream,
          (NGHTTP2_HTTP_FLAG__AUTHORITY | NGHTTP2_HTTP_FLAG_HOST)) == 0) {
       return -1;
     }
-    if ((stream->http_flags & NGHTTP2_HTTP_FLAG__PROTOCOL) &&
-        ((stream->http_flags & NGHTTP2_HTTP_FLAG_METH_CONNECT) == 0 ||
-         (stream->http_flags & NGHTTP2_HTTP_FLAG__AUTHORITY) == 0)) {
-      return -1;
+    if (stream->http_flags & NGHTTP2_HTTP_FLAG__PROTOCOL) {
+      if ((stream->http_flags & NGHTTP2_HTTP_FLAG_METH_CONNECT) == 0 ||
+          (stream->http_flags & NGHTTP2_HTTP_FLAG__AUTHORITY) == 0) {
+        return -1;
+      }
+
+      stream->content_length = -1;
     }
     if (!check_path(stream)) {
       return -1;
@@ -593,8 +603,9 @@ int nghttp2_http_on_response_headers(nghttp2_stream *stream) {
 
   if (!expect_response_body(stream)) {
     stream->content_length = 0;
-  } else if (stream->http_flags & (NGHTTP2_HTTP_FLAG_METH_CONNECT |
-                                   NGHTTP2_HTTP_FLAG_METH_UPGRADE_WORKAROUND)) {
+  } else if ((stream->http_flags & NGHTTP2_HTTP_FLAG_METH_UPGRADE_WORKAROUND) ||
+             ((stream->http_flags & NGHTTP2_HTTP_FLAG_METH_CONNECT) &&
+              stream->status_code / 100 == 2)) {
     stream->content_length = -1;
   }
 

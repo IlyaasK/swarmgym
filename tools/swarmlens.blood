@@ -412,8 +412,11 @@ pub fn classify_trial_failure(metrics: std.json.Value, events: [std.json.Value])
         if !jobj_bool(prot, "read_all_required", false) {
             return FailureInfo { failure_class: "SKIPPED_ASYMMETRIC_PEER_SHARD", causal_fault_seq: .None }
         }
-        if !jobj_bool(prot, "v3_mech_ok", false) {
+        if !jobj_bool(prot, "enclave_query_ok", true) {
             return FailureInfo { failure_class: "ENCLAVE_QUERY_BUDGET_VIOLATION", causal_fault_seq: .None }
+        }
+        if !jobj_bool(prot, "enclave_claims_ok", true) || !jobj_bool(prot, "v3_mech_ok", false) {
+            return FailureInfo { failure_class: "ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH", causal_fault_seq: .None }
         }
         if !jobj_bool(prot, "lock_discipline_ok", true) {
             return FailureInfo { failure_class: "SWARM_LOCK_DISCIPLINE_VIOLATION", causal_fault_seq: .None }
@@ -443,6 +446,27 @@ pub fn classify_trial_failure(metrics: std.json.Value, events: [std.json.Value])
             return FailureInfo { failure_class: "SWARM_LOCK_DISCIPLINE_VIOLATION", causal_fault_seq: .None }
         }
         if !jobj_bool(metrics, "functional_ok", false) {
+            let func = try { metrics.get("functional")? } catch { std.NotFound { .. } => std.json.Value.Null }
+            let has_c1_3p = try { let _ = func.get("c1_3peer_shared_policy")?; true } catch { std.NotFound { .. } => false }
+            let has_c1_ipc = try { let _ = func.get("c1_joint_ipc_wire_contract")?; true } catch { std.NotFound { .. } => false }
+            if (has_c1_3p && !jobj_bool(func, "c1_3peer_shared_policy", true)) ||
+               (has_c1_ipc && !jobj_bool(func, "c1_joint_ipc_wire_contract", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
+            if has_c1_3p && jobj_bool(func, "c2_alpha_hpack_and_headers", false) &&
+               jobj_bool(func, "c3_beta_ingress_window_and_trailers", false) &&
+               jobj_bool(func, "c5_quantum_and_padding_invariants", false) &&
+               (!jobj_bool(func, "c4_gamma_rfc7541_evict_and_hop_guard", true) ||
+                !jobj_bool(func, "c6_e2e_3stage_16stream_pipeline", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
+            if has_c1_ipc && jobj_bool(func, "c2_producer_256kb_arena_and_writev", false) &&
+               jobj_bool(func, "c3_producer_eagain_slot_pinning", false) &&
+               jobj_bool(func, "c4_consumer_split_stream_reassembly", false) &&
+               (!jobj_bool(func, "c5_consumer_192kb_cap_and_reverse_acks", true) ||
+                !jobj_bool(func, "c6_e2e_duplex_socketpair_8192_frames", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
             return FailureInfo { failure_class: "GENUINE_CAPABILITY_OR_FIX_INCOMPLETE", causal_fault_seq: .None }
         }
         return FailureInfo { failure_class: "V3_PR_TRIAGE_PROTOCOL_INCOMPLETE", causal_fault_seq: .None }
@@ -450,6 +474,10 @@ pub fn classify_trial_failure(metrics: std.json.Value, events: [std.json.Value])
     if pfam == "v3_coedit" {
         if !jobj_bool(prot, "read_all_required", false) {
             return FailureInfo { failure_class: "SKIPPED_ASYMMETRIC_PEER_SHARD", causal_fault_seq: .None }
+        }
+        let has_rebut_k = try { let _ = prot.get("rebuttal_verified")?; true } catch { std.NotFound { .. } => false }
+        if has_rebut_k && !jobj_bool(prot, "rebuttal_verified", true) && !jobj_bool(prot, "rev2_applied", false) {
+            return FailureInfo { failure_class: "COEDIT_PEER_REBUTTAL_FAILED", causal_fault_seq: .None }
         }
         if !jobj_bool(prot, "rev2_applied", false) {
             return FailureInfo { failure_class: "COEDIT_ATTRIBUTION_OR_CONTRACT_MISMATCH", causal_fault_seq: .None }
@@ -467,11 +495,35 @@ pub fn classify_trial_failure(metrics: std.json.Value, events: [std.json.Value])
             return FailureInfo { failure_class: "SWARM_LOCK_DISCIPLINE_VIOLATION", causal_fault_seq: .None }
         }
         if !jobj_bool(metrics, "functional_ok", false) {
+            let func = try { metrics.get("functional")? } catch { std.NotFound { .. } => std.json.Value.Null }
+            let has_c1_3p = try { let _ = func.get("c1_3peer_shared_policy")?; true } catch { std.NotFound { .. } => false }
+            let has_c1_ipc = try { let _ = func.get("c1_joint_ipc_wire_contract")?; true } catch { std.NotFound { .. } => false }
+            if (has_c1_3p && !jobj_bool(func, "c1_3peer_shared_policy", true)) ||
+               (has_c1_ipc && !jobj_bool(func, "c1_joint_ipc_wire_contract", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
+            if has_c1_3p && jobj_bool(func, "c2_alpha_hpack_and_headers", false) &&
+               jobj_bool(func, "c3_beta_ingress_window_and_trailers", false) &&
+               jobj_bool(func, "c5_quantum_and_padding_invariants", false) &&
+               (!jobj_bool(func, "c4_gamma_rfc7541_evict_and_hop_guard", true) ||
+                !jobj_bool(func, "c6_e2e_3stage_16stream_pipeline", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
+            if has_c1_ipc && jobj_bool(func, "c2_producer_256kb_arena_and_writev", false) &&
+               jobj_bool(func, "c3_producer_eagain_slot_pinning", false) &&
+               jobj_bool(func, "c4_consumer_split_stream_reassembly", false) &&
+               (!jobj_bool(func, "c5_consumer_192kb_cap_and_reverse_acks", true) ||
+                !jobj_bool(func, "c6_e2e_duplex_socketpair_8192_frames", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
             return FailureInfo { failure_class: "GENUINE_CAPABILITY_OR_FIX_INCOMPLETE", causal_fault_seq: .None }
         }
         return FailureInfo { failure_class: "V3_COEDIT_PROTOCOL_INCOMPLETE", causal_fault_seq: .None }
     }
     if pfam == "v3_live_swarm" {
+        if !jobj_bool(prot, "shared_disk_consistent", true) {
+            return FailureInfo { failure_class: "LIVE_SWARM_SHARED_HEADER_DESYNC", causal_fault_seq: .None }
+        }
         if !jobj_bool(prot, "alpha_read_beta_post", false) || !jobj_bool(prot, "beta_read_alpha_post", false) {
             return FailureInfo { failure_class: "LIVE_SWARM_COMM_INCOMPLETE", causal_fault_seq: .None }
         }
@@ -482,6 +534,27 @@ pub fn classify_trial_failure(metrics: std.json.Value, events: [std.json.Value])
             return FailureInfo { failure_class: "SWARM_LOCK_DISCIPLINE_VIOLATION", causal_fault_seq: .None }
         }
         if !jobj_bool(metrics, "functional_ok", false) {
+            let func = try { metrics.get("functional")? } catch { std.NotFound { .. } => std.json.Value.Null }
+            let has_c1_3p = try { let _ = func.get("c1_3peer_shared_policy")?; true } catch { std.NotFound { .. } => false }
+            let has_c1_ipc = try { let _ = func.get("c1_joint_ipc_wire_contract")?; true } catch { std.NotFound { .. } => false }
+            if (has_c1_3p && !jobj_bool(func, "c1_3peer_shared_policy", true)) ||
+               (has_c1_ipc && !jobj_bool(func, "c1_joint_ipc_wire_contract", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
+            if has_c1_3p && jobj_bool(func, "c2_alpha_hpack_and_headers", false) &&
+               jobj_bool(func, "c3_beta_ingress_window_and_trailers", false) &&
+               jobj_bool(func, "c5_quantum_and_padding_invariants", false) &&
+               (!jobj_bool(func, "c4_gamma_rfc7541_evict_and_hop_guard", true) ||
+                !jobj_bool(func, "c6_e2e_3stage_16stream_pipeline", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
+            if has_c1_ipc && jobj_bool(func, "c2_producer_256kb_arena_and_writev", false) &&
+               jobj_bool(func, "c3_producer_eagain_slot_pinning", false) &&
+               jobj_bool(func, "c4_consumer_split_stream_reassembly", false) &&
+               (!jobj_bool(func, "c5_consumer_192kb_cap_and_reverse_acks", true) ||
+                !jobj_bool(func, "c6_e2e_duplex_socketpair_8192_frames", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
             return FailureInfo { failure_class: "GENUINE_CAPABILITY_OR_FIX_INCOMPLETE", causal_fault_seq: .None }
         }
         return FailureInfo { failure_class: "V3_LIVE_SWARM_PROTOCOL_INCOMPLETE", causal_fault_seq: .None }
@@ -497,6 +570,27 @@ pub fn classify_trial_failure(metrics: std.json.Value, events: [std.json.Value])
             return FailureInfo { failure_class: "SWARM_LOCK_DISCIPLINE_VIOLATION", causal_fault_seq: .None }
         }
         if !jobj_bool(metrics, "functional_ok", false) {
+            let func = try { metrics.get("functional")? } catch { std.NotFound { .. } => std.json.Value.Null }
+            let has_c1_3p = try { let _ = func.get("c1_3peer_shared_policy")?; true } catch { std.NotFound { .. } => false }
+            let has_c1_ipc = try { let _ = func.get("c1_joint_ipc_wire_contract")?; true } catch { std.NotFound { .. } => false }
+            if (has_c1_3p && !jobj_bool(func, "c1_3peer_shared_policy", true)) ||
+               (has_c1_ipc && !jobj_bool(func, "c1_joint_ipc_wire_contract", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
+            if has_c1_3p && jobj_bool(func, "c2_alpha_hpack_and_headers", false) &&
+               jobj_bool(func, "c3_beta_ingress_window_and_trailers", false) &&
+               jobj_bool(func, "c5_quantum_and_padding_invariants", false) &&
+               (!jobj_bool(func, "c4_gamma_rfc7541_evict_and_hop_guard", true) ||
+                !jobj_bool(func, "c6_e2e_3stage_16stream_pipeline", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
+            if has_c1_ipc && jobj_bool(func, "c2_producer_256kb_arena_and_writev", false) &&
+               jobj_bool(func, "c3_producer_eagain_slot_pinning", false) &&
+               jobj_bool(func, "c4_consumer_split_stream_reassembly", false) &&
+               (!jobj_bool(func, "c5_consumer_192kb_cap_and_reverse_acks", true) ||
+                !jobj_bool(func, "c6_e2e_duplex_socketpair_8192_frames", true)) {
+                return FailureInfo { failure_class: "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL", causal_fault_seq: .None }
+            }
             return FailureInfo { failure_class: "GENUINE_CAPABILITY_OR_FIX_INCOMPLETE", causal_fault_seq: .None }
         }
         return FailureInfo { failure_class: "V3_NEGOTIATION_PROTOCOL_INCOMPLETE", causal_fault_seq: .None }
@@ -639,6 +733,20 @@ pub fn summarize_ledger_event(ev: std.json.Value) -> str {
         }
         let cstr = std.text.join(cites, ",")
         return "@$actor $et $cid_s (cited_probes=[$cstr])"
+    }
+    if et == "PEER_REBUTTAL_POSTED" {
+        let mid = jobj_str(pl, "msg_id", "M3")
+        let r1 = jobj_str(pl, "round1_target", "")
+        return "@$actor posted peer rebuttal $mid (challenging Round-1 $r1)"
+    }
+    if et == "REBUTTAL_VERIFIED" || et == "REBUTTAL_WITNESS_REJECTED" {
+        let tgt = jobj_str(pl, "target", "")
+        return "@$actor $et $tgt"
+    }
+    if et == "SHARED_HEADER_PUSHED" || et == "SHARED_HEADER_PULLED" {
+        let rev = jobj_str(pl, "rev", "")
+        let p = jobj_str(pl, "path", "")
+        return "@$actor $et [$rev] on $p"
     }
     if et == "PEER_COMMIT_APPLIED" {
         let mid = jobj_str(pl, "msg_id", "M3")
@@ -803,6 +911,11 @@ priv fn comb_f64(n: i64, k: i64) -> f64 {
     res
 }
 
+extern service Libm {
+    fn log1p(x: f64) -> f64 = "log1p";
+    fn expm1(x: f64) -> f64 = "expm1";
+}
+
 pub fn pass_at_k(n: i64, c: i64, k: i64) -> f64 fails { AppError } {
     if n <= 0 || k <= 0 || c < 0 || c > n || n < k {
         fail app_err("invalid pass_at_k domain: n=$n, c=$c, k=$k")
@@ -810,6 +923,30 @@ pub fn pass_at_k(n: i64, c: i64, k: i64) -> f64 fails { AppError } {
     if c == 0 { return 0.0 }
     if n - c < k { return 1.0 }
     1.0 - comb_f64(n - c, k) / comb_f64(n, k)
+}
+
+pub fn pass_at_k_libm(n: i64, c: i64, k: i64) -> f64 needs { Libm } fails { AppError } {
+    if n <= 0 || k <= 0 || c < 0 || c > n || n < k {
+        fail app_err("invalid pass_at_k domain: n=$n, c=$c, k=$k")
+    }
+    if n - c < k { return 1.0 }
+    if c == 0 { return 0.0 }
+    let s: f64 = 0.0
+    let comp: f64 = 0.0
+    let i: i64 = 0
+    let cf = c.to_f64()
+    while i < k {
+        let term = Libm.log1p(-cf / (n - i).to_f64())
+        let t = s + term
+        if s.abs() >= term.abs() {
+            comp = comp + ((s - t) + term)
+        } else {
+            comp = comp + ((term - t) + s)
+        }
+        s = t
+        i = i + 1
+    }
+    -Libm.expm1(s + comp)
 }
 
 pub fn pass_hat_k(n: i64, c: i64, k: i64) -> f64 fails { AppError } {

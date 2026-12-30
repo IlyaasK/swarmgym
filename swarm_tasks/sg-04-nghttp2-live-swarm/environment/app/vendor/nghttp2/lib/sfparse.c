@@ -876,15 +876,16 @@ static int parser_dispstring(sfparse_parser *sfp, sfparse_value *dest) {
           break;
         }
 
-        if (utf8state == UTF8_REJECT || sfp->pos + 1 > sfp->end ||
-            *sfp->pos != '%') {
+        if (utf8state == UTF8_REJECT) {
           return SFPARSE_ERR_PARSE;
+        }
+        if (sfp->pos + 1 > sfp->end || *sfp->pos != '%') {
+          break;
         }
       }
 
       break;
     case 3:
-      assert(utf8state == UTF8_ACCEPT);
 
       if (dest) {
         dest->type = SFPARSE_TYPE_DISPSTRING;

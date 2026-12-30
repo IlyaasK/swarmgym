@@ -10,8 +10,8 @@ source = "/var/log/swarmboard/ledger.jsonl"
 
 [task]
 name = "ilyaask/sg-02-zstd-enclave-query"
-version = "3.1.0"
-description = "Active epistemic querying (M1) against an isolated 0700 enclave peer running one of 96 (4×3×2×2×2) coupled libzstd wire profiles (4-query budget, coarse frame-progress telemetry without byte offsets), paired with full 5-dimension wire codec implementation, seven zstream invariants (Z1..Z7), and six real late-2026 post-v1.5.7 upstream facebook/zstd C11 decompression & compression bugs (e632f3e1, c0523aa5, 5f919857, 308bfb66, c55665ad, a1afcaad) present naturally in vendor/zstd/."
+version = "4.0.0"
+description = "C++17 framed zstd transport task requiring active multi-endpoint wire-protocol discovery against an isolated ingestion enclave under a 4-query budget and full 96-mode streaming codec implementation."
 keywords = ["swarmgym-v3","enclave-query","zstd","cpp17","c11","streaming","epistemic-querying","upstream-oss-bug","calibrated-v3.0-cal6"]
 
 [[task.authors]]
@@ -36,7 +36,7 @@ user = "root"
 
 [verifier.environment]
 cpus = 4
-memory_mb = 8192
+memory_mb = 6144
 network_mode = "no-network"
 build_timeout_sec = 900.0
 
@@ -47,6 +47,6 @@ network_mode = "no-network"
 
 [environment]
 cpus = 4
-memory_mb = 8192
+memory_mb = 6144
 network_mode = "no-network"
 build_timeout_sec = 900.0

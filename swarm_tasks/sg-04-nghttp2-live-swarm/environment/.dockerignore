@@ -1,5 +1,6 @@
 verifier_ref/
 verifier_src/
 Dockerfile.verifier
-Dockerfile.alpha
-Dockerfile.beta
+Dockerfile.peer_alpha
+Dockerfile.peer_beta
+Dockerfile.peer_gamma

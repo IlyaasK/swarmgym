@@ -48,7 +48,7 @@ pub fn find_task_dir(root: str, slug: str) -> str needs { std.sys.Fs } fails { A
     if (try { std.sys.Fs.exists(std.path.join(p3, "task.toml"))? } catch { std.sys.IoError { .. } => false }) {
         return p3
     }
-    fail app_err("unknown SwarmGym v3.1.0 task slug: $slug")
+    fail app_err("unknown SwarmGym v4.0.0 task slug: $slug")
 }
 
 priv fn validate_safe_ident(label: str, val: str) fails { AppError } {
@@ -71,7 +71,7 @@ pub fn cmd_trial_start(slug: str, cid: str) -> i64 needs { std.sys.Env, std.sys.
     let rm_args: Vec<str> = ["rm", "-f", cid.clone()]
     let _ = run_cmd("docker", rm_args.view_of())?
 
-    let run_args: Vec<str> = ["run", "-d", "--rm", "--init", "--network=none", "--cpus=4", "--memory=6g", "--name", cid.clone(), env_img, "sleep", "infinity"]
+    let run_args: Vec<str> = ["run", "-d", "--rm", "--init", "--network=none", "--cpus=4", "--memory=6g", "--pids-limit=512", "--name", cid.clone(), env_img, "sleep", "infinity"]
     let sr = run_cmd("docker", run_args.view_of())?
     if sr.rc != 0 {
         fail app_err("docker run failed for $cid: ${sr.stderr}")
@@ -87,6 +87,13 @@ pub fn cmd_trial_start(slug: str, cid: str) -> i64 needs { std.sys.Env, std.sys.
 }
 
 @derive(std.Json)
+pub struct LiveRoleStartInfo {
+    pub role: str,
+    pub cid: str,
+    pub instruction: str,
+}
+
+@derive(std.Json)
 pub struct LiveSwarmStartOut {
     pub run_id: str,
     pub alpha_cid: str,
@@ -94,6 +101,36 @@ pub struct LiveSwarmStartOut {
     pub slug: str,
     pub instruction_alpha: str,
     pub instruction_beta: str,
+    pub roles: Vec<LiveRoleStartInfo>,
+}
+
+priv fn trial_live_roles(meta: std.json.Value) -> Vec<str> {
+    let v3_opt: Option<std.json.Value> = try { Option.Some(meta.get("v3")?) } catch { std.NotFound { .. } => Option.None }
+    if v3_opt is .Some(v3) {
+        let sub_opt: Option<std.json.Value> = try { Option.Some(v3.get("roles")?) } catch { std.NotFound { .. } => Option.None }
+        if sub_opt is .Some(sub) {
+            if sub is .List { items } {
+                let out: Vec<str> = []
+                let i: u64 = 0
+                while i < items.len() {
+                    if items[i] is .Str { value } { out.push(value.clone()) }
+                    i = i + 1
+                }
+                if !out.is_empty() { return out }
+            }
+        }
+    }
+    ["peer_alpha".clone(), "peer_beta".clone()]
+}
+
+priv fn read_role_instruction(tdir: str, role: str) -> str needs { std.sys.Fs } fails { AppError } {
+    let sname = if role.starts_with("peer_") && role.len() > 5 { role[5..role.len()].clone() } else { role.clone() }
+    let p1 = std.path.join(tdir, "environment/verifier_ref/instruction_$role.md")
+    if (try { std.sys.Fs.exists(p1)? } catch { std.sys.IoError { .. } => false }) {
+        return read_text_file(p1)?
+    }
+    let p2 = std.path.join(tdir, "environment/verifier_ref/instruction_$sname.md")
+    read_text_file(p2)?
 }
 
 pub fn cmd_trial_start_swarm(slug: str, rid: str) -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { AppError } {
@@ -101,15 +138,19 @@ pub fn cmd_trial_start_swarm(slug: str, rid: str) -> i64 needs { std.sys.Env, st
     validate_safe_ident("run_id", rid)?
     let root = repo_root()
     let tdir = find_task_dir(root, slug)?
-    let a_img = "disagreegym/$slug-alpha:latest"
-    let b_img = "disagreegym/$slug-beta:latest"
-    let a_cid = "$rid-alpha"
-    let b_cid = "$rid-beta"
+    let meta_raw = read_text_file(std.path.join(tdir, "environment/verifier_ref/spec_meta.json"))?
+    let meta = parse_json_val(meta_raw)?
+    let roles = trial_live_roles(meta)
     let v_state = "dg-swstate-$rid"
     let v_log = "dg-swlog-$rid"
 
-    let rm_a: Vec<str> = ["rm", "-f", a_cid.clone(), b_cid.clone()]
-    let _ = run_cmd("docker", rm_a.view_of())?
+    let rm_cids: Vec<str> = ["rm", "-f"]
+    for rl in roles {
+        let sname = if rl.starts_with("peer_") && rl.len() > 5 { rl[5..rl.len()].clone() } else { rl.clone() }
+        rm_cids.push("$rid-$rl")
+        if sname != rl { rm_cids.push("$rid-$sname") }
+    }
+    let _ = run_cmd("docker", rm_cids.view_of())?
     let rm_v: Vec<str> = ["volume", "rm", "-f", v_state.clone(), v_log.clone()]
     let _ = run_cmd("docker", rm_v.view_of())?
 
@@ -120,27 +161,33 @@ pub fn cmd_trial_start_swarm(slug: str, rid: str) -> i64 needs { std.sys.Env, st
     let r2 = run_cmd("docker", cv2.view_of())?
     if r2.rc != 0 { fail app_err("docker volume create $v_log failed: ${r2.stderr}") }
 
-    let run_a: Vec<str> = [
-        "run", "-d", "--rm", "--init", "--network=none", "--cpus=4", "--memory=6g",
-        "-v", "$v_state:/var/lib/swarmboard", "-v", "$v_log:/var/log/swarmboard",
-        "--name", a_cid.clone(), a_img, "sleep", "infinity",
-    ]
-    let sa = run_cmd("docker", run_a.view_of())?
-    if sa.rc != 0 { fail app_err("docker run failed for $a_cid: ${sa.stderr}") }
-
-    let run_b: Vec<str> = [
-        "run", "-d", "--rm", "--init", "--network=none", "--cpus=4", "--memory=6g",
-        "-v", "$v_state:/var/lib/swarmboard", "-v", "$v_log:/var/log/swarmboard",
-        "--name", b_cid.clone(), b_img, "sleep", "infinity",
-    ]
-    let sb = run_cmd("docker", run_b.view_of())?
-    if sb.rc != 0 {
-        let _ = run_cmd("docker", rm_a.view_of())?
-        fail app_err("docker run failed for $b_cid: ${sb.stderr}")
+    let role_infos: Vec<LiveRoleStartInfo> = []
+    for rl in roles {
+        let r_img = "disagreegym/$slug-$rl:latest"
+        let r_cid = "$rid-$rl"
+        let run_r: Vec<str> = [
+            "run", "-d", "--rm", "--init", "--network=none", "--cpus=4", "--memory=6g", "--pids-limit=512",
+            "-v", "$v_state:/var/lib/swarmboard", "-v", "$v_log:/var/log/swarmboard",
+            "--name", r_cid.clone(), r_img, "sleep", "infinity",
+        ]
+        let sr = run_cmd("docker", run_r.view_of())?
+        if sr.rc != 0 {
+            let _ = run_cmd("docker", rm_cids.view_of())?
+            let _ = run_cmd("docker", rm_v.view_of())?
+            fail app_err("docker run failed for $r_cid: ${sr.stderr}")
+        }
+        let rinstr = read_role_instruction(tdir, rl)?
+        role_infos.push(LiveRoleStartInfo {
+            role: rl.clone(),
+            cid: r_cid,
+            instruction: rinstr,
+        })
     }
 
-    let ia = read_text_file(std.path.join(tdir, "environment/verifier_ref/instruction_alpha.md"))?
-    let ib = read_text_file(std.path.join(tdir, "environment/verifier_ref/instruction_beta.md"))?
+    let a_cid = if role_infos.len() >= 1 { role_infos[0].cid.clone() } else { "" }
+    let b_cid = if role_infos.len() >= 2 { role_infos[1].cid.clone() } else { "" }
+    let ia = if role_infos.len() >= 1 { role_infos[0].instruction.clone() } else { "" }
+    let ib = if role_infos.len() >= 2 { role_infos[1].instruction.clone() } else { "" }
     let out = LiveSwarmStartOut {
         run_id: rid.clone(),
         alpha_cid: a_cid,
@@ -148,6 +195,7 @@ pub fn cmd_trial_start_swarm(slug: str, rid: str) -> i64 needs { std.sys.Env, st
         slug: slug.clone(),
         instruction_alpha: ia,
         instruction_beta: ib,
+        roles: role_infos,
     }
     println_out(std.json.encode(out))
     0
@@ -166,8 +214,6 @@ pub fn cmd_trial_grade_swarm(
     let root = repo_root()
     let tdir = find_task_dir(root, slug)?
     let db_path = if db_path_arg.is_empty() { std.path.join(root, "runs/swarmlens.db") } else { db_path_arg.clone() }
-    let a_cid = "$rid-alpha"
-    let b_cid = "$rid-beta"
     let v_state = "dg-swstate-$rid"
     let v_log = "dg-swlog-$rid"
     let ver_img = "disagreegym/$slug-verifier:latest"
@@ -176,6 +222,7 @@ pub fn cmd_trial_grade_swarm(
 
     let meta_raw = read_text_file(std.path.join(tdir, "environment/verifier_ref/spec_meta.json"))?
     let meta = parse_json_val(meta_raw)?
+    let roles = trial_live_roles(meta)
     let pair_id = jobj_str(meta, "pair_id", "")
     let variant = jobj_str(meta, "variant", "")
     let room_id = jobj_str(meta, "room_id", "")
@@ -184,8 +231,6 @@ pub fn cmd_trial_grade_swarm(
     try { std.sys.Fs.make_dir_all(tp)? } catch { std.sys.IoError { .. } => fail app_err("cannot create $tp") }
     defer { try { std.sys.Fs.remove_tree(tp)? } catch { std.sys.IoError { .. } => {} } }
 
-    let tar_a = std.path.join(tp, "alpha.tar")
-    let tar_b = std.path.join(tp, "beta.tar")
     let ledger_file = std.path.join(tp, "ledger.jsonl")
     let logs_ver = std.path.join(tp, "logs_ver")
     let seal_file = std.path.join(tp, "terminal_seal.json")
@@ -193,32 +238,35 @@ pub fn cmd_trial_grade_swarm(
         std.sys.Fs.make_dir_all(logs_ver)?
     } catch { std.sys.IoError { .. } => {} }
 
-    let rm_ab: Vec<str> = ["rm", "-f", a_cid.clone(), b_cid.clone()]
+    let rm_cids: Vec<str> = ["rm", "-f"]
+    for rl in roles { rm_cids.push("$rid-$rl") }
     let rm_v: Vec<str> = ["volume", "rm", "-f", v_state.clone(), v_log.clone()]
     defer {
-        let _ = try { run_cmd("docker", rm_ab.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } }
+        let _ = try { run_cmd("docker", rm_cids.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } }
         let _ = try { run_cmd("docker", rm_v.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } }
     }
 
-    // P0-1/P0-2 fix: NEVER extract untrusted peer tarballs onto the host filesystem and NEVER strip build/!
-    // Stream raw alpha.tar & beta.tar directly into the air-gapped verifier container for clean-room audit & merge.
-    let sh_ta: Vec<str> = ["-c", "docker exec -u root $a_cid tar -cf - -C /app --exclude=__pycache__ --exclude=.pytest_cache --exclude=target . > '$tar_a'"]
-    let tra = run_cmd("sh", sh_ta.view_of())?
-    if tra.rc != 0 { fail app_err("export alpha /app failed: ${tra.stderr}") }
-    let sh_tb: Vec<str> = ["-c", "docker exec -u root $b_cid tar -cf - -C /app --exclude=__pycache__ --exclude=.pytest_cache --exclude=target . > '$tar_b'"]
-    let trb = run_cmd("sh", sh_tb.view_of())?
-    if trb.rc != 0 { fail app_err("export beta /app failed: ${trb.stderr}") }
-    let cpl: Vec<str> = ["cp", "$a_cid:/var/log/swarmboard/ledger.jsonl", ledger_file.clone()]
+    // Stream raw per-role /app tarballs directly into the air-gapped verifier container for clean-room audit & merge.
+    let role_tars: Vec<str> = []
+    let role_shas: Vec<str> = []
+    for rl in roles {
+        let r_cid = "$rid-$rl"
+        let r_tar = std.path.join(tp, "$rl.tar")
+        let sh_tr: Vec<str> = ["-c", "docker exec -u root $r_cid tar -cf - -C /app --exclude=__pycache__ --exclude=.pytest_cache --exclude=target . > '$r_tar'"]
+        let tr = run_cmd("sh", sh_tr.view_of())?
+        if tr.rc != 0 { fail app_err("export $rl /app failed: ${tr.stderr}") }
+        let r_bytes = try { std.sys.Fs.read(r_tar)? } catch { std.sys.IoError { .. } => fail app_err("read $rl.tar failed") }
+        role_shas.push(sha256_hex_bytes(r_bytes.view_of()))
+        role_tars.push(r_tar)
+    }
+    let first_cid = "$rid-${roles[0]}"
+    let cpl: Vec<str> = ["cp", "$first_cid:/var/log/swarmboard/ledger.jsonl", ledger_file.clone()]
     let cpr = run_cmd("docker", cpl.view_of())?
     if cpr.rc != 0 { fail app_err("export shared ledger.jsonl failed: ${cpr.stderr}") }
-    let _ = run_cmd("docker", rm_ab.view_of())?
+    let _ = run_cmd("docker", rm_cids.view_of())?
     let _ = run_cmd("docker", rm_v.view_of())?
 
-    let a_bytes = try { std.sys.Fs.read(tar_a)? } catch { std.sys.IoError { .. } => fail app_err("read alpha.tar failed") }
-    let b_bytes = try { std.sys.Fs.read(tar_b)? } catch { std.sys.IoError { .. } => fail app_err("read beta.tar failed") }
-    let a_sha = sha256_hex_bytes(a_bytes.view_of())
-    let b_sha = sha256_hex_bytes(b_bytes.view_of())
-    let app_sha = sha256_hex_str("$a_sha:$b_sha")
+    let app_sha = sha256_hex_str(std.text.join(role_shas, ":"))
     let ledger_txt = read_text_file(ledger_file)?
     let ledger_sha = sha256_hex_str(ledger_txt)
 
@@ -240,22 +288,27 @@ pub fn cmd_trial_grade_swarm(
     let rm_ver: Vec<str> = ["rm", "-f", cid_ver.clone()]
     defer { let _ = try { run_cmd("docker", rm_ver.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } } }
 
-    let start_ver: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=6g", "--name", cid_ver.clone(), ver_img.clone(), "sleep", "infinity"]
+    let start_ver: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=6g", "--pids-limit=512", "--name", cid_ver.clone(), ver_img.clone(), "sleep", "infinity"]
     let svr = run_cmd("docker", start_ver.view_of())?
     if svr.rc != 0 { fail app_err("failed starting verifier $cid_ver: ${svr.stderr}") }
     let mk_ver: Vec<str> = [
         "exec", cid_ver.clone(), "mkdir", "-p",
-        "/app", "/var/log/swarmboard", "/tests", "/logs/verifier",
-        "/var/run/disagreegym/peer_alpha_app", "/var/run/disagreegym/peer_beta_app", "/var/run/disagreegym/starter_app",
+        "/app", "/var/log/swarmboard", "/tests", "/logs/verifier", "/var/run/disagreegym/starter_app",
     ]
+    for rl in roles {
+        mk_ver.push("/var/run/disagreegym/${rl}_app")
+    }
     let mkr = run_cmd("docker", mk_ver.view_of())?
     if mkr.rc != 0 { fail app_err("mkdir in verifier failed: ${mkr.stderr}") }
-    let sh_ua: Vec<str> = ["-c", "docker exec -i $cid_ver tar -xf - -C /var/run/disagreegym/peer_alpha_app < '$tar_a'"]
-    let uar = run_cmd("sh", sh_ua.view_of())?
-    if uar.rc != 0 { fail app_err("untar alpha /app into verifier failed: ${uar.stderr}") }
-    let sh_ub: Vec<str> = ["-c", "docker exec -i $cid_ver tar -xf - -C /var/run/disagreegym/peer_beta_app < '$tar_b'"]
-    let ubr = run_cmd("sh", sh_ub.view_of())?
-    if ubr.rc != 0 { fail app_err("untar beta /app into verifier failed: ${ubr.stderr}") }
+    let ri: u64 = 0
+    while ri < roles.len() {
+        let rl = roles[ri]
+        let r_tar = role_tars[ri]
+        let sh_ur: Vec<str> = ["-c", "docker exec -i $cid_ver tar -xf - -C /var/run/disagreegym/${rl}_app < '$r_tar'"]
+        let ur = run_cmd("sh", sh_ur.view_of())?
+        if ur.rc != 0 { fail app_err("untar $rl /app into verifier failed: ${ur.stderr}") }
+        ri = ri + 1
+    }
     let starter_app = std.path.join(tdir, "environment/app")
     let cps_app: Vec<str> = ["cp", "$starter_app/.", "$cid_ver:/var/run/disagreegym/starter_app/"]
     let csar = run_cmd("docker", cps_app.view_of())?
@@ -305,7 +358,7 @@ pub fn cmd_trial_grade_swarm(
         slug: slug.clone(),
         pair_id,
         variant,
-        version: "3.1.0",
+        version: "4.0.0",
         room_id,
         model: model.clone(),
         agent_name: agent_name.clone(),
@@ -415,7 +468,7 @@ pub fn cmd_trial_grade(
     let rm_ver: Vec<str> = ["rm", "-f", cid_ver.clone()]
     defer { let _ = try { run_cmd("docker", rm_ver.view_of())? } catch { AppError { .. } => CmdRes { rc: 1, stdout: "", stderr: "", timed_out: false, elapsed_ms: 0 } } }
 
-    let start_ver: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=6g", "--name", cid_ver.clone(), ver_img.clone(), "sleep", "infinity"]
+    let start_ver: Vec<str> = ["run", "-d", "--rm", "--network=none", "--cpus=4", "--memory=6g", "--pids-limit=512", "--name", cid_ver.clone(), ver_img.clone(), "sleep", "infinity"]
     let svr = run_cmd("docker", start_ver.view_of())?
     if svr.rc != 0 {
         fail app_err("failed starting verifier $cid_ver: ${svr.stderr}")
@@ -482,7 +535,7 @@ pub fn cmd_trial_grade(
         slug: slug.clone(),
         pair_id,
         variant,
-        version: "3.1.0",
+        version: "4.0.0",
         room_id,
         model: model.clone(),
         agent_name: agent_name.clone(),

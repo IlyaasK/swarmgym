@@ -938,8 +938,6 @@ static nghttp2_ssize decode_length(uint32_t *res, size_t *shift_ptr, int *fin,
     }
   }
 
-  *shift_ptr = shift;
-
   if (in == last) {
     *res = n;
     return (nghttp2_ssize)(in - start);

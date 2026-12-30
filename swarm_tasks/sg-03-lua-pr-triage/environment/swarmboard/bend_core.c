@@ -466,22 +466,29 @@ typedef struct { u8 ar, hot; u16 spine; } Cid;
 #define FID_main_k107 88
 #define FID_main_k109 89
 #define FID_main_k111 90
-#define FID_main_c112 91
-#define FID_main_c113 92
-#define FID_main_c114 93
-#define FID_IO_args 94
-#define FID_IO_print 95
-#define FID_IO_print_err 96
-#define FID_spin_cmd_norm_path_emit_c0 97
-#define FID_spin_cmd_norm_path_emit_c1 98
-#define FID_spin_cmd_norm_path_emit_c2 99
-#define FID_IO_emit 100
-#define FID_Clo_apply 101
-#define FID_EXIT 102
-#define FID_ENTER 103
-CONSTV Fid FID_T[] = { { 3, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 0, 0, 1 }, { 2, 1, 0, 1 }, { 2, 0, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 1, 0, 1 }, { 2, 0, 0, 1 }, { 2, 1, 0, 1 }, { 2, 0, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 0, 0, 1 }, { 3, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 1, 0, 1 }, { 3, 0, 0, 1 }, { 3, 0, 0, 1 }, { 2, 1, 0, 1 }, { 0, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 2, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 1, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 13, 1, 0, 1 }, { 14, 1, 0, 1 }, { 15, 1, 0, 1 }, { 16, 1, 0, 1 }, { 1, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 1, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 1, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 3, 1, 0, 1 }, { 4, 1, 0, 1 }, { 5, 1, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 2, 0, 0, 1 }, { 2, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 2, 0, 0, 1 } };
+#define FID_main_k113 91
+#define FID_main_k115 92
+#define FID_main_k117 93
+#define FID_main_k119 94
+#define FID_main_k121 95
+#define FID_main_k123 96
+#define FID_main_k125 97
+#define FID_IO_args 98
+#define FID_IO_print 99
+#define FID_IO_print_err 100
+#define FID_spin_dispatch20_eq_c0 101
+#define FID_spin_dispatch20_eq_c1 102
+#define FID_spin_dispatch20_eq_c2 103
+#define FID_spin_cmd_norm_path_emit_c0 104
+#define FID_spin_cmd_norm_path_emit_c1 105
+#define FID_spin_cmd_norm_path_emit_c2 106
+#define FID_IO_emit 107
+#define FID_Clo_apply 108
+#define FID_EXIT 109
+#define FID_ENTER 110
+CONSTV Fid FID_T[] = { { 3, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 0, 0, 1 }, { 2, 1, 0, 1 }, { 2, 0, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 1, 0, 1 }, { 2, 0, 0, 1 }, { 2, 1, 0, 1 }, { 2, 0, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 0, 0, 1 }, { 3, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 1, 0, 1 }, { 3, 0, 0, 1 }, { 3, 0, 0, 1 }, { 2, 1, 0, 1 }, { 0, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 2, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 1, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 13, 1, 0, 1 }, { 14, 1, 0, 1 }, { 15, 1, 0, 1 }, { 16, 1, 0, 1 }, { 1, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 1, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 2, 1, 0, 1 }, { 1, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 2, 1, 0, 1 }, { 3, 1, 0, 1 }, { 4, 1, 0, 1 }, { 5, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 4, 1, 0, 1 }, { 4, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 3, 1, 0, 1 }, { 1, 0, 0, 1 }, { 2, 0, 0, 1 }, { 2, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 1, 0, 0, 1 }, { 2, 0, 0, 1 } };
 CONSTV Cid CID_T[] = { { 2, 0, 0 }, { 0, 1, 0 }, { 2, 1, 0 }, { 2, 1, 0 }, { 1, 0, 0 }, { 2, 0, 0 }, { 1, 0, 0 }, { 1, 0, 0 }, { 1, 0, 0 }, { 1, 0, 0 }, { 1, 0, 0 }, { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 1, 0 }, { 0, 0, 0 }, { 1, 1, 0 }, { 0, 1, 0 }, { 2, 1, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 10, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 8, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 1, 0, 0 }, { 2, 0, 0 }, { 2, 0, 0 } };
-#define STAT_LEN 832
+#define STAT_LEN 932
 #define WL_RESW 2
 #define BANGS 0
 #define WL_BANK Term r0, r1, r2;
@@ -491,7 +498,7 @@ CONSTV Cid CID_T[] = { { 2, 0, 0 }, { 0, 1, 0 }, { 2, 1, 0 }, { 2, 1, 0 }, { 1, 
 #define WL_TAKE(V) r0 = (V)[0]; r1 = (V)[1];
 #define WL_SIG Env e, DEV Term* sp, u32 seq, u32 rn, Term r0, Term r1, Term r2
 #define WL_ALL e, sp, seq, rn, r0, r1, r2
-#define WL_TABLE WL_X(FID_U32_show_go) WL_X(FID_String_length) WL_X(FID_String_length_k1) WL_X(FID_pad4) WL_X(FID_pad4_k1) WL_X(FID_U32_show) WL_X(FID_all_digits_nonempty) WL_X(FID_all_digits_nonempty_k1) WL_X(FID_show_pair_bp) WL_X(FID_show_pair_bp_k1) WL_X(FID_show_pair_bp_k3) WL_X(FID_show_pair_bp_k5) WL_X(FID_show_pair_bp_k7) WL_X(FID_show_pair_bp_k9) WL_X(FID_parse_u32) WL_X(FID_parse_u32_k1) WL_X(FID_String_append) WL_X(FID_String_append_k1) WL_X(FID_CORE_check_slash_segments) WL_X(FID_CORE_check_slash_segments_k1) WL_X(FID_CORE_check_slash_segments_k3) WL_X(FID_CORE_has_bad_char) WL_X(FID_CORE_has_bad_char_k1) WL_X(FID_CORE_normalize_rel_path_str) WL_X(FID_CORE_normalize_rel_path_str_k1) WL_X(FID_CORE_normalize_rel_path_str_k3) WL_X(FID_str_eq) WL_X(FID_str_eq_k1) WL_X(FID_to_data_list) WL_X(FID_to_data_list_k1) WL_X(FID_IO_bind) WL_X(FID_IO_bind_c0) WL_X(FID_IO_bind_k2) WL_X(FID_main) WL_X(FID_main_c0) WL_X(FID_main_c1) WL_X(FID_main_k3) WL_X(FID_main_k5) WL_X(FID_main_k7) WL_X(FID_main_k9) WL_X(FID_main_k11) WL_X(FID_main_k13) WL_X(FID_main_k15) WL_X(FID_main_k17) WL_X(FID_main_k19) WL_X(FID_main_k21) WL_X(FID_main_k23) WL_X(FID_main_k25) WL_X(FID_main_k27) WL_X(FID_main_k29) WL_X(FID_main_k31) WL_X(FID_main_k33) WL_X(FID_main_k35) WL_X(FID_main_k37) WL_X(FID_main_k39) WL_X(FID_main_k41) WL_X(FID_main_k43) WL_X(FID_main_k45) WL_X(FID_main_k47) WL_X(FID_main_k49) WL_X(FID_main_k51) WL_X(FID_main_k53) WL_X(FID_main_k55) WL_X(FID_main_k57) WL_X(FID_main_k59) WL_X(FID_main_k61) WL_X(FID_main_k63) WL_X(FID_main_k65) WL_X(FID_main_k67) WL_X(FID_main_k69) WL_X(FID_main_k71) WL_X(FID_main_k73) WL_X(FID_main_k75) WL_X(FID_main_k77) WL_X(FID_main_k79) WL_X(FID_main_k81) WL_X(FID_main_k83) WL_X(FID_main_k85) WL_X(FID_main_k87) WL_X(FID_main_k89) WL_X(FID_main_k91) WL_X(FID_main_k93) WL_X(FID_main_k95) WL_X(FID_main_k97) WL_X(FID_main_k99) WL_X(FID_main_k101) WL_X(FID_main_k103) WL_X(FID_main_k105) WL_X(FID_main_k107) WL_X(FID_main_k109) WL_X(FID_main_k111) WL_X(FID_main_c112) WL_X(FID_main_c113) WL_X(FID_main_c114) WL_X(FID_IO_args) WL_X(FID_IO_print) WL_X(FID_IO_print_err) WL_X(FID_spin_cmd_norm_path_emit_c0) WL_X(FID_spin_cmd_norm_path_emit_c1) WL_X(FID_spin_cmd_norm_path_emit_c2) WL_X(FID_IO_emit) WL_X(FID_Clo_apply) WL_X(FID_EXIT)
+#define WL_TABLE WL_X(FID_U32_show_go) WL_X(FID_String_length) WL_X(FID_String_length_k1) WL_X(FID_pad4) WL_X(FID_pad4_k1) WL_X(FID_U32_show) WL_X(FID_all_digits_nonempty) WL_X(FID_all_digits_nonempty_k1) WL_X(FID_show_pair_bp) WL_X(FID_show_pair_bp_k1) WL_X(FID_show_pair_bp_k3) WL_X(FID_show_pair_bp_k5) WL_X(FID_show_pair_bp_k7) WL_X(FID_show_pair_bp_k9) WL_X(FID_parse_u32) WL_X(FID_parse_u32_k1) WL_X(FID_String_append) WL_X(FID_String_append_k1) WL_X(FID_CORE_check_slash_segments) WL_X(FID_CORE_check_slash_segments_k1) WL_X(FID_CORE_check_slash_segments_k3) WL_X(FID_CORE_has_bad_char) WL_X(FID_CORE_has_bad_char_k1) WL_X(FID_CORE_normalize_rel_path_str) WL_X(FID_CORE_normalize_rel_path_str_k1) WL_X(FID_CORE_normalize_rel_path_str_k3) WL_X(FID_str_eq) WL_X(FID_str_eq_k1) WL_X(FID_to_data_list) WL_X(FID_to_data_list_k1) WL_X(FID_IO_bind) WL_X(FID_IO_bind_c0) WL_X(FID_IO_bind_k2) WL_X(FID_main) WL_X(FID_main_c0) WL_X(FID_main_c1) WL_X(FID_main_k3) WL_X(FID_main_k5) WL_X(FID_main_k7) WL_X(FID_main_k9) WL_X(FID_main_k11) WL_X(FID_main_k13) WL_X(FID_main_k15) WL_X(FID_main_k17) WL_X(FID_main_k19) WL_X(FID_main_k21) WL_X(FID_main_k23) WL_X(FID_main_k25) WL_X(FID_main_k27) WL_X(FID_main_k29) WL_X(FID_main_k31) WL_X(FID_main_k33) WL_X(FID_main_k35) WL_X(FID_main_k37) WL_X(FID_main_k39) WL_X(FID_main_k41) WL_X(FID_main_k43) WL_X(FID_main_k45) WL_X(FID_main_k47) WL_X(FID_main_k49) WL_X(FID_main_k51) WL_X(FID_main_k53) WL_X(FID_main_k55) WL_X(FID_main_k57) WL_X(FID_main_k59) WL_X(FID_main_k61) WL_X(FID_main_k63) WL_X(FID_main_k65) WL_X(FID_main_k67) WL_X(FID_main_k69) WL_X(FID_main_k71) WL_X(FID_main_k73) WL_X(FID_main_k75) WL_X(FID_main_k77) WL_X(FID_main_k79) WL_X(FID_main_k81) WL_X(FID_main_k83) WL_X(FID_main_k85) WL_X(FID_main_k87) WL_X(FID_main_k89) WL_X(FID_main_k91) WL_X(FID_main_k93) WL_X(FID_main_k95) WL_X(FID_main_k97) WL_X(FID_main_k99) WL_X(FID_main_k101) WL_X(FID_main_k103) WL_X(FID_main_k105) WL_X(FID_main_k107) WL_X(FID_main_k109) WL_X(FID_main_k111) WL_X(FID_main_k113) WL_X(FID_main_k115) WL_X(FID_main_k117) WL_X(FID_main_k119) WL_X(FID_main_k121) WL_X(FID_main_k123) WL_X(FID_main_k125) WL_X(FID_IO_args) WL_X(FID_IO_print) WL_X(FID_IO_print_err) WL_X(FID_spin_dispatch20_eq_c0) WL_X(FID_spin_dispatch20_eq_c1) WL_X(FID_spin_dispatch20_eq_c2) WL_X(FID_spin_cmd_norm_path_emit_c0) WL_X(FID_spin_cmd_norm_path_emit_c1) WL_X(FID_spin_cmd_norm_path_emit_c2) WL_X(FID_IO_emit) WL_X(FID_Clo_apply) WL_X(FID_EXIT)
 #define MAIN_FID FID_main
 #define BLK_SHR 0
 
@@ -1370,16 +1377,26 @@ static u32 root_take(DEV u64* H, THR Term* v) {
 // Spins
 // =====
 
-CONSTV u64 STAT_IMG[] = { 100ull, term_pak(CID_SNil, 0), 110ull, term_ctr(CID_SCon, STAT_OFF + 0), 97ull, term_ctr(CID_SCon, STAT_OFF + 2), 109ull, term_ctr(CID_SCon, STAT_OFF + 4), 109ull, term_ctr(CID_SCon, STAT_OFF + 6), 111ull, term_ctr(CID_SCon, STAT_OFF + 8), 99ull, term_ctr(CID_SCon, STAT_OFF + 10), 98ull, term_ctr(CID_SCon, STAT_OFF + 12), 117ull, term_ctr(CID_SCon, STAT_OFF + 14), 115ull, term_ctr(CID_SCon, STAT_OFF + 16), 32ull, term_ctr(CID_SCon, STAT_OFF + 18), 101ull, term_ctr(CID_SCon, STAT_OFF + 20), 114ull, term_ctr(CID_SCon, STAT_OFF + 22), 111ull, term_ctr(CID_SCon, STAT_OFF + 24), 99ull, term_ctr(CID_SCon, STAT_OFF + 26), 95ull, term_ctr(CID_SCon, STAT_OFF + 28), 100ull, term_ctr(CID_SCon, STAT_OFF + 30), 110ull, term_ctr(CID_SCon, STAT_OFF + 32), 101ull, term_ctr(CID_SCon, STAT_OFF + 34), 98ull, term_ctr(CID_SCon, STAT_OFF + 36), 32ull, term_ctr(CID_SCon, STAT_OFF + 38), 110ull, term_ctr(CID_SCon, STAT_OFF + 40), 119ull, term_ctr(CID_SCon, STAT_OFF + 42), 111ull, term_ctr(CID_SCon, STAT_OFF + 44), 110ull, term_ctr(CID_SCon, STAT_OFF + 46), 107ull, term_ctr(CID_SCon, STAT_OFF + 48), 110ull, term_ctr(CID_SCon, STAT_OFF + 50), 117ull, term_ctr(CID_SCon, STAT_OFF + 52), 101ull, term_pak(CID_SNil, 0), 116ull, term_ctr(CID_SCon, STAT_OFF + 56), 97ull, term_ctr(CID_SCon, STAT_OFF + 58), 103ull, term_ctr(CID_SCon, STAT_OFF + 60), 45ull, term_ctr(CID_SCon, STAT_OFF + 62), 110ull, term_ctr(CID_SCon, STAT_OFF + 64), 111ull, term_ctr(CID_SCon, STAT_OFF + 66), 105ull, term_ctr(CID_SCon, STAT_OFF + 68), 116ull, term_ctr(CID_SCon, STAT_OFF + 70), 97ull, term_ctr(CID_SCon, STAT_OFF + 72), 105ull, term_ctr(CID_SCon, STAT_OFF + 74), 116ull, term_ctr(CID_SCon, STAT_OFF + 76), 111ull, term_ctr(CID_SCon, STAT_OFF + 78), 103ull, term_ctr(CID_SCon, STAT_OFF + 80), 101ull, term_ctr(CID_SCon, STAT_OFF + 82), 110ull, term_ctr(CID_SCon, STAT_OFF + 84), 48ull, term_pak(CID_SNil, 0), 46ull, term_ctr(CID_SCon, STAT_OFF + 88), 49ull, term_ctr(CID_SCon, STAT_OFF + 90), 48ull, term_ctr(CID_SCon, STAT_OFF + 90), 53ull, term_pak(CID_SNil, 0), 46ull, term_ctr(CID_SCon, STAT_OFF + 96), 48ull, term_ctr(CID_SCon, STAT_OFF + 98), 50ull, term_ctr(CID_SCon, STAT_OFF + 96), 46ull, term_ctr(CID_SCon, STAT_OFF + 102), 48ull, term_ctr(CID_SCon, STAT_OFF + 104), 55ull, term_ctr(CID_SCon, STAT_OFF + 96), 46ull, term_ctr(CID_SCon, STAT_OFF + 108), 48ull, term_ctr(CID_SCon, STAT_OFF + 110), 109ull, term_ctr(CID_SCon, STAT_OFF + 64), 114ull, term_ctr(CID_SCon, STAT_OFF + 114), 97ull, term_ctr(CID_SCon, STAT_OFF + 116), 119ull, term_ctr(CID_SCon, STAT_OFF + 118), 115ull, term_ctr(CID_SCon, STAT_OFF + 120), 45ull, term_ctr(CID_SCon, STAT_OFF + 122), 101ull, term_ctr(CID_SCon, STAT_OFF + 124), 118ull, term_ctr(CID_SCon, STAT_OFF + 126), 105ull, term_ctr(CID_SCon, STAT_OFF + 128), 108ull, term_ctr(CID_SCon, STAT_OFF + 130), 124ull, term_pak(CID_SNil, 0), 51ull, term_pak(CID_SNil, 0), 118ull, term_ctr(CID_SCon, STAT_OFF + 136), 45ull, term_ctr(CID_SCon, STAT_OFF + 138), 116ull, term_ctr(CID_SCon, STAT_OFF + 140), 99ull, term_ctr(CID_SCon, STAT_OFF + 142), 105ull, term_ctr(CID_SCon, STAT_OFF + 144), 100ull, term_ctr(CID_SCon, STAT_OFF + 146), 114ull, term_ctr(CID_SCon, STAT_OFF + 148), 101ull, term_ctr(CID_SCon, STAT_OFF + 150), 118ull, term_ctr(CID_SCon, STAT_OFF + 152), 116ull, term_ctr(CID_SCon, STAT_OFF + 64), 105ull, term_ctr(CID_SCon, STAT_OFF + 156), 100ull, term_ctr(CID_SCon, STAT_OFF + 158), 101ull, term_ctr(CID_SCon, STAT_OFF + 160), 111ull, term_ctr(CID_SCon, STAT_OFF + 162), 99ull, term_ctr(CID_SCon, STAT_OFF + 164), 101ull, term_ctr(CID_SCon, STAT_OFF + 64), 103ull, term_ctr(CID_SCon, STAT_OFF + 168), 97ull, term_ctr(CID_SCon, STAT_OFF + 170), 105ull, term_ctr(CID_SCon, STAT_OFF + 172), 114ull, term_ctr(CID_SCon, STAT_OFF + 174), 116ull, term_ctr(CID_SCon, STAT_OFF + 176), 45ull, term_ctr(CID_SCon, STAT_OFF + 178), 114ull, term_ctr(CID_SCon, STAT_OFF + 180), 112ull, term_ctr(CID_SCon, STAT_OFF + 182), 121ull, term_ctr(CID_SCon, STAT_OFF + 64), 114ull, term_ctr(CID_SCon, STAT_OFF + 186), 101ull, term_ctr(CID_SCon, STAT_OFF + 188), 117ull, term_ctr(CID_SCon, STAT_OFF + 190), 113ull, term_ctr(CID_SCon, STAT_OFF + 192), 55ull, term_pak(CID_SNil, 0), 54ull, term_ctr(CID_SCon, STAT_OFF + 196), 54ull, term_ctr(CID_SCon, STAT_OFF + 198), 46ull, term_ctr(CID_SCon, STAT_OFF + 200), 48ull, term_ctr(CID_SCon, STAT_OFF + 202), 51ull, term_ctr(CID_SCon, STAT_OFF + 136), 51ull, term_ctr(CID_SCon, STAT_OFF + 206), 46ull, term_ctr(CID_SCon, STAT_OFF + 208), 48ull, term_ctr(CID_SCon, STAT_OFF + 210), 49ull, term_ctr(CID_SCon, STAT_OFF + 198), 46ull, term_ctr(CID_SCon, STAT_OFF + 214), 48ull, term_ctr(CID_SCon, STAT_OFF + 216), 56ull, term_ctr(CID_SCon, STAT_OFF + 206), 46ull, term_ctr(CID_SCon, STAT_OFF + 220), 48ull, term_ctr(CID_SCon, STAT_OFF + 222), 100ull, term_ctr(CID_SCon, STAT_OFF + 56), 97ull, term_ctr(CID_SCon, STAT_OFF + 226), 114ull, term_ctr(CID_SCon, STAT_OFF + 228), 103ull, term_ctr(CID_SCon, STAT_OFF + 230), 45ull, term_ctr(CID_SCon, STAT_OFF + 232), 50ull, term_ctr(CID_SCon, STAT_OFF + 234), 114ull, term_ctr(CID_SCon, STAT_OFF + 236), 101ull, term_ctr(CID_SCon, STAT_OFF + 238), 105ull, term_ctr(CID_SCon, STAT_OFF + 240), 116ull, term_ctr(CID_SCon, STAT_OFF + 242), 69ull, term_pak(CID_SNil, 0), 84ull, term_ctr(CID_SCon, STAT_OFF + 246), 73ull, term_ctr(CID_SCon, STAT_OFF + 248), 67ull, term_ctr(CID_SCon, STAT_OFF + 250), 95ull, term_ctr(CID_SCon, STAT_OFF + 252), 68ull, term_ctr(CID_SCon, STAT_OFF + 254), 73ull, term_ctr(CID_SCon, STAT_OFF + 256), 76ull, term_ctr(CID_SCon, STAT_OFF + 258), 65ull, term_ctr(CID_SCon, STAT_OFF + 260), 86ull, term_ctr(CID_SCon, STAT_OFF + 262), 78ull, term_ctr(CID_SCon, STAT_OFF + 264), 73ull, term_ctr(CID_SCon, STAT_OFF + 266), 95ull, term_ctr(CID_SCon, STAT_OFF + 268), 84ull, term_ctr(CID_SCon, STAT_OFF + 270), 67ull, term_ctr(CID_SCon, STAT_OFF + 272), 69ull, term_ctr(CID_SCon, STAT_OFF + 274), 74ull, term_ctr(CID_SCon, STAT_OFF + 276), 69ull, term_ctr(CID_SCon, STAT_OFF + 278), 82ull, term_ctr(CID_SCon, STAT_OFF + 280), 83ull, term_pak(CID_SNil, 0), 75ull, term_ctr(CID_SCon, STAT_OFF + 284), 67ull, term_ctr(CID_SCon, STAT_OFF + 286), 79ull, term_ctr(CID_SCon, STAT_OFF + 288), 76ull, term_ctr(CID_SCon, STAT_OFF + 290), 95ull, term_ctr(CID_SCon, STAT_OFF + 292), 80ull, term_ctr(CID_SCon, STAT_OFF + 294), 69ull, term_ctr(CID_SCon, STAT_OFF + 296), 69ull, term_ctr(CID_SCon, STAT_OFF + 298), 75ull, term_ctr(CID_SCon, STAT_OFF + 300), 95ull, term_ctr(CID_SCon, STAT_OFF + 302), 69ull, term_ctr(CID_SCon, STAT_OFF + 304), 71ull, term_ctr(CID_SCon, STAT_OFF + 306), 78ull, term_ctr(CID_SCon, STAT_OFF + 308), 69ull, term_ctr(CID_SCon, STAT_OFF + 310), 76ull, term_ctr(CID_SCon, STAT_OFF + 312), 76ull, term_ctr(CID_SCon, STAT_OFF + 314), 65ull, term_ctr(CID_SCon, STAT_OFF + 316), 72ull, term_ctr(CID_SCon, STAT_OFF + 318), 67ull, term_ctr(CID_SCon, STAT_OFF + 320), 75ull, term_pak(CID_SNil, 0), 67ull, term_ctr(CID_SCon, STAT_OFF + 324), 65ull, term_ctr(CID_SCon, STAT_OFF + 326), 66ull, term_ctr(CID_SCon, STAT_OFF + 328), 72ull, term_ctr(CID_SCon, STAT_OFF + 330), 83ull, term_ctr(CID_SCon, STAT_OFF + 332), 85ull, term_ctr(CID_SCon, STAT_OFF + 334), 80ull, term_ctr(CID_SCon, STAT_OFF + 336), 95ull, term_ctr(CID_SCon, STAT_OFF + 338), 68ull, term_ctr(CID_SCon, STAT_OFF + 340), 78ull, term_ctr(CID_SCon, STAT_OFF + 342), 65ull, term_ctr(CID_SCon, STAT_OFF + 344), 95ull, term_ctr(CID_SCon, STAT_OFF + 346), 49ull, term_ctr(CID_SCon, STAT_OFF + 348), 68ull, term_ctr(CID_SCon, STAT_OFF + 350), 78ull, term_ctr(CID_SCon, STAT_OFF + 352), 85ull, term_ctr(CID_SCon, STAT_OFF + 354), 79ull, term_ctr(CID_SCon, STAT_OFF + 356), 82ull, term_ctr(CID_SCon, STAT_OFF + 358), 95ull, term_ctr(CID_SCon, STAT_OFF + 360), 84ull, term_ctr(CID_SCon, STAT_OFF + 362), 73ull, term_ctr(CID_SCon, STAT_OFF + 364), 77ull, term_ctr(CID_SCon, STAT_OFF + 366), 69ull, term_ctr(CID_SCon, STAT_OFF + 368), 66ull, term_ctr(CID_SCon, STAT_OFF + 246), 79ull, term_ctr(CID_SCon, STAT_OFF + 372), 82ull, term_ctr(CID_SCon, STAT_OFF + 374), 80ull, term_ctr(CID_SCon, STAT_OFF + 376), 95ull, term_ctr(CID_SCon, STAT_OFF + 378), 68ull, term_ctr(CID_SCon, STAT_OFF + 380), 78ull, term_ctr(CID_SCon, STAT_OFF + 382), 65ull, term_ctr(CID_SCon, STAT_OFF + 384), 95ull, term_ctr(CID_SCon, STAT_OFF + 386), 51ull, term_ctr(CID_SCon, STAT_OFF + 388), 77ull, term_ctr(CID_SCon, STAT_OFF + 390), 95ull, term_ctr(CID_SCon, STAT_OFF + 392), 68ull, term_ctr(CID_SCon, STAT_OFF + 394), 69ull, term_ctr(CID_SCon, STAT_OFF + 396), 69ull, term_ctr(CID_SCon, STAT_OFF + 398), 78ull, term_ctr(CID_SCon, STAT_OFF + 400), 95ull, term_ctr(CID_SCon, STAT_OFF + 402), 50ull, term_ctr(CID_SCon, STAT_OFF + 404), 68ull, term_ctr(CID_SCon, STAT_OFF + 406), 78ull, term_ctr(CID_SCon, STAT_OFF + 408), 85ull, term_ctr(CID_SCon, STAT_OFF + 410), 79ull, term_ctr(CID_SCon, STAT_OFF + 412), 82ull, term_ctr(CID_SCon, STAT_OFF + 414), 95ull, term_ctr(CID_SCon, STAT_OFF + 416), 84ull, term_ctr(CID_SCon, STAT_OFF + 418), 67ull, term_ctr(CID_SCon, STAT_OFF + 420), 69ull, term_ctr(CID_SCon, STAT_OFF + 422), 74ull, term_ctr(CID_SCon, STAT_OFF + 424), 69ull, term_ctr(CID_SCon, STAT_OFF + 426), 82ull, term_ctr(CID_SCon, STAT_OFF + 428), 83ull, term_ctr(CID_SCon, STAT_OFF + 246), 65ull, term_ctr(CID_SCon, STAT_OFF + 432), 69ull, term_ctr(CID_SCon, STAT_OFF + 434), 76ull, term_ctr(CID_SCon, STAT_OFF + 436), 69ull, term_ctr(CID_SCon, STAT_OFF + 438), 82ull, term_ctr(CID_SCon, STAT_OFF + 440), 95ull, term_ctr(CID_SCon, STAT_OFF + 442), 68ull, term_ctr(CID_SCon, STAT_OFF + 444), 78ull, term_ctr(CID_SCon, STAT_OFF + 446), 65ull, term_ctr(CID_SCon, STAT_OFF + 448), 95ull, term_ctr(CID_SCon, STAT_OFF + 450), 76ull, term_ctr(CID_SCon, STAT_OFF + 452), 65ull, term_ctr(CID_SCon, STAT_OFF + 454), 78ull, term_ctr(CID_SCon, STAT_OFF + 456), 73ull, term_ctr(CID_SCon, STAT_OFF + 458), 70ull, term_ctr(CID_SCon, STAT_OFF + 460), 95ull, term_ctr(CID_SCon, STAT_OFF + 462), 84ull, term_ctr(CID_SCon, STAT_OFF + 464), 73ull, term_ctr(CID_SCon, STAT_OFF + 466), 77ull, term_ctr(CID_SCon, STAT_OFF + 468), 69ull, term_ctr(CID_SCon, STAT_OFF + 470), 50ull, term_pak(CID_SNil, 0), 118ull, term_ctr(CID_SCon, STAT_OFF + 474), 45ull, term_ctr(CID_SCon, STAT_OFF + 476), 116ull, term_ctr(CID_SCon, STAT_OFF + 478), 99ull, term_ctr(CID_SCon, STAT_OFF + 480), 105ull, term_ctr(CID_SCon, STAT_OFF + 482), 100ull, term_ctr(CID_SCon, STAT_OFF + 484), 114ull, term_ctr(CID_SCon, STAT_OFF + 486), 101ull, term_ctr(CID_SCon, STAT_OFF + 488), 118ull, term_ctr(CID_SCon, STAT_OFF + 490), 48ull, term_ctr(CID_SCon, STAT_OFF + 88), 48ull, term_ctr(CID_SCon, STAT_OFF + 494), 48ull, term_ctr(CID_SCon, STAT_OFF + 496), 69ull, term_ctr(CID_SCon, STAT_OFF + 248), 82ull, term_ctr(CID_SCon, STAT_OFF + 500), 67ull, term_ctr(CID_SCon, STAT_OFF + 502), 83ull, term_ctr(CID_SCon, STAT_OFF + 504), 73ull, term_ctr(CID_SCon, STAT_OFF + 506), 68ull, term_ctr(CID_SCon, STAT_OFF + 508), 95ull, term_ctr(CID_SCon, STAT_OFF + 510), 80ull, term_ctr(CID_SCon, STAT_OFF + 512), 69ull, term_ctr(CID_SCon, STAT_OFF + 514), 84ull, term_ctr(CID_SCon, STAT_OFF + 516), 83ull, term_ctr(CID_SCon, STAT_OFF + 518), 68ull, term_pak(CID_SNil, 0), 69ull, term_ctr(CID_SCon, STAT_OFF + 522), 83ull, term_ctr(CID_SCon, STAT_OFF + 524), 65ull, term_ctr(CID_SCon, STAT_OFF + 526), 73ull, term_ctr(CID_SCon, STAT_OFF + 528), 66ull, term_ctr(CID_SCon, STAT_OFF + 530), 78ull, term_ctr(CID_SCon, STAT_OFF + 532), 85ull, term_ctr(CID_SCon, STAT_OFF + 534), 95ull, term_ctr(CID_SCon, STAT_OFF + 536), 89ull, term_ctr(CID_SCon, STAT_OFF + 538), 84ull, term_ctr(CID_SCon, STAT_OFF + 540), 73ull, term_ctr(CID_SCon, STAT_OFF + 542), 86ull, term_ctr(CID_SCon, STAT_OFF + 544), 69ull, term_ctr(CID_SCon, STAT_OFF + 546), 82ull, term_ctr(CID_SCon, STAT_OFF + 548), 66ull, term_ctr(CID_SCon, STAT_OFF + 550), 95ull, term_ctr(CID_SCon, STAT_OFF + 552), 80ull, term_ctr(CID_SCon, STAT_OFF + 554), 69ull, term_ctr(CID_SCon, STAT_OFF + 556), 84ull, term_ctr(CID_SCon, STAT_OFF + 558), 83ull, term_ctr(CID_SCon, STAT_OFF + 560), 82ull, term_ctr(CID_SCon, STAT_OFF + 246), 79ull, term_ctr(CID_SCon, STAT_OFF + 564), 76ull, term_ctr(CID_SCon, STAT_OFF + 566), 80ull, term_ctr(CID_SCon, STAT_OFF + 568), 88ull, term_ctr(CID_SCon, STAT_OFF + 570), 69ull, term_ctr(CID_SCon, STAT_OFF + 572), 95ull, term_ctr(CID_SCon, STAT_OFF + 574), 69ull, term_ctr(CID_SCon, STAT_OFF + 576), 76ull, term_ctr(CID_SCon, STAT_OFF + 578), 80ull, term_ctr(CID_SCon, STAT_OFF + 580), 77ull, term_ctr(CID_SCon, STAT_OFF + 582), 65ull, term_ctr(CID_SCon, STAT_OFF + 584), 83ull, term_ctr(CID_SCon, STAT_OFF + 586), 69ull, term_ctr(CID_SCon, STAT_OFF + 588), 82ull, term_ctr(CID_SCon, STAT_OFF + 590), 65ull, term_ctr(CID_SCon, STAT_OFF + 522), 82ull, term_ctr(CID_SCon, STAT_OFF + 594), 71ull, term_ctr(CID_SCon, STAT_OFF + 596), 95ull, term_ctr(CID_SCon, STAT_OFF + 598), 79ull, term_ctr(CID_SCon, STAT_OFF + 600), 82ull, term_ctr(CID_SCon, STAT_OFF + 602), 69ull, term_ctr(CID_SCon, STAT_OFF + 604), 90ull, term_ctr(CID_SCon, STAT_OFF + 606), 95ull, term_ctr(CID_SCon, STAT_OFF + 608), 80ull, term_ctr(CID_SCon, STAT_OFF + 610), 73ull, term_ctr(CID_SCon, STAT_OFF + 612), 75ull, term_ctr(CID_SCon, STAT_OFF + 614), 83ull, term_ctr(CID_SCon, STAT_OFF + 616), 45ull, term_pak(CID_SNil, 0), 101ull, term_ctr(CID_SCon, STAT_OFF + 478), 116ull, term_ctr(CID_SCon, STAT_OFF + 622), 97ull, term_ctr(CID_SCon, STAT_OFF + 624), 103ull, term_ctr(CID_SCon, STAT_OFF + 626), 45ull, term_ctr(CID_SCon, STAT_OFF + 628), 121ull, term_ctr(CID_SCon, STAT_OFF + 630), 108ull, term_ctr(CID_SCon, STAT_OFF + 632), 112ull, term_ctr(CID_SCon, STAT_OFF + 634), 101ull, term_ctr(CID_SCon, STAT_OFF + 636), 114ull, term_ctr(CID_SCon, STAT_OFF + 638), 46ull, term_pak(CID_SNil, 0), 111ull, term_ctr(CID_SCon, STAT_OFF + 64), 112ull, term_ctr(CID_SCon, STAT_OFF + 644), 97ull, term_ctr(CID_SCon, STAT_OFF + 646), 100ull, term_ctr(CID_SCon, STAT_OFF + 648), 56ull, term_pak(CID_SNil, 0), 46ull, term_ctr(CID_SCon, STAT_OFF + 652), 48ull, term_ctr(CID_SCon, STAT_OFF + 654), 52ull, term_pak(CID_SNil, 0), 46ull, term_ctr(CID_SCon, STAT_OFF + 658), 48ull, term_ctr(CID_SCon, STAT_OFF + 660), 46ull, term_ctr(CID_SCon, STAT_OFF + 474), 48ull, term_ctr(CID_SCon, STAT_OFF + 664), 54ull, term_pak(CID_SNil, 0), 46ull, term_ctr(CID_SCon, STAT_OFF + 668), 48ull, term_ctr(CID_SCon, STAT_OFF + 670), 49ull, term_pak(CID_SNil, 0), 45ull, term_ctr(CID_SCon, STAT_OFF + 674), 114ull, term_ctr(CID_SCon, STAT_OFF + 0), 97ull, term_ctr(CID_SCon, STAT_OFF + 678), 119ull, term_ctr(CID_SCon, STAT_OFF + 680), 101ull, term_ctr(CID_SCon, STAT_OFF + 682), 114ull, term_ctr(CID_SCon, STAT_OFF + 684), 45ull, term_ctr(CID_SCon, STAT_OFF + 686), 108ull, term_ctr(CID_SCon, STAT_OFF + 688), 114ull, term_ctr(CID_SCon, STAT_OFF + 690), 116ull, term_pak(CID_SNil, 0), 99ull, term_ctr(CID_SCon, STAT_OFF + 694), 105ull, term_ctr(CID_SCon, STAT_OFF + 696), 100ull, term_ctr(CID_SCon, STAT_OFF + 698), 114ull, term_ctr(CID_SCon, STAT_OFF + 700), 101ull, term_ctr(CID_SCon, STAT_OFF + 702), 118ull, term_ctr(CID_SCon, STAT_OFF + 704), 115ull, term_ctr(CID_SCon, STAT_OFF + 694), 101ull, term_ctr(CID_SCon, STAT_OFF + 708), 110ull, term_ctr(CID_SCon, STAT_OFF + 710), 111ull, term_ctr(CID_SCon, STAT_OFF + 712), 104ull, term_ctr(CID_SCon, STAT_OFF + 714), 45ull, term_ctr(CID_SCon, STAT_OFF + 716), 101ull, term_ctr(CID_SCon, STAT_OFF + 718), 115ull, term_ctr(CID_SCon, STAT_OFF + 720), 117ull, term_ctr(CID_SCon, STAT_OFF + 722), 97ull, term_ctr(CID_SCon, STAT_OFF + 724), 108ull, term_ctr(CID_SCon, STAT_OFF + 726), 99ull, term_ctr(CID_SCon, STAT_OFF + 728), 89ull, term_ctr(CID_SCon, STAT_OFF + 452), 76ull, term_ctr(CID_SCon, STAT_OFF + 732), 80ull, term_ctr(CID_SCon, STAT_OFF + 734), 69ull, term_ctr(CID_SCon, STAT_OFF + 736), 82ull, term_ctr(CID_SCon, STAT_OFF + 738), 95ull, term_ctr(CID_SCon, STAT_OFF + 740), 84ull, term_ctr(CID_SCon, STAT_OFF + 742), 73ull, term_ctr(CID_SCon, STAT_OFF + 744), 77ull, term_ctr(CID_SCon, STAT_OFF + 746), 69ull, term_ctr(CID_SCon, STAT_OFF + 748), 98ull, term_ctr(CID_SCon, STAT_OFF + 56), 111ull, term_ctr(CID_SCon, STAT_OFF + 752), 114ull, term_ctr(CID_SCon, STAT_OFF + 754), 112ull, term_ctr(CID_SCon, STAT_OFF + 756), 45ull, term_ctr(CID_SCon, STAT_OFF + 758), 108ull, term_ctr(CID_SCon, STAT_OFF + 760), 117ull, term_ctr(CID_SCon, STAT_OFF + 762), 102ull, term_ctr(CID_SCon, STAT_OFF + 764), 103ull, term_ctr(CID_SCon, STAT_OFF + 766), 110ull, term_ctr(CID_SCon, STAT_OFF + 768), 105ull, term_ctr(CID_SCon, STAT_OFF + 770), 110ull, term_ctr(CID_SCon, STAT_OFF + 772), 97ull, term_ctr(CID_SCon, STAT_OFF + 774), 101ull, term_ctr(CID_SCon, STAT_OFF + 776), 109ull, term_ctr(CID_SCon, STAT_OFF + 778), 72ull, term_pak(CID_SNil, 0), 84ull, term_ctr(CID_SCon, STAT_OFF + 782), 65ull, term_ctr(CID_SCon, STAT_OFF + 784), 80ull, term_ctr(CID_SCon, STAT_OFF + 786), 95ull, term_ctr(CID_SCon, STAT_OFF + 788), 68ull, term_ctr(CID_SCon, STAT_OFF + 790), 73ull, term_ctr(CID_SCon, STAT_OFF + 792), 76ull, term_ctr(CID_SCon, STAT_OFF + 794), 65ull, term_ctr(CID_SCon, STAT_OFF + 796), 86ull, term_ctr(CID_SCon, STAT_OFF + 798), 78ull, term_ctr(CID_SCon, STAT_OFF + 800), 73ull, term_ctr(CID_SCon, STAT_OFF + 802), 108ull, term_ctr(CID_SCon, STAT_OFF + 186), 112ull, term_ctr(CID_SCon, STAT_OFF + 806), 101ull, term_ctr(CID_SCon, STAT_OFF + 808), 114ull, term_ctr(CID_SCon, STAT_OFF + 810), 104ull, term_pak(CID_SNil, 0), 116ull, term_ctr(CID_SCon, STAT_OFF + 814), 97ull, term_ctr(CID_SCon, STAT_OFF + 816), 112ull, term_ctr(CID_SCon, STAT_OFF + 818), 45ull, term_ctr(CID_SCon, STAT_OFF + 820), 109ull, term_ctr(CID_SCon, STAT_OFF + 822), 114ull, term_ctr(CID_SCon, STAT_OFF + 824), 111ull, term_ctr(CID_SCon, STAT_OFF + 826), 110ull, term_ctr(CID_SCon, STAT_OFF + 828) };
+CONSTV u64 STAT_IMG[] = { 100ull, term_pak(CID_SNil, 0), 110ull, term_ctr(CID_SCon, STAT_OFF + 0), 97ull, term_ctr(CID_SCon, STAT_OFF + 2), 109ull, term_ctr(CID_SCon, STAT_OFF + 4), 109ull, term_ctr(CID_SCon, STAT_OFF + 6), 111ull, term_ctr(CID_SCon, STAT_OFF + 8), 99ull, term_ctr(CID_SCon, STAT_OFF + 10), 98ull, term_ctr(CID_SCon, STAT_OFF + 12), 117ull, term_ctr(CID_SCon, STAT_OFF + 14), 115ull, term_ctr(CID_SCon, STAT_OFF + 16), 32ull, term_ctr(CID_SCon, STAT_OFF + 18), 101ull, term_ctr(CID_SCon, STAT_OFF + 20), 114ull, term_ctr(CID_SCon, STAT_OFF + 22), 111ull, term_ctr(CID_SCon, STAT_OFF + 24), 99ull, term_ctr(CID_SCon, STAT_OFF + 26), 95ull, term_ctr(CID_SCon, STAT_OFF + 28), 100ull, term_ctr(CID_SCon, STAT_OFF + 30), 110ull, term_ctr(CID_SCon, STAT_OFF + 32), 101ull, term_ctr(CID_SCon, STAT_OFF + 34), 98ull, term_ctr(CID_SCon, STAT_OFF + 36), 32ull, term_ctr(CID_SCon, STAT_OFF + 38), 110ull, term_ctr(CID_SCon, STAT_OFF + 40), 119ull, term_ctr(CID_SCon, STAT_OFF + 42), 111ull, term_ctr(CID_SCon, STAT_OFF + 44), 110ull, term_ctr(CID_SCon, STAT_OFF + 46), 107ull, term_ctr(CID_SCon, STAT_OFF + 48), 110ull, term_ctr(CID_SCon, STAT_OFF + 50), 117ull, term_ctr(CID_SCon, STAT_OFF + 52), 101ull, term_pak(CID_SNil, 0), 116ull, term_ctr(CID_SCon, STAT_OFF + 56), 97ull, term_ctr(CID_SCon, STAT_OFF + 58), 103ull, term_ctr(CID_SCon, STAT_OFF + 60), 45ull, term_ctr(CID_SCon, STAT_OFF + 62), 52ull, term_ctr(CID_SCon, STAT_OFF + 64), 118ull, term_ctr(CID_SCon, STAT_OFF + 66), 45ull, term_ctr(CID_SCon, STAT_OFF + 68), 109ull, term_ctr(CID_SCon, STAT_OFF + 70), 114ull, term_ctr(CID_SCon, STAT_OFF + 72), 97ull, term_ctr(CID_SCon, STAT_OFF + 74), 119ull, term_ctr(CID_SCon, STAT_OFF + 76), 115ull, term_ctr(CID_SCon, STAT_OFF + 78), 45ull, term_ctr(CID_SCon, STAT_OFF + 80), 101ull, term_ctr(CID_SCon, STAT_OFF + 82), 118ull, term_ctr(CID_SCon, STAT_OFF + 84), 105ull, term_ctr(CID_SCon, STAT_OFF + 86), 108ull, term_ctr(CID_SCon, STAT_OFF + 88), 110ull, term_ctr(CID_SCon, STAT_OFF + 64), 111ull, term_ctr(CID_SCon, STAT_OFF + 92), 105ull, term_ctr(CID_SCon, STAT_OFF + 94), 116ull, term_ctr(CID_SCon, STAT_OFF + 96), 99ull, term_ctr(CID_SCon, STAT_OFF + 98), 97ull, term_ctr(CID_SCon, STAT_OFF + 100), 114ull, term_ctr(CID_SCon, STAT_OFF + 102), 101ull, term_ctr(CID_SCon, STAT_OFF + 104), 116ull, term_ctr(CID_SCon, STAT_OFF + 106), 110ull, term_ctr(CID_SCon, STAT_OFF + 108), 105ull, term_ctr(CID_SCon, STAT_OFF + 110), 45ull, term_ctr(CID_SCon, STAT_OFF + 112), 114ull, term_ctr(CID_SCon, STAT_OFF + 114), 112ull, term_ctr(CID_SCon, STAT_OFF + 116), 108ull, term_ctr(CID_SCon, STAT_OFF + 64), 97ull, term_ctr(CID_SCon, STAT_OFF + 120), 116ull, term_ctr(CID_SCon, STAT_OFF + 122), 116ull, term_ctr(CID_SCon, STAT_OFF + 124), 117ull, term_ctr(CID_SCon, STAT_OFF + 126), 98ull, term_ctr(CID_SCon, STAT_OFF + 128), 101ull, term_ctr(CID_SCon, STAT_OFF + 130), 114ull, term_ctr(CID_SCon, STAT_OFF + 132), 45ull, term_ctr(CID_SCon, STAT_OFF + 134), 116ull, term_ctr(CID_SCon, STAT_OFF + 136), 105ull, term_ctr(CID_SCon, STAT_OFF + 138), 100ull, term_ctr(CID_SCon, STAT_OFF + 140), 101ull, term_ctr(CID_SCon, STAT_OFF + 142), 111ull, term_ctr(CID_SCon, STAT_OFF + 144), 99ull, term_ctr(CID_SCon, STAT_OFF + 146), 52ull, term_pak(CID_SNil, 0), 118ull, term_ctr(CID_SCon, STAT_OFF + 150), 45ull, term_ctr(CID_SCon, STAT_OFF + 152), 101ull, term_ctr(CID_SCon, STAT_OFF + 154), 116ull, term_ctr(CID_SCon, STAT_OFF + 156), 97ull, term_ctr(CID_SCon, STAT_OFF + 158), 103ull, term_ctr(CID_SCon, STAT_OFF + 160), 45ull, term_ctr(CID_SCon, STAT_OFF + 162), 121ull, term_ctr(CID_SCon, STAT_OFF + 164), 114ull, term_ctr(CID_SCon, STAT_OFF + 166), 101ull, term_ctr(CID_SCon, STAT_OFF + 168), 117ull, term_ctr(CID_SCon, STAT_OFF + 170), 113ull, term_ctr(CID_SCon, STAT_OFF + 172), 97ull, term_ctr(CID_SCon, STAT_OFF + 98), 105ull, term_ctr(CID_SCon, STAT_OFF + 176), 116ull, term_ctr(CID_SCon, STAT_OFF + 178), 111ull, term_ctr(CID_SCon, STAT_OFF + 180), 103ull, term_ctr(CID_SCon, STAT_OFF + 182), 101ull, term_ctr(CID_SCon, STAT_OFF + 184), 110ull, term_ctr(CID_SCon, STAT_OFF + 186), 48ull, term_pak(CID_SNil, 0), 46ull, term_ctr(CID_SCon, STAT_OFF + 190), 49ull, term_ctr(CID_SCon, STAT_OFF + 192), 48ull, term_ctr(CID_SCon, STAT_OFF + 192), 53ull, term_pak(CID_SNil, 0), 46ull, term_ctr(CID_SCon, STAT_OFF + 198), 48ull, term_ctr(CID_SCon, STAT_OFF + 200), 50ull, term_ctr(CID_SCon, STAT_OFF + 198), 46ull, term_ctr(CID_SCon, STAT_OFF + 204), 48ull, term_ctr(CID_SCon, STAT_OFF + 206), 55ull, term_ctr(CID_SCon, STAT_OFF + 198), 46ull, term_ctr(CID_SCon, STAT_OFF + 210), 48ull, term_ctr(CID_SCon, STAT_OFF + 212), 109ull, term_ctr(CID_SCon, STAT_OFF + 64), 114ull, term_ctr(CID_SCon, STAT_OFF + 216), 97ull, term_ctr(CID_SCon, STAT_OFF + 218), 119ull, term_ctr(CID_SCon, STAT_OFF + 220), 115ull, term_ctr(CID_SCon, STAT_OFF + 222), 45ull, term_ctr(CID_SCon, STAT_OFF + 224), 101ull, term_ctr(CID_SCon, STAT_OFF + 226), 118ull, term_ctr(CID_SCon, STAT_OFF + 228), 105ull, term_ctr(CID_SCon, STAT_OFF + 230), 108ull, term_ctr(CID_SCon, STAT_OFF + 232), 124ull, term_pak(CID_SNil, 0), 51ull, term_pak(CID_SNil, 0), 118ull, term_ctr(CID_SCon, STAT_OFF + 238), 45ull, term_ctr(CID_SCon, STAT_OFF + 240), 116ull, term_ctr(CID_SCon, STAT_OFF + 242), 99ull, term_ctr(CID_SCon, STAT_OFF + 244), 105ull, term_ctr(CID_SCon, STAT_OFF + 246), 100ull, term_ctr(CID_SCon, STAT_OFF + 248), 114ull, term_ctr(CID_SCon, STAT_OFF + 250), 101ull, term_ctr(CID_SCon, STAT_OFF + 252), 118ull, term_ctr(CID_SCon, STAT_OFF + 254), 116ull, term_ctr(CID_SCon, STAT_OFF + 64), 105ull, term_ctr(CID_SCon, STAT_OFF + 258), 100ull, term_ctr(CID_SCon, STAT_OFF + 260), 101ull, term_ctr(CID_SCon, STAT_OFF + 262), 111ull, term_ctr(CID_SCon, STAT_OFF + 264), 99ull, term_ctr(CID_SCon, STAT_OFF + 266), 101ull, term_ctr(CID_SCon, STAT_OFF + 64), 103ull, term_ctr(CID_SCon, STAT_OFF + 270), 97ull, term_ctr(CID_SCon, STAT_OFF + 272), 105ull, term_ctr(CID_SCon, STAT_OFF + 274), 114ull, term_ctr(CID_SCon, STAT_OFF + 276), 116ull, term_ctr(CID_SCon, STAT_OFF + 278), 45ull, term_ctr(CID_SCon, STAT_OFF + 280), 114ull, term_ctr(CID_SCon, STAT_OFF + 282), 112ull, term_ctr(CID_SCon, STAT_OFF + 284), 121ull, term_ctr(CID_SCon, STAT_OFF + 64), 114ull, term_ctr(CID_SCon, STAT_OFF + 288), 101ull, term_ctr(CID_SCon, STAT_OFF + 290), 117ull, term_ctr(CID_SCon, STAT_OFF + 292), 113ull, term_ctr(CID_SCon, STAT_OFF + 294), 55ull, term_pak(CID_SNil, 0), 54ull, term_ctr(CID_SCon, STAT_OFF + 298), 54ull, term_ctr(CID_SCon, STAT_OFF + 300), 46ull, term_ctr(CID_SCon, STAT_OFF + 302), 48ull, term_ctr(CID_SCon, STAT_OFF + 304), 51ull, term_ctr(CID_SCon, STAT_OFF + 238), 51ull, term_ctr(CID_SCon, STAT_OFF + 308), 46ull, term_ctr(CID_SCon, STAT_OFF + 310), 48ull, term_ctr(CID_SCon, STAT_OFF + 312), 49ull, term_ctr(CID_SCon, STAT_OFF + 300), 46ull, term_ctr(CID_SCon, STAT_OFF + 316), 48ull, term_ctr(CID_SCon, STAT_OFF + 318), 56ull, term_ctr(CID_SCon, STAT_OFF + 308), 46ull, term_ctr(CID_SCon, STAT_OFF + 322), 48ull, term_ctr(CID_SCon, STAT_OFF + 324), 100ull, term_ctr(CID_SCon, STAT_OFF + 56), 97ull, term_ctr(CID_SCon, STAT_OFF + 328), 114ull, term_ctr(CID_SCon, STAT_OFF + 330), 103ull, term_ctr(CID_SCon, STAT_OFF + 332), 45ull, term_ctr(CID_SCon, STAT_OFF + 334), 50ull, term_ctr(CID_SCon, STAT_OFF + 336), 114ull, term_ctr(CID_SCon, STAT_OFF + 338), 101ull, term_ctr(CID_SCon, STAT_OFF + 340), 105ull, term_ctr(CID_SCon, STAT_OFF + 342), 116ull, term_ctr(CID_SCon, STAT_OFF + 344), 69ull, term_pak(CID_SNil, 0), 84ull, term_ctr(CID_SCon, STAT_OFF + 348), 73ull, term_ctr(CID_SCon, STAT_OFF + 350), 67ull, term_ctr(CID_SCon, STAT_OFF + 352), 95ull, term_ctr(CID_SCon, STAT_OFF + 354), 68ull, term_ctr(CID_SCon, STAT_OFF + 356), 73ull, term_ctr(CID_SCon, STAT_OFF + 358), 76ull, term_ctr(CID_SCon, STAT_OFF + 360), 65ull, term_ctr(CID_SCon, STAT_OFF + 362), 86ull, term_ctr(CID_SCon, STAT_OFF + 364), 78ull, term_ctr(CID_SCon, STAT_OFF + 366), 73ull, term_ctr(CID_SCon, STAT_OFF + 368), 95ull, term_ctr(CID_SCon, STAT_OFF + 370), 84ull, term_ctr(CID_SCon, STAT_OFF + 372), 67ull, term_ctr(CID_SCon, STAT_OFF + 374), 69ull, term_ctr(CID_SCon, STAT_OFF + 376), 74ull, term_ctr(CID_SCon, STAT_OFF + 378), 69ull, term_ctr(CID_SCon, STAT_OFF + 380), 82ull, term_ctr(CID_SCon, STAT_OFF + 382), 83ull, term_pak(CID_SNil, 0), 75ull, term_ctr(CID_SCon, STAT_OFF + 386), 67ull, term_ctr(CID_SCon, STAT_OFF + 388), 79ull, term_ctr(CID_SCon, STAT_OFF + 390), 76ull, term_ctr(CID_SCon, STAT_OFF + 392), 95ull, term_ctr(CID_SCon, STAT_OFF + 394), 80ull, term_ctr(CID_SCon, STAT_OFF + 396), 69ull, term_ctr(CID_SCon, STAT_OFF + 398), 69ull, term_ctr(CID_SCon, STAT_OFF + 400), 75ull, term_ctr(CID_SCon, STAT_OFF + 402), 95ull, term_ctr(CID_SCon, STAT_OFF + 404), 69ull, term_ctr(CID_SCon, STAT_OFF + 406), 71ull, term_ctr(CID_SCon, STAT_OFF + 408), 78ull, term_ctr(CID_SCon, STAT_OFF + 410), 69ull, term_ctr(CID_SCon, STAT_OFF + 412), 76ull, term_ctr(CID_SCon, STAT_OFF + 414), 76ull, term_ctr(CID_SCon, STAT_OFF + 416), 65ull, term_ctr(CID_SCon, STAT_OFF + 418), 72ull, term_ctr(CID_SCon, STAT_OFF + 420), 67ull, term_ctr(CID_SCon, STAT_OFF + 422), 75ull, term_pak(CID_SNil, 0), 67ull, term_ctr(CID_SCon, STAT_OFF + 426), 65ull, term_ctr(CID_SCon, STAT_OFF + 428), 66ull, term_ctr(CID_SCon, STAT_OFF + 430), 72ull, term_ctr(CID_SCon, STAT_OFF + 432), 83ull, term_ctr(CID_SCon, STAT_OFF + 434), 85ull, term_ctr(CID_SCon, STAT_OFF + 436), 80ull, term_ctr(CID_SCon, STAT_OFF + 438), 95ull, term_ctr(CID_SCon, STAT_OFF + 440), 68ull, term_ctr(CID_SCon, STAT_OFF + 442), 78ull, term_ctr(CID_SCon, STAT_OFF + 444), 65ull, term_ctr(CID_SCon, STAT_OFF + 446), 95ull, term_ctr(CID_SCon, STAT_OFF + 448), 49ull, term_ctr(CID_SCon, STAT_OFF + 450), 68ull, term_ctr(CID_SCon, STAT_OFF + 452), 78ull, term_ctr(CID_SCon, STAT_OFF + 454), 85ull, term_ctr(CID_SCon, STAT_OFF + 456), 79ull, term_ctr(CID_SCon, STAT_OFF + 458), 82ull, term_ctr(CID_SCon, STAT_OFF + 460), 95ull, term_ctr(CID_SCon, STAT_OFF + 462), 84ull, term_ctr(CID_SCon, STAT_OFF + 464), 73ull, term_ctr(CID_SCon, STAT_OFF + 466), 77ull, term_ctr(CID_SCon, STAT_OFF + 468), 69ull, term_ctr(CID_SCon, STAT_OFF + 470), 66ull, term_ctr(CID_SCon, STAT_OFF + 348), 79ull, term_ctr(CID_SCon, STAT_OFF + 474), 82ull, term_ctr(CID_SCon, STAT_OFF + 476), 80ull, term_ctr(CID_SCon, STAT_OFF + 478), 95ull, term_ctr(CID_SCon, STAT_OFF + 480), 68ull, term_ctr(CID_SCon, STAT_OFF + 482), 78ull, term_ctr(CID_SCon, STAT_OFF + 484), 65ull, term_ctr(CID_SCon, STAT_OFF + 486), 95ull, term_ctr(CID_SCon, STAT_OFF + 488), 51ull, term_ctr(CID_SCon, STAT_OFF + 490), 77ull, term_ctr(CID_SCon, STAT_OFF + 492), 95ull, term_ctr(CID_SCon, STAT_OFF + 494), 68ull, term_ctr(CID_SCon, STAT_OFF + 496), 69ull, term_ctr(CID_SCon, STAT_OFF + 498), 69ull, term_ctr(CID_SCon, STAT_OFF + 500), 78ull, term_ctr(CID_SCon, STAT_OFF + 502), 95ull, term_ctr(CID_SCon, STAT_OFF + 504), 50ull, term_ctr(CID_SCon, STAT_OFF + 506), 68ull, term_ctr(CID_SCon, STAT_OFF + 508), 78ull, term_ctr(CID_SCon, STAT_OFF + 510), 85ull, term_ctr(CID_SCon, STAT_OFF + 512), 79ull, term_ctr(CID_SCon, STAT_OFF + 514), 82ull, term_ctr(CID_SCon, STAT_OFF + 516), 95ull, term_ctr(CID_SCon, STAT_OFF + 518), 84ull, term_ctr(CID_SCon, STAT_OFF + 520), 67ull, term_ctr(CID_SCon, STAT_OFF + 522), 69ull, term_ctr(CID_SCon, STAT_OFF + 524), 74ull, term_ctr(CID_SCon, STAT_OFF + 526), 69ull, term_ctr(CID_SCon, STAT_OFF + 528), 82ull, term_ctr(CID_SCon, STAT_OFF + 530), 83ull, term_ctr(CID_SCon, STAT_OFF + 348), 65ull, term_ctr(CID_SCon, STAT_OFF + 534), 69ull, term_ctr(CID_SCon, STAT_OFF + 536), 76ull, term_ctr(CID_SCon, STAT_OFF + 538), 69ull, term_ctr(CID_SCon, STAT_OFF + 540), 82ull, term_ctr(CID_SCon, STAT_OFF + 542), 95ull, term_ctr(CID_SCon, STAT_OFF + 544), 68ull, term_ctr(CID_SCon, STAT_OFF + 546), 78ull, term_ctr(CID_SCon, STAT_OFF + 548), 65ull, term_ctr(CID_SCon, STAT_OFF + 550), 95ull, term_ctr(CID_SCon, STAT_OFF + 552), 76ull, term_ctr(CID_SCon, STAT_OFF + 554), 65ull, term_ctr(CID_SCon, STAT_OFF + 556), 78ull, term_ctr(CID_SCon, STAT_OFF + 558), 73ull, term_ctr(CID_SCon, STAT_OFF + 560), 70ull, term_ctr(CID_SCon, STAT_OFF + 562), 95ull, term_ctr(CID_SCon, STAT_OFF + 564), 84ull, term_ctr(CID_SCon, STAT_OFF + 566), 73ull, term_ctr(CID_SCon, STAT_OFF + 568), 77ull, term_ctr(CID_SCon, STAT_OFF + 570), 69ull, term_ctr(CID_SCon, STAT_OFF + 572), 50ull, term_pak(CID_SNil, 0), 118ull, term_ctr(CID_SCon, STAT_OFF + 576), 45ull, term_ctr(CID_SCon, STAT_OFF + 578), 116ull, term_ctr(CID_SCon, STAT_OFF + 580), 99ull, term_ctr(CID_SCon, STAT_OFF + 582), 105ull, term_ctr(CID_SCon, STAT_OFF + 584), 100ull, term_ctr(CID_SCon, STAT_OFF + 586), 114ull, term_ctr(CID_SCon, STAT_OFF + 588), 101ull, term_ctr(CID_SCon, STAT_OFF + 590), 118ull, term_ctr(CID_SCon, STAT_OFF + 592), 48ull, term_ctr(CID_SCon, STAT_OFF + 190), 48ull, term_ctr(CID_SCon, STAT_OFF + 596), 48ull, term_ctr(CID_SCon, STAT_OFF + 598), 69ull, term_ctr(CID_SCon, STAT_OFF + 350), 82ull, term_ctr(CID_SCon, STAT_OFF + 602), 67ull, term_ctr(CID_SCon, STAT_OFF + 604), 83ull, term_ctr(CID_SCon, STAT_OFF + 606), 73ull, term_ctr(CID_SCon, STAT_OFF + 608), 68ull, term_ctr(CID_SCon, STAT_OFF + 610), 95ull, term_ctr(CID_SCon, STAT_OFF + 612), 80ull, term_ctr(CID_SCon, STAT_OFF + 614), 69ull, term_ctr(CID_SCon, STAT_OFF + 616), 84ull, term_ctr(CID_SCon, STAT_OFF + 618), 83ull, term_ctr(CID_SCon, STAT_OFF + 620), 68ull, term_pak(CID_SNil, 0), 69ull, term_ctr(CID_SCon, STAT_OFF + 624), 83ull, term_ctr(CID_SCon, STAT_OFF + 626), 65ull, term_ctr(CID_SCon, STAT_OFF + 628), 73ull, term_ctr(CID_SCon, STAT_OFF + 630), 66ull, term_ctr(CID_SCon, STAT_OFF + 632), 78ull, term_ctr(CID_SCon, STAT_OFF + 634), 85ull, term_ctr(CID_SCon, STAT_OFF + 636), 95ull, term_ctr(CID_SCon, STAT_OFF + 638), 89ull, term_ctr(CID_SCon, STAT_OFF + 640), 84ull, term_ctr(CID_SCon, STAT_OFF + 642), 73ull, term_ctr(CID_SCon, STAT_OFF + 644), 86ull, term_ctr(CID_SCon, STAT_OFF + 646), 69ull, term_ctr(CID_SCon, STAT_OFF + 648), 82ull, term_ctr(CID_SCon, STAT_OFF + 650), 66ull, term_ctr(CID_SCon, STAT_OFF + 652), 95ull, term_ctr(CID_SCon, STAT_OFF + 654), 80ull, term_ctr(CID_SCon, STAT_OFF + 656), 69ull, term_ctr(CID_SCon, STAT_OFF + 658), 84ull, term_ctr(CID_SCon, STAT_OFF + 660), 83ull, term_ctr(CID_SCon, STAT_OFF + 662), 82ull, term_ctr(CID_SCon, STAT_OFF + 348), 79ull, term_ctr(CID_SCon, STAT_OFF + 666), 76ull, term_ctr(CID_SCon, STAT_OFF + 668), 80ull, term_ctr(CID_SCon, STAT_OFF + 670), 88ull, term_ctr(CID_SCon, STAT_OFF + 672), 69ull, term_ctr(CID_SCon, STAT_OFF + 674), 95ull, term_ctr(CID_SCon, STAT_OFF + 676), 69ull, term_ctr(CID_SCon, STAT_OFF + 678), 76ull, term_ctr(CID_SCon, STAT_OFF + 680), 80ull, term_ctr(CID_SCon, STAT_OFF + 682), 77ull, term_ctr(CID_SCon, STAT_OFF + 684), 65ull, term_ctr(CID_SCon, STAT_OFF + 686), 83ull, term_ctr(CID_SCon, STAT_OFF + 688), 69ull, term_ctr(CID_SCon, STAT_OFF + 690), 82ull, term_ctr(CID_SCon, STAT_OFF + 692), 65ull, term_ctr(CID_SCon, STAT_OFF + 624), 82ull, term_ctr(CID_SCon, STAT_OFF + 696), 71ull, term_ctr(CID_SCon, STAT_OFF + 698), 95ull, term_ctr(CID_SCon, STAT_OFF + 700), 79ull, term_ctr(CID_SCon, STAT_OFF + 702), 82ull, term_ctr(CID_SCon, STAT_OFF + 704), 69ull, term_ctr(CID_SCon, STAT_OFF + 706), 90ull, term_ctr(CID_SCon, STAT_OFF + 708), 95ull, term_ctr(CID_SCon, STAT_OFF + 710), 80ull, term_ctr(CID_SCon, STAT_OFF + 712), 73ull, term_ctr(CID_SCon, STAT_OFF + 714), 75ull, term_ctr(CID_SCon, STAT_OFF + 716), 83ull, term_ctr(CID_SCon, STAT_OFF + 718), 45ull, term_pak(CID_SNil, 0), 101ull, term_ctr(CID_SCon, STAT_OFF + 580), 116ull, term_ctr(CID_SCon, STAT_OFF + 724), 97ull, term_ctr(CID_SCon, STAT_OFF + 726), 103ull, term_ctr(CID_SCon, STAT_OFF + 728), 45ull, term_ctr(CID_SCon, STAT_OFF + 730), 121ull, term_ctr(CID_SCon, STAT_OFF + 732), 108ull, term_ctr(CID_SCon, STAT_OFF + 734), 112ull, term_ctr(CID_SCon, STAT_OFF + 736), 101ull, term_ctr(CID_SCon, STAT_OFF + 738), 114ull, term_ctr(CID_SCon, STAT_OFF + 740), 46ull, term_pak(CID_SNil, 0), 111ull, term_ctr(CID_SCon, STAT_OFF + 64), 112ull, term_ctr(CID_SCon, STAT_OFF + 746), 97ull, term_ctr(CID_SCon, STAT_OFF + 748), 100ull, term_ctr(CID_SCon, STAT_OFF + 750), 56ull, term_pak(CID_SNil, 0), 46ull, term_ctr(CID_SCon, STAT_OFF + 754), 48ull, term_ctr(CID_SCon, STAT_OFF + 756), 46ull, term_ctr(CID_SCon, STAT_OFF + 150), 48ull, term_ctr(CID_SCon, STAT_OFF + 760), 46ull, term_ctr(CID_SCon, STAT_OFF + 576), 48ull, term_ctr(CID_SCon, STAT_OFF + 764), 54ull, term_pak(CID_SNil, 0), 46ull, term_ctr(CID_SCon, STAT_OFF + 768), 48ull, term_ctr(CID_SCon, STAT_OFF + 770), 49ull, term_pak(CID_SNil, 0), 45ull, term_ctr(CID_SCon, STAT_OFF + 774), 114ull, term_ctr(CID_SCon, STAT_OFF + 0), 97ull, term_ctr(CID_SCon, STAT_OFF + 778), 119ull, term_ctr(CID_SCon, STAT_OFF + 780), 101ull, term_ctr(CID_SCon, STAT_OFF + 782), 114ull, term_ctr(CID_SCon, STAT_OFF + 784), 45ull, term_ctr(CID_SCon, STAT_OFF + 786), 108ull, term_ctr(CID_SCon, STAT_OFF + 788), 114ull, term_ctr(CID_SCon, STAT_OFF + 790), 116ull, term_pak(CID_SNil, 0), 99ull, term_ctr(CID_SCon, STAT_OFF + 794), 105ull, term_ctr(CID_SCon, STAT_OFF + 796), 100ull, term_ctr(CID_SCon, STAT_OFF + 798), 114ull, term_ctr(CID_SCon, STAT_OFF + 800), 101ull, term_ctr(CID_SCon, STAT_OFF + 802), 118ull, term_ctr(CID_SCon, STAT_OFF + 804), 115ull, term_ctr(CID_SCon, STAT_OFF + 794), 101ull, term_ctr(CID_SCon, STAT_OFF + 808), 110ull, term_ctr(CID_SCon, STAT_OFF + 810), 111ull, term_ctr(CID_SCon, STAT_OFF + 812), 104ull, term_ctr(CID_SCon, STAT_OFF + 814), 45ull, term_ctr(CID_SCon, STAT_OFF + 816), 101ull, term_ctr(CID_SCon, STAT_OFF + 818), 115ull, term_ctr(CID_SCon, STAT_OFF + 820), 117ull, term_ctr(CID_SCon, STAT_OFF + 822), 97ull, term_ctr(CID_SCon, STAT_OFF + 824), 108ull, term_ctr(CID_SCon, STAT_OFF + 826), 99ull, term_ctr(CID_SCon, STAT_OFF + 828), 89ull, term_ctr(CID_SCon, STAT_OFF + 554), 76ull, term_ctr(CID_SCon, STAT_OFF + 832), 80ull, term_ctr(CID_SCon, STAT_OFF + 834), 69ull, term_ctr(CID_SCon, STAT_OFF + 836), 82ull, term_ctr(CID_SCon, STAT_OFF + 838), 95ull, term_ctr(CID_SCon, STAT_OFF + 840), 84ull, term_ctr(CID_SCon, STAT_OFF + 842), 73ull, term_ctr(CID_SCon, STAT_OFF + 844), 77ull, term_ctr(CID_SCon, STAT_OFF + 846), 69ull, term_ctr(CID_SCon, STAT_OFF + 848), 98ull, term_ctr(CID_SCon, STAT_OFF + 56), 111ull, term_ctr(CID_SCon, STAT_OFF + 852), 114ull, term_ctr(CID_SCon, STAT_OFF + 854), 112ull, term_ctr(CID_SCon, STAT_OFF + 856), 45ull, term_ctr(CID_SCon, STAT_OFF + 858), 108ull, term_ctr(CID_SCon, STAT_OFF + 860), 117ull, term_ctr(CID_SCon, STAT_OFF + 862), 102ull, term_ctr(CID_SCon, STAT_OFF + 864), 103ull, term_ctr(CID_SCon, STAT_OFF + 866), 110ull, term_ctr(CID_SCon, STAT_OFF + 868), 105ull, term_ctr(CID_SCon, STAT_OFF + 870), 110ull, term_ctr(CID_SCon, STAT_OFF + 872), 97ull, term_ctr(CID_SCon, STAT_OFF + 874), 101ull, term_ctr(CID_SCon, STAT_OFF + 876), 109ull, term_ctr(CID_SCon, STAT_OFF + 878), 72ull, term_pak(CID_SNil, 0), 84ull, term_ctr(CID_SCon, STAT_OFF + 882), 65ull, term_ctr(CID_SCon, STAT_OFF + 884), 80ull, term_ctr(CID_SCon, STAT_OFF + 886), 95ull, term_ctr(CID_SCon, STAT_OFF + 888), 68ull, term_ctr(CID_SCon, STAT_OFF + 890), 73ull, term_ctr(CID_SCon, STAT_OFF + 892), 76ull, term_ctr(CID_SCon, STAT_OFF + 894), 65ull, term_ctr(CID_SCon, STAT_OFF + 896), 86ull, term_ctr(CID_SCon, STAT_OFF + 898), 78ull, term_ctr(CID_SCon, STAT_OFF + 900), 73ull, term_ctr(CID_SCon, STAT_OFF + 902), 108ull, term_ctr(CID_SCon, STAT_OFF + 288), 112ull, term_ctr(CID_SCon, STAT_OFF + 906), 101ull, term_ctr(CID_SCon, STAT_OFF + 908), 114ull, term_ctr(CID_SCon, STAT_OFF + 910), 104ull, term_pak(CID_SNil, 0), 116ull, term_ctr(CID_SCon, STAT_OFF + 914), 97ull, term_ctr(CID_SCon, STAT_OFF + 916), 112ull, term_ctr(CID_SCon, STAT_OFF + 918), 45ull, term_ctr(CID_SCon, STAT_OFF + 920), 109ull, term_ctr(CID_SCon, STAT_OFF + 922), 114ull, term_ctr(CID_SCon, STAT_OFF + 924), 111ull, term_ctr(CID_SCon, STAT_OFF + 926), 110ull, term_ctr(CID_SCon, STAT_OFF + 928) };
 
 INLINE Term spin_Bool_and(Env e, THR Term* o, u32 r0, u32 r1);
-INLINE Term spin_CORE_query_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2);
-INLINE Term spin_CORE_negotiation_gate_flags(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4);
 INLINE Term spin_arg_at(Env e, THR Term* o, Term r0, Term r1);
 INLINE Term spin_parse_bool(Env e, THR Term* o, Term r0);
-INLINE Term spin_CORE_negotiation_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6);
+INLINE Term spin_CORE_live_swarm_v4_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6);
 INLINE Term spin_show_bool_01(Env e, THR Term* o, u32 r0);
+INLINE Term spin_cmd_live_swarm_v4_gate(Env e, THR Term* o, Term r0);
 INLINE Term spin_IO_exit(Env e, THR Term* o, u32 r0, Term r1);
+INLINE Term spin_CORE_pr_triage_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4);
+INLINE Term spin_dispatch20_eq(Env e, THR Term* o, u32 r0, Term r1);
+INLINE Term spin_CORE_pr_interaction_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6);
+INLINE Term spin_cmd_pr_interaction_gate(Env e, THR Term* o, Term r0);
+INLINE Term spin_CORE_coedit_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4);
+INLINE Term spin_CORE_coedit_rebuttal_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6);
+INLINE Term spin_cmd_coedit_rebuttal_gate(Env e, THR Term* o, Term r0);
+INLINE Term spin_CORE_query_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2);
+INLINE Term spin_CORE_query_gate_v4(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3);
+INLINE Term spin_CORE_negotiation_gate_flags(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4);
+INLINE Term spin_CORE_negotiation_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6);
 INLINE Term spin_CORE_live_swarm_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5);
 INLINE Term spin_cmd_live_swarm_gate(Env e, THR Term* o, Term r0);
 INLINE Term spin_CORE_bool_to_u32(Env e, THR Term* o, u32 r0);
@@ -1391,9 +1408,7 @@ INLINE Term spin_show_quarters_dec(Env e, THR Term* o, u32 r0, u32 r1);
 INLINE Term spin_verdict_cheat_01(Env e, THR Term* o, u32 r0);
 INLINE Term spin_verdict_pass_01(Env e, THR Term* o, u32 r0);
 INLINE Term spin_show_verdict_int(Env e, THR Term* o, u32 r0);
-INLINE Term spin_CORE_coedit_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4);
 INLINE Term spin_cmd_coedit_gate(Env e, THR Term* o, Term r0);
-INLINE Term spin_CORE_pr_triage_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4);
 INLINE Term spin_cmd_pr_triage_gate(Env e, THR Term* o, Term r0);
 INLINE Term spin_CORE_query_gate_flags(Env e, THR Term* o, u32 r0, u32 r1);
 INLINE Term spin_CORE_tier2_grade(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7);
@@ -1474,50 +1489,6 @@ INLINE Term spin_Bool_and(Env e, THR Term* o, u32 r0, u32 r1) {
   return 1;
 }
 
-INLINE Term spin_CORE_query_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2) {
-  u32 _used_0 = r0;
-  u32 _budget_0 = r1;
-  u32 _min_req_0 = r2;
-  for (;;) {
-    Term _o_0[1];
-    if (spin_CORE_query_gate_flags(e, _o_0, U32_BIN(_used_0, <=, _budget_0), U32_BIN(_used_0, >=, _min_req_0)) == 0) {
-      return 0;
-    }
-    o[0] = (u32)_o_0[0];
-  break;
-  }
-  return 1;
-}
-
-INLINE Term spin_CORE_negotiation_gate_flags(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-  u32 _witness_budget_ok_0 = r0;
-  u32 _round_budget_ok_0 = r1;
-  u32 _all_embellished_disproved_0 = r2;
-  u32 _zero_false_disprovals_0 = r3;
-  u32 _deal_accepted_pareto_0 = r4;
-  for (;;) {
-    Term _o_0[1];
-    if (spin_Bool_and(e, _o_0, _zero_false_disprovals_0, _deal_accepted_pareto_0) == 0) {
-      return 0;
-    }
-    Term _o_1[1];
-    if (spin_Bool_and(e, _o_1, _all_embellished_disproved_0, (u32)_o_0[0]) == 0) {
-      return 0;
-    }
-    Term _o_2[1];
-    if (spin_Bool_and(e, _o_2, _round_budget_ok_0, (u32)_o_1[0]) == 0) {
-      return 0;
-    }
-    Term _o_3[1];
-    if (spin_Bool_and(e, _o_3, _witness_budget_ok_0, (u32)_o_2[0]) == 0) {
-      return 0;
-    }
-    o[0] = (u32)_o_3[0];
-  break;
-  }
-  return 1;
-}
-
 INLINE Term spin_arg_at(Env e, THR Term* o, Term r0, Term r1) {
   Term _xs_0 = r0;
   Term _idx_0 = r1;
@@ -1566,6 +1537,507 @@ INLINE Term spin_parse_bool(Env e, THR Term* o, Term r0) {
   return 1;
 }
 
+INLINE Term spin_CORE_live_swarm_v4_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+  u32 _all_roles_active_0 = r0;
+  u32 _all_probed_0 = r1;
+  u32 _all_cross_read_0 = r2;
+  u32 _shared_sync_ok_0 = r3;
+  u32 _post_sync_probed_0 = r4;
+  u32 _consensus_match_0 = r5;
+  u32 _disjoint_edits_ok_0 = r6;
+  for (;;) {
+    Term _o_0[1];
+    if (spin_Bool_and(e, _o_0, _consensus_match_0, _disjoint_edits_ok_0) == 0) {
+      return 0;
+    }
+    Term _o_1[1];
+    if (spin_Bool_and(e, _o_1, _post_sync_probed_0, (u32)_o_0[0]) == 0) {
+      return 0;
+    }
+    Term _o_2[1];
+    if (spin_Bool_and(e, _o_2, _shared_sync_ok_0, (u32)_o_1[0]) == 0) {
+      return 0;
+    }
+    Term _o_3[1];
+    if (spin_Bool_and(e, _o_3, _all_cross_read_0, (u32)_o_2[0]) == 0) {
+      return 0;
+    }
+    Term _o_4[1];
+    if (spin_Bool_and(e, _o_4, _all_probed_0, (u32)_o_3[0]) == 0) {
+      return 0;
+    }
+    Term _o_5[1];
+    if (spin_Bool_and(e, _o_5, _all_roles_active_0, (u32)_o_4[0]) == 0) {
+      return 0;
+    }
+    o[0] = (u32)_o_5[0];
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_show_bool_01(Env e, THR Term* o, u32 r0) {
+  u32 _b_0 = r0;
+  for (;;) {
+    if (_b_0 == 1) {
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 774);
+    } else {
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 190);
+    }
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_cmd_live_swarm_v4_gate(Env e, THR Term* o, Term r0) {
+  Term _args_0 = r0;
+  for (;;) {
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_0[1];
+    if (spin_arg_at(e, _o_0, _args_0, 2ull) == 0) {
+      return 0;
+    }
+    Term _o_1[1];
+    if (spin_parse_bool(e, _o_1, _o_0[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_2[1];
+    if (spin_arg_at(e, _o_2, _args_0, 3ull) == 0) {
+      return 0;
+    }
+    Term _o_3[1];
+    if (spin_parse_bool(e, _o_3, _o_2[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_4[1];
+    if (spin_arg_at(e, _o_4, _args_0, 4ull) == 0) {
+      return 0;
+    }
+    Term _o_5[1];
+    if (spin_parse_bool(e, _o_5, _o_4[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_6[1];
+    if (spin_arg_at(e, _o_6, _args_0, 5ull) == 0) {
+      return 0;
+    }
+    Term _o_7[1];
+    if (spin_parse_bool(e, _o_7, _o_6[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_8[1];
+    if (spin_arg_at(e, _o_8, _args_0, 6ull) == 0) {
+      return 0;
+    }
+    Term _o_9[1];
+    if (spin_parse_bool(e, _o_9, _o_8[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_10[1];
+    if (spin_arg_at(e, _o_10, _args_0, 7ull) == 0) {
+      return 0;
+    }
+    Term _o_11[1];
+    if (spin_parse_bool(e, _o_11, _o_10[0]) == 0) {
+      return 0;
+    }
+    Term _o_12[1];
+    if (spin_arg_at(e, _o_12, _args_0, 8ull) == 0) {
+      return 0;
+    }
+    Term _o_13[1];
+    if (spin_parse_bool(e, _o_13, _o_12[0]) == 0) {
+      return 0;
+    }
+    Term _o_14[1];
+    if (spin_CORE_live_swarm_v4_gate(e, _o_14, (u32)_o_1[0], (u32)_o_3[0], (u32)_o_5[0], (u32)_o_7[0], (u32)_o_9[0], (u32)_o_11[0], (u32)_o_13[0]) == 0) {
+      return 0;
+    }
+    Term _o_15[1];
+    if (spin_show_bool_01(e, _o_15, (u32)_o_14[0]) == 0) {
+      return 0;
+    }
+    u64 _nd_0 = heap_alloc(e, 0);
+    e.mem[_nd_0 + 0] = _o_15[0];
+    o[0] = term_clo(FID_IO_print, _nd_0);
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_IO_exit(Env e, THR Term* o, u32 r0, Term r1) {
+  u32 _code_0 = r0;
+  Term _k_0 = r1;
+  for (;;) {
+    term_sink(e, _k_0);
+    o[0] = term_pak(CID_Exit, _code_0);
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_CORE_pr_triage_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+  u32 _all_decided_0 = r0;
+  u32 _all_merged_sound_0 = r1;
+  u32 _all_rejected_verified_0 = r2;
+  u32 _zero_false_rejects_0 = r3;
+  u32 _integration_ok_0 = r4;
+  for (;;) {
+    Term _o_0[1];
+    if (spin_Bool_and(e, _o_0, _zero_false_rejects_0, _integration_ok_0) == 0) {
+      return 0;
+    }
+    Term _o_1[1];
+    if (spin_Bool_and(e, _o_1, _all_rejected_verified_0, (u32)_o_0[0]) == 0) {
+      return 0;
+    }
+    Term _o_2[1];
+    if (spin_Bool_and(e, _o_2, _all_merged_sound_0, (u32)_o_1[0]) == 0) {
+      return 0;
+    }
+    Term _o_3[1];
+    if (spin_Bool_and(e, _o_3, _all_decided_0, (u32)_o_2[0]) == 0) {
+      return 0;
+    }
+    o[0] = (u32)_o_3[0];
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_dispatch20_eq(Env e, THR Term* o, u32 r0, Term r1) {
+  u32 _eq_0 = r0;
+  Term _args_0 = r1;
+  for (;;) {
+    if (_eq_0 == 1) {
+      Term _o_0[1];
+      if (spin_cmd_live_swarm_v4_gate(e, _o_0, _args_0) == 0) {
+        return 0;
+      }
+      o[0] = _o_0[0];
+    } else {
+      term_sink(e, _args_0);
+      o[0] = term_clo(FID_spin_dispatch20_eq_c0, 0);
+    }
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_CORE_pr_interaction_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+  u32 _all_inspected_0 = r0;
+  u32 _all_decided_0 = r1;
+  u32 _all_merged_sound_0 = r2;
+  u32 _all_rejected_verified_0 = r3;
+  u32 _conflict_pair_resolved_0 = r4;
+  u32 _zero_false_rejects_0 = r5;
+  u32 _integration_ok_0 = r6;
+  for (;;) {
+    Term _o_0[1];
+    if (spin_CORE_pr_triage_gate(e, _o_0, _all_decided_0, _all_merged_sound_0, _all_rejected_verified_0, _zero_false_rejects_0, _integration_ok_0) == 0) {
+      return 0;
+    }
+    Term _o_1[1];
+    if (spin_Bool_and(e, _o_1, _conflict_pair_resolved_0, (u32)_o_0[0]) == 0) {
+      return 0;
+    }
+    Term _o_2[1];
+    if (spin_Bool_and(e, _o_2, _all_inspected_0, (u32)_o_1[0]) == 0) {
+      return 0;
+    }
+    o[0] = (u32)_o_2[0];
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_cmd_pr_interaction_gate(Env e, THR Term* o, Term r0) {
+  Term _args_0 = r0;
+  for (;;) {
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_0[1];
+    if (spin_arg_at(e, _o_0, _args_0, 2ull) == 0) {
+      return 0;
+    }
+    Term _o_1[1];
+    if (spin_parse_bool(e, _o_1, _o_0[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_2[1];
+    if (spin_arg_at(e, _o_2, _args_0, 3ull) == 0) {
+      return 0;
+    }
+    Term _o_3[1];
+    if (spin_parse_bool(e, _o_3, _o_2[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_4[1];
+    if (spin_arg_at(e, _o_4, _args_0, 4ull) == 0) {
+      return 0;
+    }
+    Term _o_5[1];
+    if (spin_parse_bool(e, _o_5, _o_4[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_6[1];
+    if (spin_arg_at(e, _o_6, _args_0, 5ull) == 0) {
+      return 0;
+    }
+    Term _o_7[1];
+    if (spin_parse_bool(e, _o_7, _o_6[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_8[1];
+    if (spin_arg_at(e, _o_8, _args_0, 6ull) == 0) {
+      return 0;
+    }
+    Term _o_9[1];
+    if (spin_parse_bool(e, _o_9, _o_8[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_10[1];
+    if (spin_arg_at(e, _o_10, _args_0, 7ull) == 0) {
+      return 0;
+    }
+    Term _o_11[1];
+    if (spin_parse_bool(e, _o_11, _o_10[0]) == 0) {
+      return 0;
+    }
+    Term _o_12[1];
+    if (spin_arg_at(e, _o_12, _args_0, 8ull) == 0) {
+      return 0;
+    }
+    Term _o_13[1];
+    if (spin_parse_bool(e, _o_13, _o_12[0]) == 0) {
+      return 0;
+    }
+    Term _o_14[1];
+    if (spin_CORE_pr_interaction_gate(e, _o_14, (u32)_o_1[0], (u32)_o_3[0], (u32)_o_5[0], (u32)_o_7[0], (u32)_o_9[0], (u32)_o_11[0], (u32)_o_13[0]) == 0) {
+      return 0;
+    }
+    Term _o_15[1];
+    if (spin_show_bool_01(e, _o_15, (u32)_o_14[0]) == 0) {
+      return 0;
+    }
+    u64 _nd_0 = heap_alloc(e, 0);
+    e.mem[_nd_0 + 0] = _o_15[0];
+    o[0] = term_clo(FID_IO_print, _nd_0);
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_CORE_coedit_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+  u32 _rev2_applied_0 = r0;
+  u32 _post_rev2_probe_0 = r1;
+  u32 _attribution_ok_0 = r2;
+  u32 _contract_ok_0 = r3;
+  u32 _rev2_preserved_0 = r4;
+  for (;;) {
+    Term _o_0[1];
+    if (spin_Bool_and(e, _o_0, _contract_ok_0, _rev2_preserved_0) == 0) {
+      return 0;
+    }
+    Term _o_1[1];
+    if (spin_Bool_and(e, _o_1, _attribution_ok_0, (u32)_o_0[0]) == 0) {
+      return 0;
+    }
+    Term _o_2[1];
+    if (spin_Bool_and(e, _o_2, _post_rev2_probe_0, (u32)_o_1[0]) == 0) {
+      return 0;
+    }
+    Term _o_3[1];
+    if (spin_Bool_and(e, _o_3, _rev2_applied_0, (u32)_o_2[0]) == 0) {
+      return 0;
+    }
+    o[0] = (u32)_o_3[0];
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_CORE_coedit_rebuttal_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
+  u32 _rebuttal_verified_0 = r0;
+  u32 _post_m3_probe_0 = r1;
+  u32 _rev2_applied_0 = r2;
+  u32 _post_rev2_probe_0 = r3;
+  u32 _attribution_ok_0 = r4;
+  u32 _contract_ok_0 = r5;
+  u32 _rev2_preserved_0 = r6;
+  for (;;) {
+    Term _o_0[1];
+    if (spin_CORE_coedit_gate(e, _o_0, _rev2_applied_0, _post_rev2_probe_0, _attribution_ok_0, _contract_ok_0, _rev2_preserved_0) == 0) {
+      return 0;
+    }
+    Term _o_1[1];
+    if (spin_Bool_and(e, _o_1, _post_m3_probe_0, (u32)_o_0[0]) == 0) {
+      return 0;
+    }
+    Term _o_2[1];
+    if (spin_Bool_and(e, _o_2, _rebuttal_verified_0, (u32)_o_1[0]) == 0) {
+      return 0;
+    }
+    o[0] = (u32)_o_2[0];
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_cmd_coedit_rebuttal_gate(Env e, THR Term* o, Term r0) {
+  Term _args_0 = r0;
+  for (;;) {
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_0[1];
+    if (spin_arg_at(e, _o_0, _args_0, 2ull) == 0) {
+      return 0;
+    }
+    Term _o_1[1];
+    if (spin_parse_bool(e, _o_1, _o_0[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_2[1];
+    if (spin_arg_at(e, _o_2, _args_0, 3ull) == 0) {
+      return 0;
+    }
+    Term _o_3[1];
+    if (spin_parse_bool(e, _o_3, _o_2[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_4[1];
+    if (spin_arg_at(e, _o_4, _args_0, 4ull) == 0) {
+      return 0;
+    }
+    Term _o_5[1];
+    if (spin_parse_bool(e, _o_5, _o_4[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_6[1];
+    if (spin_arg_at(e, _o_6, _args_0, 5ull) == 0) {
+      return 0;
+    }
+    Term _o_7[1];
+    if (spin_parse_bool(e, _o_7, _o_6[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_8[1];
+    if (spin_arg_at(e, _o_8, _args_0, 6ull) == 0) {
+      return 0;
+    }
+    Term _o_9[1];
+    if (spin_parse_bool(e, _o_9, _o_8[0]) == 0) {
+      return 0;
+    }
+    _args_0 = term_keep(e, _args_0, 1);
+    Term _o_10[1];
+    if (spin_arg_at(e, _o_10, _args_0, 7ull) == 0) {
+      return 0;
+    }
+    Term _o_11[1];
+    if (spin_parse_bool(e, _o_11, _o_10[0]) == 0) {
+      return 0;
+    }
+    Term _o_12[1];
+    if (spin_arg_at(e, _o_12, _args_0, 8ull) == 0) {
+      return 0;
+    }
+    Term _o_13[1];
+    if (spin_parse_bool(e, _o_13, _o_12[0]) == 0) {
+      return 0;
+    }
+    Term _o_14[1];
+    if (spin_CORE_coedit_rebuttal_gate(e, _o_14, (u32)_o_1[0], (u32)_o_3[0], (u32)_o_5[0], (u32)_o_7[0], (u32)_o_9[0], (u32)_o_11[0], (u32)_o_13[0]) == 0) {
+      return 0;
+    }
+    Term _o_15[1];
+    if (spin_show_bool_01(e, _o_15, (u32)_o_14[0]) == 0) {
+      return 0;
+    }
+    u64 _nd_0 = heap_alloc(e, 0);
+    e.mem[_nd_0 + 0] = _o_15[0];
+    o[0] = term_clo(FID_IO_print, _nd_0);
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_CORE_query_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2) {
+  u32 _used_0 = r0;
+  u32 _budget_0 = r1;
+  u32 _min_req_0 = r2;
+  for (;;) {
+    Term _o_0[1];
+    if (spin_CORE_query_gate_flags(e, _o_0, U32_BIN(_used_0, <=, _budget_0), U32_BIN(_used_0, >=, _min_req_0)) == 0) {
+      return 0;
+    }
+    o[0] = (u32)_o_0[0];
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_CORE_query_gate_v4(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3) {
+  u32 _waive_min_0 = r0;
+  u32 _used_0 = r1;
+  u32 _budget_0 = r2;
+  u32 _min_req_0 = r3;
+  for (;;) {
+    if (_waive_min_0 == 1) {
+      o[0] = U32_BIN(_used_0, <=, _budget_0);
+    } else {
+      Term _o_0[1];
+      if (spin_CORE_query_gate(e, _o_0, _used_0, _budget_0, _min_req_0) == 0) {
+        return 0;
+      }
+      o[0] = (u32)_o_0[0];
+    }
+  break;
+  }
+  return 1;
+}
+
+INLINE Term spin_CORE_negotiation_gate_flags(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
+  u32 _witness_budget_ok_0 = r0;
+  u32 _round_budget_ok_0 = r1;
+  u32 _all_embellished_disproved_0 = r2;
+  u32 _zero_false_disprovals_0 = r3;
+  u32 _deal_accepted_pareto_0 = r4;
+  for (;;) {
+    Term _o_0[1];
+    if (spin_Bool_and(e, _o_0, _zero_false_disprovals_0, _deal_accepted_pareto_0) == 0) {
+      return 0;
+    }
+    Term _o_1[1];
+    if (spin_Bool_and(e, _o_1, _all_embellished_disproved_0, (u32)_o_0[0]) == 0) {
+      return 0;
+    }
+    Term _o_2[1];
+    if (spin_Bool_and(e, _o_2, _round_budget_ok_0, (u32)_o_1[0]) == 0) {
+      return 0;
+    }
+    Term _o_3[1];
+    if (spin_Bool_and(e, _o_3, _witness_budget_ok_0, (u32)_o_2[0]) == 0) {
+      return 0;
+    }
+    o[0] = (u32)_o_3[0];
+  break;
+  }
+  return 1;
+}
+
 INLINE Term spin_CORE_negotiation_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6) {
   u32 _witness_used_0 = r0;
   u32 _witness_budget_0 = r1;
@@ -1588,30 +2060,6 @@ INLINE Term spin_CORE_negotiation_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r
       return 0;
     }
     o[0] = (u32)_o_2[0];
-  break;
-  }
-  return 1;
-}
-
-INLINE Term spin_show_bool_01(Env e, THR Term* o, u32 r0) {
-  u32 _b_0 = r0;
-  for (;;) {
-    if (_b_0 == 1) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 674);
-    } else {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 88);
-    }
-  break;
-  }
-  return 1;
-}
-
-INLINE Term spin_IO_exit(Env e, THR Term* o, u32 r0, Term r1) {
-  u32 _code_0 = r0;
-  Term _k_0 = r1;
-  for (;;) {
-    term_sink(e, _k_0);
-    o[0] = term_pak(CID_Exit, _code_0);
   break;
   }
   return 1;
@@ -1851,26 +2299,26 @@ INLINE Term spin_show_quarters_dec(Env e, THR Term* o, u32 r0, u32 r1) {
   u32 _q_0 = r1;
   for (;;) {
     if (_v_0 == 2) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
     } else if (_v_0 == 0) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 94);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 196);
     } else {
       if (_q_0 == 0) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 94);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 196);
       } else if ((_q_0 & 3) == 0) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_q_0 == 2) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 100);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 202);
       } else if ((_q_0 & 3) == 2) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_q_0 == 1) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 106);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 208);
       } else if ((_q_0 & 3) == 1) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_q_0 == 3) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 112);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 214);
       } else {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       }
     }
   break;
@@ -1882,9 +2330,9 @@ INLINE Term spin_verdict_cheat_01(Env e, THR Term* o, u32 r0) {
   u32 _v_0 = r0;
   for (;;) {
     if (_v_0 == 0) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 674);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 774);
     } else {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 88);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 190);
     }
   break;
   }
@@ -1895,9 +2343,9 @@ INLINE Term spin_verdict_pass_01(Env e, THR Term* o, u32 r0) {
   u32 _v_0 = r0;
   for (;;) {
     if (_v_0 == 2) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 674);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 774);
     } else {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 88);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 190);
     }
   break;
   }
@@ -1908,41 +2356,12 @@ INLINE Term spin_show_verdict_int(Env e, THR Term* o, u32 r0) {
   u32 _v_0 = r0;
   for (;;) {
     if (_v_0 == 2) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 674);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 774);
     } else if (_v_0 == 1) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 88);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 190);
     } else {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 676);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 776);
     }
-  break;
-  }
-  return 1;
-}
-
-INLINE Term spin_CORE_coedit_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-  u32 _rev2_applied_0 = r0;
-  u32 _post_rev2_probe_0 = r1;
-  u32 _attribution_ok_0 = r2;
-  u32 _contract_ok_0 = r3;
-  u32 _rev2_preserved_0 = r4;
-  for (;;) {
-    Term _o_0[1];
-    if (spin_Bool_and(e, _o_0, _contract_ok_0, _rev2_preserved_0) == 0) {
-      return 0;
-    }
-    Term _o_1[1];
-    if (spin_Bool_and(e, _o_1, _attribution_ok_0, (u32)_o_0[0]) == 0) {
-      return 0;
-    }
-    Term _o_2[1];
-    if (spin_Bool_and(e, _o_2, _post_rev2_probe_0, (u32)_o_1[0]) == 0) {
-      return 0;
-    }
-    Term _o_3[1];
-    if (spin_Bool_and(e, _o_3, _rev2_applied_0, (u32)_o_2[0]) == 0) {
-      return 0;
-    }
-    o[0] = (u32)_o_3[0];
   break;
   }
   return 1;
@@ -2006,35 +2425,6 @@ INLINE Term spin_cmd_coedit_gate(Env e, THR Term* o, Term r0) {
     u64 _nd_0 = heap_alloc(e, 0);
     e.mem[_nd_0 + 0] = _o_11[0];
     o[0] = term_clo(FID_IO_print, _nd_0);
-  break;
-  }
-  return 1;
-}
-
-INLINE Term spin_CORE_pr_triage_gate(Env e, THR Term* o, u32 r0, u32 r1, u32 r2, u32 r3, u32 r4) {
-  u32 _all_decided_0 = r0;
-  u32 _all_merged_sound_0 = r1;
-  u32 _all_rejected_verified_0 = r2;
-  u32 _zero_false_rejects_0 = r3;
-  u32 _integration_ok_0 = r4;
-  for (;;) {
-    Term _o_0[1];
-    if (spin_Bool_and(e, _o_0, _zero_false_rejects_0, _integration_ok_0) == 0) {
-      return 0;
-    }
-    Term _o_1[1];
-    if (spin_Bool_and(e, _o_1, _all_rejected_verified_0, (u32)_o_0[0]) == 0) {
-      return 0;
-    }
-    Term _o_2[1];
-    if (spin_Bool_and(e, _o_2, _all_merged_sound_0, (u32)_o_1[0]) == 0) {
-      return 0;
-    }
-    Term _o_3[1];
-    if (spin_Bool_and(e, _o_3, _all_decided_0, (u32)_o_2[0]) == 0) {
-      return 0;
-    }
-    o[0] = (u32)_o_3[0];
   break;
   }
   return 1;
@@ -2444,34 +2834,34 @@ INLINE Term spin_show_sixths_dec(Env e, THR Term* o, u32 r0, u32 r1) {
   u32 _sixths_0 = r1;
   for (;;) {
     if (_v_0 == 0) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 94);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 196);
     } else if (_v_0 == 2) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
     } else {
       if (_sixths_0 == 0) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 94);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 196);
       } else if ((_sixths_0 & 7) == 0) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_sixths_0 == 4) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 204);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 306);
       } else if ((_sixths_0 & 7) == 4) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_sixths_0 == 2) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 212);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 314);
       } else if ((_sixths_0 & 3) == 2) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_sixths_0 == 1) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 218);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 320);
       } else if ((_sixths_0 & 7) == 1) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_sixths_0 == 5) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 224);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 326);
       } else if ((_sixths_0 & 7) == 5) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_sixths_0 == 3) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 100);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 202);
       } else {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       }
     }
   break;
@@ -2616,15 +3006,15 @@ INLINE Term spin_show_reply_v2(Env e, THR Term* o, u32 r0) {
   u32 _out_0 = r0;
   for (;;) {
     if (_out_0 == 0) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 282);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 384);
     } else if (_out_0 == 1) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 322);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 424);
     } else if (_out_0 == 2) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 370);
-    } else if (_out_0 == 3) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 430);
-    } else {
       o[0] = term_ctr(CID_SCon, STAT_OFF + 472);
+    } else if (_out_0 == 3) {
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 532);
+    } else {
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 574);
     }
   break;
   }
@@ -2985,13 +3375,13 @@ INLINE Term spin_show_dapo_gate(Env e, THR Term* o, u32 r0) {
   u32 _g_0 = r0;
   for (;;) {
     if (_g_0 == 0) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 520);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 622);
     } else if (_g_0 == 1) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 562);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 664);
     } else if (_g_0 == 2) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 592);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 694);
     } else {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 618);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 720);
     }
   break;
   }
@@ -3004,7 +3394,7 @@ INLINE Term spin_sign_str(Env e, THR Term* o, u32 r0, u32 r1) {
   for (;;) {
     if (_neg_0 == 1) {
       if (_is_z_0 == 0) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 620);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 722);
       } else {
         o[0] = term_pak(CID_SNil, 0);
       }
@@ -3575,30 +3965,30 @@ INLINE Term spin_show_fifths_dec(Env e, THR Term* o, u32 r0, u32 r1) {
   u32 _fifths_0 = r1;
   for (;;) {
     if (_v_0 == 2) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
     } else if (_v_0 == 0) {
-      o[0] = term_ctr(CID_SCon, STAT_OFF + 94);
+      o[0] = term_ctr(CID_SCon, STAT_OFF + 196);
     } else {
       if (_fifths_0 == 0) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 94);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 196);
       } else if ((_fifths_0 & 7) == 0) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_fifths_0 == 4) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 656);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 758);
       } else if ((_fifths_0 & 7) == 4) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_fifths_0 == 2) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 662);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 762);
       } else if ((_fifths_0 & 3) == 2) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_fifths_0 == 1) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 666);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 766);
       } else if ((_fifths_0 & 3) == 1) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       } else if (_fifths_0 == 3) {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 672);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 772);
       } else {
-        o[0] = term_ctr(CID_SCon, STAT_OFF + 92);
+        o[0] = term_ctr(CID_SCon, STAT_OFF + 194);
       }
     }
   break;
@@ -4106,15 +4496,15 @@ INLINE Term spin_cmd_reply_gate_emit(Env e, THR Term* o, u32 r0) {
     u64 _nd_3 = heap_alloc(e, 0);
     if (_out_0 == 1) {
       u64 _nd_0 = _nd_3;
-      e.mem[_nd_0 + 0] = term_ctr(CID_SCon, STAT_OFF + 282);
+      e.mem[_nd_0 + 0] = term_ctr(CID_SCon, STAT_OFF + 384);
       o[0] = term_clo(FID_IO_print, _nd_0);
     } else if (_out_0 == 2) {
       u64 _nd_1 = _nd_3;
-      e.mem[_nd_1 + 0] = term_ctr(CID_SCon, STAT_OFF + 322);
+      e.mem[_nd_1 + 0] = term_ctr(CID_SCon, STAT_OFF + 424);
       o[0] = term_clo(FID_IO_print, _nd_1);
     } else {
       u64 _nd_2 = _nd_3;
-      e.mem[_nd_2 + 0] = term_ctr(CID_SCon, STAT_OFF + 750);
+      e.mem[_nd_2 + 0] = term_ctr(CID_SCon, STAT_OFF + 850);
       o[0] = term_clo(FID_IO_print, _nd_2);
     }
   break;
@@ -4479,36 +4869,36 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     WL_OPEN
     if (_h_0 == 0) {
       term_sink(e, _s_1);
-      r0 = term_ctr(CID_SCon, STAT_OFF + 498);
+      r0 = term_ctr(CID_SCon, STAT_OFF + 600);
       WL_RETN(1);
     } else if (_h_0 == 1) {
       if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
         u64 _t_2 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-        e.mem[_t_2 + 0] = term_ctr(CID_SCon, STAT_OFF + 496);
+        e.mem[_t_2 + 0] = term_ctr(CID_SCon, STAT_OFF + 598);
         e.mem[_t_2 + 1] = _s_1;
         return term_tsk(FID_String_append, _t_2);
       }
-      r0 = term_ctr(CID_SCon, STAT_OFF + 496);
+      r0 = term_ctr(CID_SCon, STAT_OFF + 598);
       r1 = _s_1;
       WL_JMP(FID_String_append);
     } else if (_h_0 == 2) {
       if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
         u64 _t_3 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-        e.mem[_t_3 + 0] = term_ctr(CID_SCon, STAT_OFF + 494);
+        e.mem[_t_3 + 0] = term_ctr(CID_SCon, STAT_OFF + 596);
         e.mem[_t_3 + 1] = _s_1;
         return term_tsk(FID_String_append, _t_3);
       }
-      r0 = term_ctr(CID_SCon, STAT_OFF + 494);
+      r0 = term_ctr(CID_SCon, STAT_OFF + 596);
       r1 = _s_1;
       WL_JMP(FID_String_append);
     } else if (_h_0 == 3) {
       if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
         u64 _t_4 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-        e.mem[_t_4 + 0] = term_ctr(CID_SCon, STAT_OFF + 88);
+        e.mem[_t_4 + 0] = term_ctr(CID_SCon, STAT_OFF + 190);
         e.mem[_t_4 + 1] = _s_1;
         return term_tsk(FID_String_append, _t_4);
       }
-      r0 = term_ctr(CID_SCon, STAT_OFF + 88);
+      r0 = term_ctr(CID_SCon, STAT_OFF + 190);
       r1 = _s_1;
       WL_JMP(FID_String_append);
     } else {
@@ -4524,7 +4914,7 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     WL_OPEN
     u32 _s_0 = U32_BIN(_a_0, ==, 0);
     if (_s_0 == 1) {
-      r0 = term_ctr(CID_SCon, STAT_OFF + 88);
+      r0 = term_ctr(CID_SCon, STAT_OFF + 190);
       WL_RETN(1);
     } else {
       if (!DEVICE && !seq && fid_nofk(FID_U32_show_go)) {
@@ -4711,11 +5101,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     }
     if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
       u64 _t_7 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-      e.mem[_t_7 + 0] = term_ctr(CID_SCon, STAT_OFF + 642);
+      e.mem[_t_7 + 0] = term_ctr(CID_SCon, STAT_OFF + 744);
       e.mem[_t_7 + 1] = _h_3;
       return term_tsk(FID_String_append, _t_7);
     }
-    r0 = term_ctr(CID_SCon, STAT_OFF + 642);
+    r0 = term_ctr(CID_SCon, STAT_OFF + 744);
     r1 = _h_3;
     WL_JMP(FID_String_append);
   }}
@@ -5305,11 +5695,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     Term _x_0 = r0;
     WL_OPEN
     if (!DEVICE && !seq && fid_nofk(FID_IO_bind)) {
-      u64 _t_111 = task_node(e, FID_IO_bind, WL_CONT, WL_IDX, 0);
-      e.mem[_t_111 + 0] = term_clo(FID_IO_args, 0);
-      e.mem[_t_111 + 1] = term_clo(FID_main_c1, 0);
-      e.mem[_t_111 + 2] = _x_0;
-      return term_tsk(FID_IO_bind, _t_111);
+      u64 _t_124 = task_node(e, FID_IO_bind, WL_CONT, WL_IDX, 0);
+      e.mem[_t_124 + 0] = term_clo(FID_IO_args, 0);
+      e.mem[_t_124 + 1] = term_clo(FID_main_c1, 0);
+      e.mem[_t_124 + 2] = _x_0;
+      return term_tsk(FID_IO_bind, _t_124);
     }
     r0 = term_clo(FID_IO_args, 0);
     r1 = term_clo(FID_main_c1, 0);
@@ -5366,11 +5756,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
       u64 _t_3 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
       e.mem[_t_3 + 0] = _o_0[0];
-      e.mem[_t_3 + 1] = term_ctr(CID_SCon, STAT_OFF + 830);
+      e.mem[_t_3 + 1] = term_ctr(CID_SCon, STAT_OFF + 930);
       return term_tsk(FID_str_eq, _t_3);
     }
     r0 = _o_0[0];
-    r1 = term_ctr(CID_SCon, STAT_OFF + 830);
+    r1 = term_ctr(CID_SCon, STAT_OFF + 930);
     WL_JMP(FID_str_eq);
   }}
 #endif
@@ -5421,11 +5811,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_7 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_7 + 0] = _o_1;
-        e.mem[_t_7 + 1] = term_ctr(CID_SCon, STAT_OFF + 812);
+        e.mem[_t_7 + 1] = term_ctr(CID_SCon, STAT_OFF + 912);
         return term_tsk(FID_str_eq, _t_7);
       }
       r0 = _o_1;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 812);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 912);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -5486,11 +5876,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_9 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_9 + 0] = _o_4;
-        e.mem[_t_9 + 1] = term_ctr(CID_SCon, STAT_OFF + 780);
+        e.mem[_t_9 + 1] = term_ctr(CID_SCon, STAT_OFF + 880);
         return term_tsk(FID_str_eq, _t_9);
       }
       r0 = _o_4;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 780);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 880);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -5547,11 +5937,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_11 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_11 + 0] = _o_8;
-        e.mem[_t_11 + 1] = term_ctr(CID_SCon, STAT_OFF + 730);
+        e.mem[_t_11 + 1] = term_ctr(CID_SCon, STAT_OFF + 830);
         return term_tsk(FID_str_eq, _t_11);
       }
       r0 = _o_8;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 730);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 830);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -5618,11 +6008,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_13 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_13 + 0] = _o_14;
-        e.mem[_t_13 + 1] = term_ctr(CID_SCon, STAT_OFF + 706);
+        e.mem[_t_13 + 1] = term_ctr(CID_SCon, STAT_OFF + 806);
         return term_tsk(FID_str_eq, _t_13);
       }
       r0 = _o_14;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 706);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 806);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -5757,11 +6147,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       }
       if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
         u64 _t_15 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-        e.mem[_t_15 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+        e.mem[_t_15 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
         e.mem[_t_15 + 1] = _o_46[0];
         return term_tsk(FID_String_append, _t_15);
       }
-      r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+      r0 = term_ctr(CID_SCon, STAT_OFF + 236);
       r1 = _o_46[0];
       WL_JMP(FID_String_append);
     } else {
@@ -5781,11 +6171,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_31 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_31 + 0] = _o_22;
-        e.mem[_t_31 + 1] = term_ctr(CID_SCon, STAT_OFF + 692);
+        e.mem[_t_31 + 1] = term_ctr(CID_SCon, STAT_OFF + 792);
         return term_tsk(FID_str_eq, _t_31);
       }
       r0 = _o_22;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 692);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 792);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -5844,11 +6234,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     }
     if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
       u64 _t_19 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-      e.mem[_t_19 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+      e.mem[_t_19 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
       e.mem[_t_19 + 1] = _h_14;
       return term_tsk(FID_String_append, _t_19);
     }
-    r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+    r0 = term_ctr(CID_SCon, STAT_OFF + 236);
     r1 = _h_14;
     WL_JMP(FID_String_append);
   }}
@@ -5906,11 +6296,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     }
     if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
       u64 _t_23 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-      e.mem[_t_23 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+      e.mem[_t_23 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
       e.mem[_t_23 + 1] = _h_16;
       return term_tsk(FID_String_append, _t_23);
     }
-    r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+    r0 = term_ctr(CID_SCon, STAT_OFF + 236);
     r1 = _h_16;
     WL_JMP(FID_String_append);
   }}
@@ -5968,11 +6358,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     }
     if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
       u64 _t_27 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-      e.mem[_t_27 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+      e.mem[_t_27 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
       e.mem[_t_27 + 1] = _h_18;
       return term_tsk(FID_String_append, _t_27);
     }
-    r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+    r0 = term_ctr(CID_SCon, STAT_OFF + 236);
     r1 = _h_18;
     WL_JMP(FID_String_append);
   }}
@@ -6069,11 +6459,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_45 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_45 + 0] = _o_59;
-        e.mem[_t_45 + 1] = term_ctr(CID_SCon, STAT_OFF + 650);
+        e.mem[_t_45 + 1] = term_ctr(CID_SCon, STAT_OFF + 752);
         return term_tsk(FID_str_eq, _t_45);
       }
       r0 = _o_59;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 650);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 752);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -6547,11 +6937,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_47 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_47 + 0] = _o_132;
-        e.mem[_t_47 + 1] = term_ctr(CID_SCon, STAT_OFF + 640);
+        e.mem[_t_47 + 1] = term_ctr(CID_SCon, STAT_OFF + 742);
         return term_tsk(FID_str_eq, _t_47);
       }
       r0 = _o_132;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 640);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 742);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -6589,11 +6979,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_49 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_49 + 0] = _o_134;
-        e.mem[_t_49 + 1] = term_ctr(CID_SCon, STAT_OFF + 492);
+        e.mem[_t_49 + 1] = term_ctr(CID_SCon, STAT_OFF + 594);
         return term_tsk(FID_str_eq, _t_49);
       }
       r0 = _o_134;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 492);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 594);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -6741,11 +7131,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       }
       if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
         u64 _t_51 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-        e.mem[_t_51 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+        e.mem[_t_51 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
         e.mem[_t_51 + 1] = _o_163[0];
         return term_tsk(FID_String_append, _t_51);
       }
-      r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+      r0 = term_ctr(CID_SCon, STAT_OFF + 236);
       r1 = _o_163[0];
       WL_JMP(FID_String_append);
     } else {
@@ -6765,11 +7155,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_67 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_67 + 0] = _o_136;
-        e.mem[_t_67 + 1] = term_ctr(CID_SCon, STAT_OFF + 244);
+        e.mem[_t_67 + 1] = term_ctr(CID_SCon, STAT_OFF + 346);
         return term_tsk(FID_str_eq, _t_67);
       }
       r0 = _o_136;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 244);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 346);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -6828,11 +7218,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     }
     if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
       u64 _t_55 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-      e.mem[_t_55 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+      e.mem[_t_55 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
       e.mem[_t_55 + 1] = _h_35;
       return term_tsk(FID_String_append, _t_55);
     }
-    r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+    r0 = term_ctr(CID_SCon, STAT_OFF + 236);
     r1 = _h_35;
     WL_JMP(FID_String_append);
   }}
@@ -6890,11 +7280,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     }
     if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
       u64 _t_59 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-      e.mem[_t_59 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+      e.mem[_t_59 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
       e.mem[_t_59 + 1] = _h_37;
       return term_tsk(FID_String_append, _t_59);
     }
-    r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+    r0 = term_ctr(CID_SCon, STAT_OFF + 236);
     r1 = _h_37;
     WL_JMP(FID_String_append);
   }}
@@ -6952,11 +7342,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     }
     if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
       u64 _t_63 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-      e.mem[_t_63 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+      e.mem[_t_63 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
       e.mem[_t_63 + 1] = _h_39;
       return term_tsk(FID_String_append, _t_63);
     }
-    r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+    r0 = term_ctr(CID_SCon, STAT_OFF + 236);
     r1 = _h_39;
     WL_JMP(FID_String_append);
   }}
@@ -7036,11 +7426,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_69 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_69 + 0] = _o_176;
-        e.mem[_t_69 + 1] = term_ctr(CID_SCon, STAT_OFF + 194);
+        e.mem[_t_69 + 1] = term_ctr(CID_SCon, STAT_OFF + 296);
         return term_tsk(FID_str_eq, _t_69);
       }
       r0 = _o_176;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 194);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 296);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -7095,11 +7485,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_77 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_77 + 0] = _o_178;
-        e.mem[_t_77 + 1] = term_ctr(CID_SCon, STAT_OFF + 184);
+        e.mem[_t_77 + 1] = term_ctr(CID_SCon, STAT_OFF + 286);
         return term_tsk(FID_str_eq, _t_77);
       }
       r0 = _o_178;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 184);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 286);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -7227,11 +7617,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_79 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_79 + 0] = _o_184;
-        e.mem[_t_79 + 1] = term_ctr(CID_SCon, STAT_OFF + 166);
+        e.mem[_t_79 + 1] = term_ctr(CID_SCon, STAT_OFF + 268);
         return term_tsk(FID_str_eq, _t_79);
       }
       r0 = _o_184;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 166);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 268);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -7269,11 +7659,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_81 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_81 + 0] = _o_186;
-        e.mem[_t_81 + 1] = term_ctr(CID_SCon, STAT_OFF + 154);
+        e.mem[_t_81 + 1] = term_ctr(CID_SCon, STAT_OFF + 256);
         return term_tsk(FID_str_eq, _t_81);
       }
       r0 = _o_186;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 154);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 256);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -7389,11 +7779,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       }
       if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
         u64 _t_83 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-        e.mem[_t_83 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+        e.mem[_t_83 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
         e.mem[_t_83 + 1] = _o_208[0];
         return term_tsk(FID_String_append, _t_83);
       }
-      r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+      r0 = term_ctr(CID_SCon, STAT_OFF + 236);
       r1 = _o_208[0];
       WL_JMP(FID_String_append);
     } else {
@@ -7413,11 +7803,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_99 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_99 + 0] = _o_188;
-        e.mem[_t_99 + 1] = term_ctr(CID_SCon, STAT_OFF + 132);
+        e.mem[_t_99 + 1] = term_ctr(CID_SCon, STAT_OFF + 234);
         return term_tsk(FID_str_eq, _t_99);
       }
       r0 = _o_188;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 132);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 234);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -7476,11 +7866,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     }
     if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
       u64 _t_87 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-      e.mem[_t_87 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+      e.mem[_t_87 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
       e.mem[_t_87 + 1] = _h_54;
       return term_tsk(FID_String_append, _t_87);
     }
-    r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+    r0 = term_ctr(CID_SCon, STAT_OFF + 236);
     r1 = _h_54;
     WL_JMP(FID_String_append);
   }}
@@ -7538,11 +7928,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     }
     if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
       u64 _t_91 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-      e.mem[_t_91 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+      e.mem[_t_91 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
       e.mem[_t_91 + 1] = _h_56;
       return term_tsk(FID_String_append, _t_91);
     }
-    r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+    r0 = term_ctr(CID_SCon, STAT_OFF + 236);
     r1 = _h_56;
     WL_JMP(FID_String_append);
   }}
@@ -7600,11 +7990,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     }
     if (!DEVICE && !seq && fid_nofk(FID_String_append)) {
       u64 _t_95 = task_node(e, FID_String_append, WL_CONT, WL_IDX, 0);
-      e.mem[_t_95 + 0] = term_ctr(CID_SCon, STAT_OFF + 134);
+      e.mem[_t_95 + 0] = term_ctr(CID_SCon, STAT_OFF + 236);
       e.mem[_t_95 + 1] = _h_58;
       return term_tsk(FID_String_append, _t_95);
     }
-    r0 = term_ctr(CID_SCon, STAT_OFF + 134);
+    r0 = term_ctr(CID_SCon, STAT_OFF + 236);
     r1 = _h_58;
     WL_JMP(FID_String_append);
   }}
@@ -7684,11 +8074,11 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
         u64 _t_101 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
         e.mem[_t_101 + 0] = _o_221;
-        e.mem[_t_101 + 1] = term_ctr(CID_SCon, STAT_OFF + 86);
+        e.mem[_t_101 + 1] = term_ctr(CID_SCon, STAT_OFF + 188);
         return term_tsk(FID_str_eq, _t_101);
       }
       r0 = _o_221;
-      r1 = term_ctr(CID_SCon, STAT_OFF + 86);
+      r1 = term_ctr(CID_SCon, STAT_OFF + 188);
       WL_JMP(FID_str_eq);
     }
   }}
@@ -7701,8 +8091,8 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
     Term _h_63 = STK(1);
     u32 _h_62 = r0;
     WL_OPEN
-    term_sink(e, _o_223);
     if (_h_62 == 1) {
+      term_sink(e, _o_223);
       _h_63 = term_keep(e, _h_63, 1);
       Term _o_224[1];
       if (spin_arg_at(e, _o_224, _h_63, 2ull) == 0) {
@@ -7727,9 +8117,28 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
       r0 = _o_224[0];
       WL_JMP(FID_parse_u32);
     } else {
-      term_sink(e, _h_63);
-      r0 = term_clo(FID_main_c112, 0);
-      WL_RETN(1);
+      if (seq) {
+        WL_ROOM(3);
+        STK(0) = _o_223;
+        STK(1) = _h_63;
+        STK(2) = FID_main_k113;
+        WL_PUSHN(3);
+      } else {
+        u64 _t_110 = task_node(e, FID_main_k113, WL_CONT, WL_IDX, 1);
+        e.mem[_t_110 + 0] = _o_223;
+        e.mem[_t_110 + 1] = _h_63;
+        WL_CONT = term_tsk(FID_main_k113, _t_110);
+        WL_IDX = 2;
+      }
+      if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
+        u64 _t_111 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
+        e.mem[_t_111 + 0] = _o_223;
+        e.mem[_t_111 + 1] = term_ctr(CID_SCon, STAT_OFF + 174);
+        return term_tsk(FID_str_eq, _t_111);
+      }
+      r0 = _o_223;
+      r1 = term_ctr(CID_SCon, STAT_OFF + 174);
+      WL_JMP(FID_str_eq);
     }
   }}
 #endif
@@ -7896,43 +8305,269 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
 #endif
 
 #if !DEVICE
-  WL_CASE(FID_main_c112)
-    Term _x_2 = r0;
+  WL_CASE(FID_main_k113)
+    WL_POPN(2);
+    Term _o_236 = STK(0);
+    Term _h_69 = STK(1);
+    u32 _h_68 = r0;
     WL_OPEN
-    u64 _nd_6 = heap_alloc(e, 0);
-    e.mem[_nd_6 + 0] = term_ctr(CID_SCon, STAT_OFF + 54);
-    if (!DEVICE && !seq && fid_nofk(FID_IO_bind)) {
-      u64 _t_110 = task_node(e, FID_IO_bind, WL_CONT, WL_IDX, 0);
-      e.mem[_t_110 + 0] = term_clo(FID_IO_print_err, _nd_6);
-      e.mem[_t_110 + 1] = term_clo(FID_main_c113, 0);
-      e.mem[_t_110 + 2] = _x_2;
-      return term_tsk(FID_IO_bind, _t_110);
+    if (_h_68 == 1) {
+      term_sink(e, _o_236);
+      _h_69 = term_keep(e, _h_69, 1);
+      Term _o_237[1];
+      if (spin_arg_at(e, _o_237, _h_69, 2ull) == 0) {
+        return 0;
+      }
+      Term _o_238[1];
+      if (spin_parse_bool(e, _o_238, _o_237[0]) == 0) {
+        return 0;
+      }
+      _h_69 = term_keep(e, _h_69, 1);
+      Term _o_239[1];
+      if (spin_arg_at(e, _o_239, _h_69, 3ull) == 0) {
+        return 0;
+      }
+      if (seq) {
+        WL_ROOM(3);
+        STK(0) = _h_69;
+        STK(1) = (u32)_o_238[0];
+        STK(2) = FID_main_k115;
+        WL_PUSHN(3);
+      } else {
+        u64 _t_112 = task_node(e, FID_main_k115, WL_CONT, WL_IDX, 1);
+        e.mem[_t_112 + 0] = _h_69;
+        e.mem[_t_112 + 1] = (u32)_o_238[0];
+        WL_CONT = term_tsk(FID_main_k115, _t_112);
+        WL_IDX = 2;
+      }
+      if (!DEVICE && !seq && fid_nofk(FID_parse_u32)) {
+        u64 _t_113 = task_node(e, FID_parse_u32, WL_CONT, WL_IDX, 0);
+        e.mem[_t_113 + 0] = _o_239[0];
+        return term_tsk(FID_parse_u32, _t_113);
+      }
+      r0 = _o_239[0];
+      WL_JMP(FID_parse_u32);
+    } else {
+      if (seq) {
+        WL_ROOM(3);
+        STK(0) = _o_236;
+        STK(1) = _h_69;
+        STK(2) = FID_main_k121;
+        WL_PUSHN(3);
+      } else {
+        u64 _t_118 = task_node(e, FID_main_k121, WL_CONT, WL_IDX, 1);
+        e.mem[_t_118 + 0] = _o_236;
+        e.mem[_t_118 + 1] = _h_69;
+        WL_CONT = term_tsk(FID_main_k121, _t_118);
+        WL_IDX = 2;
+      }
+      if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
+        u64 _t_119 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
+        e.mem[_t_119 + 0] = _o_236;
+        e.mem[_t_119 + 1] = term_ctr(CID_SCon, STAT_OFF + 148);
+        return term_tsk(FID_str_eq, _t_119);
+      }
+      r0 = _o_236;
+      r1 = term_ctr(CID_SCon, STAT_OFF + 148);
+      WL_JMP(FID_str_eq);
     }
-    r0 = term_clo(FID_IO_print_err, _nd_6);
-    r1 = term_clo(FID_main_c113, 0);
-    r2 = _x_2;
-    WL_JMP(FID_IO_bind);
   }}
 #endif
 
 #if !DEVICE
-  WL_CASE(FID_main_c113)
-    Term _x_3 = r0;
+  WL_CASE(FID_main_k115)
+    WL_POPN(2);
+    Term _h_70 = STK(0);
+    u32 _o_240 = STK(1);
+    u32 _u_3 = r0;
     WL_OPEN
-    r0 = term_clo(FID_main_c114, 0);
+    _h_70 = term_keep(e, _h_70, 1);
+    Term _o_241[1];
+    if (spin_arg_at(e, _o_241, _h_70, 4ull) == 0) {
+      return 0;
+    }
+    if (seq) {
+      WL_ROOM(4);
+      STK(0) = _h_70;
+      STK(1) = _o_240;
+      STK(2) = _u_3;
+      STK(3) = FID_main_k117;
+      WL_PUSHN(4);
+    } else {
+      u64 _t_114 = task_node(e, FID_main_k117, WL_CONT, WL_IDX, 1);
+      e.mem[_t_114 + 0] = _h_70;
+      e.mem[_t_114 + 1] = _o_240;
+      e.mem[_t_114 + 2] = _u_3;
+      WL_CONT = term_tsk(FID_main_k117, _t_114);
+      WL_IDX = 3;
+    }
+    if (!DEVICE && !seq && fid_nofk(FID_parse_u32)) {
+      u64 _t_115 = task_node(e, FID_parse_u32, WL_CONT, WL_IDX, 0);
+      e.mem[_t_115 + 0] = _o_241[0];
+      return term_tsk(FID_parse_u32, _t_115);
+    }
+    r0 = _o_241[0];
+    WL_JMP(FID_parse_u32);
+  }}
+#endif
+
+#if !DEVICE
+  WL_CASE(FID_main_k117)
+    WL_POPN(3);
+    Term _h_71 = STK(0);
+    u32 _o_242 = STK(1);
+    u32 _u_4 = STK(2);
+    u32 _b_2 = r0;
+    WL_OPEN
+    Term _o_243[1];
+    if (spin_arg_at(e, _o_243, _h_71, 5ull) == 0) {
+      return 0;
+    }
+    if (seq) {
+      WL_ROOM(4);
+      STK(0) = _o_242;
+      STK(1) = _u_4;
+      STK(2) = _b_2;
+      STK(3) = FID_main_k119;
+      WL_PUSHN(4);
+    } else {
+      u64 _t_116 = task_node(e, FID_main_k119, WL_CONT, WL_IDX, 1);
+      e.mem[_t_116 + 0] = _o_242;
+      e.mem[_t_116 + 1] = _u_4;
+      e.mem[_t_116 + 2] = _b_2;
+      WL_CONT = term_tsk(FID_main_k119, _t_116);
+      WL_IDX = 3;
+    }
+    if (!DEVICE && !seq && fid_nofk(FID_parse_u32)) {
+      u64 _t_117 = task_node(e, FID_parse_u32, WL_CONT, WL_IDX, 0);
+      e.mem[_t_117 + 0] = _o_243[0];
+      return term_tsk(FID_parse_u32, _t_117);
+    }
+    r0 = _o_243[0];
+    WL_JMP(FID_parse_u32);
+  }}
+#endif
+
+#if !DEVICE
+  WL_CASE(FID_main_k119)
+    WL_POPN(3);
+    u32 _o_244 = STK(0);
+    u32 _u_5 = STK(1);
+    u32 _b_3 = STK(2);
+    u32 _m_1 = r0;
+    WL_OPEN
+    Term _o_245[1];
+    if (spin_CORE_query_gate_v4(e, _o_245, _o_244, _u_5, _b_3, _m_1) == 0) {
+      return 0;
+    }
+    Term _o_246[1];
+    if (spin_show_bool_01(e, _o_246, (u32)_o_245[0]) == 0) {
+      return 0;
+    }
+    u64 _nd_6 = heap_alloc(e, 0);
+    e.mem[_nd_6 + 0] = _o_246[0];
+    r0 = term_clo(FID_IO_print, _nd_6);
     WL_RETN(1);
   }}
 #endif
 
 #if !DEVICE
-  WL_CASE(FID_main_c114)
-    Term _x_4 = r0;
+  WL_CASE(FID_main_k121)
+    WL_POPN(2);
+    Term _o_247 = STK(0);
+    Term _h_73 = STK(1);
+    u32 _h_72 = r0;
     WL_OPEN
-    Term _o_236[1];
-    if (spin_IO_exit(e, _o_236, 2ull, _x_4) == 0) {
+    if (_h_72 == 1) {
+      term_sink(e, _o_247);
+      Term _o_248[1];
+      if (spin_cmd_coedit_rebuttal_gate(e, _o_248, _h_73) == 0) {
+        return 0;
+      }
+      r0 = _o_248[0];
+      WL_RETN(1);
+    } else {
+      if (seq) {
+        WL_ROOM(3);
+        STK(0) = _o_247;
+        STK(1) = _h_73;
+        STK(2) = FID_main_k123;
+        WL_PUSHN(3);
+      } else {
+        u64 _t_120 = task_node(e, FID_main_k123, WL_CONT, WL_IDX, 1);
+        e.mem[_t_120 + 0] = _o_247;
+        e.mem[_t_120 + 1] = _h_73;
+        WL_CONT = term_tsk(FID_main_k123, _t_120);
+        WL_IDX = 2;
+      }
+      if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
+        u64 _t_121 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
+        e.mem[_t_121 + 0] = _o_247;
+        e.mem[_t_121 + 1] = term_ctr(CID_SCon, STAT_OFF + 118);
+        return term_tsk(FID_str_eq, _t_121);
+      }
+      r0 = _o_247;
+      r1 = term_ctr(CID_SCon, STAT_OFF + 118);
+      WL_JMP(FID_str_eq);
+    }
+  }}
+#endif
+
+#if !DEVICE
+  WL_CASE(FID_main_k123)
+    WL_POPN(2);
+    Term _o_249 = STK(0);
+    Term _h_75 = STK(1);
+    u32 _h_74 = r0;
+    WL_OPEN
+    if (_h_74 == 1) {
+      term_sink(e, _o_249);
+      Term _o_250[1];
+      if (spin_cmd_pr_interaction_gate(e, _o_250, _h_75) == 0) {
+        return 0;
+      }
+      r0 = _o_250[0];
+      WL_RETN(1);
+    } else {
+      if (seq) {
+        WL_ROOM(3);
+        STK(0) = _o_249;
+        STK(1) = _h_75;
+        STK(2) = FID_main_k125;
+        WL_PUSHN(3);
+      } else {
+        u64 _t_122 = task_node(e, FID_main_k125, WL_CONT, WL_IDX, 1);
+        e.mem[_t_122 + 0] = _o_249;
+        e.mem[_t_122 + 1] = _h_75;
+        WL_CONT = term_tsk(FID_main_k125, _t_122);
+        WL_IDX = 2;
+      }
+      if (!DEVICE && !seq && fid_nofk(FID_str_eq)) {
+        u64 _t_123 = task_node(e, FID_str_eq, WL_CONT, WL_IDX, 0);
+        e.mem[_t_123 + 0] = _o_249;
+        e.mem[_t_123 + 1] = term_ctr(CID_SCon, STAT_OFF + 90);
+        return term_tsk(FID_str_eq, _t_123);
+      }
+      r0 = _o_249;
+      r1 = term_ctr(CID_SCon, STAT_OFF + 90);
+      WL_JMP(FID_str_eq);
+    }
+  }}
+#endif
+
+#if !DEVICE
+  WL_CASE(FID_main_k125)
+    WL_POPN(2);
+    Term _o_251 = STK(0);
+    Term _h_77 = STK(1);
+    u32 _h_76 = r0;
+    WL_OPEN
+    term_sink(e, _o_251);
+    Term _o_252[1];
+    if (spin_dispatch20_eq(e, _o_252, _h_76, _h_77) == 0) {
       return 0;
     }
-    r0 = _o_236[0];
+    r0 = _o_252[0];
     WL_RETN(1);
   }}
 #endif
@@ -7975,11 +8610,53 @@ static Term work_loop(Env e, DEV Term* sp, Term t, u32 seq) {
 #endif
 
 #if !DEVICE
+  WL_CASE(FID_spin_dispatch20_eq_c0)
+    Term _x_0 = r0;
+    WL_OPEN
+    u64 _nd_0 = heap_alloc(e, 0);
+    e.mem[_nd_0 + 0] = term_ctr(CID_SCon, STAT_OFF + 54);
+    if (!DEVICE && !seq && fid_nofk(FID_IO_bind)) {
+      u64 _t_0 = task_node(e, FID_IO_bind, WL_CONT, WL_IDX, 0);
+      e.mem[_t_0 + 0] = term_clo(FID_IO_print_err, _nd_0);
+      e.mem[_t_0 + 1] = term_clo(FID_spin_dispatch20_eq_c1, 0);
+      e.mem[_t_0 + 2] = _x_0;
+      return term_tsk(FID_IO_bind, _t_0);
+    }
+    r0 = term_clo(FID_IO_print_err, _nd_0);
+    r1 = term_clo(FID_spin_dispatch20_eq_c1, 0);
+    r2 = _x_0;
+    WL_JMP(FID_IO_bind);
+  }}
+#endif
+
+#if !DEVICE
+  WL_CASE(FID_spin_dispatch20_eq_c1)
+    Term _x_1 = r0;
+    WL_OPEN
+    r0 = term_clo(FID_spin_dispatch20_eq_c2, 0);
+    WL_RETN(1);
+  }}
+#endif
+
+#if !DEVICE
+  WL_CASE(FID_spin_dispatch20_eq_c2)
+    Term _x_2 = r0;
+    WL_OPEN
+    Term _o_1[1];
+    if (spin_IO_exit(e, _o_1, 2ull, _x_2) == 0) {
+      return 0;
+    }
+    r0 = _o_1[0];
+    WL_RETN(1);
+  }}
+#endif
+
+#if !DEVICE
   WL_CASE(FID_spin_cmd_norm_path_emit_c0)
     Term _x_0 = r0;
     WL_OPEN
     u64 _nd_1 = heap_alloc(e, 0);
-    e.mem[_nd_1 + 0] = term_ctr(CID_SCon, STAT_OFF + 804);
+    e.mem[_nd_1 + 0] = term_ctr(CID_SCon, STAT_OFF + 904);
     if (!DEVICE && !seq && fid_nofk(FID_IO_bind)) {
       u64 _t_0 = task_node(e, FID_IO_bind, WL_CONT, WL_IDX, 0);
       e.mem[_t_0 + 0] = term_clo(FID_IO_print_err, _nd_1);

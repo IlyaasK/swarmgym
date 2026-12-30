@@ -44,31 +44,38 @@ NGHTTP2_SRCS := \
 	$(NGHTTP2_DIR)/sfparse.c
 
 NGHTTP2_HDRS := $(wildcard $(NGHTTP2_DIR)/*.h) $(wildcard $(NGHTTP2_DIR)/includes/nghttp2/*.h)
-
 NGHTTP2_OBJS := $(patsubst $(NGHTTP2_DIR)/%.c,$(LIB_OBJ_DIR)/%.o,$(NGHTTP2_SRCS))
-ALPHA_OBJ := $(OBJ_DIR)/alpha_gateway.o
-BETA_OBJ := $(OBJ_DIR)/beta_ingress.o
+HAVE_ALL_NGHTTP2_SRCS := $(filter $(words $(NGHTTP2_SRCS)),$(words $(wildcard $(NGHTTP2_SRCS))))
 
-HAVE_ALPHA_SRC := $(wildcard src/alpha_gateway.c)
-HAVE_BETA_SRC := $(wildcard src/beta_ingress.c)
+ALPHA_OBJ     := $(OBJ_DIR)/alpha_gateway.o
+ALPHA_ENG_OBJ := $(OBJ_DIR)/alpha_edge_engine.o
+BETA_OBJ      := $(OBJ_DIR)/beta_ingress.o
+BETA_ENG_OBJ  := $(OBJ_DIR)/beta_origin_engine.o
+GAMMA_OBJ     := $(OBJ_DIR)/gamma_bridge.o
+GAMMA_ENG_OBJ := $(OBJ_DIR)/gamma_bridge_engine.o
+
+HAVE_ALPHA_ENG  := $(wildcard src/alpha_edge_engine.c)
+HAVE_BETA_ENG   := $(wildcard src/beta_origin_engine.c)
+HAVE_GAMMA_ENG  := $(wildcard src/gamma_bridge_engine.c)
 HAVE_ALPHA_TEST := $(wildcard tests/alpha_local.c)
-HAVE_BETA_TEST := $(wildcard tests/beta_local.c)
+HAVE_BETA_TEST  := $(wildcard tests/beta_local.c)
+HAVE_GAMMA_TEST := $(wildcard tests/gamma_local.c)
 
-TARGETS := $(LIBNGHTTP2)
-ifneq ($(HAVE_ALPHA_SRC),)
-TARGETS += $(ALPHA_OBJ)
-endif
-ifneq ($(HAVE_BETA_SRC),)
-TARGETS += $(BETA_OBJ)
-endif
+TARGETS := $(LIBNGHTTP2) \
+	$(if $(HAVE_ALPHA_ENG),$(ALPHA_ENG_OBJ) $(ALPHA_OBJ)) \
+	$(if $(HAVE_BETA_ENG),$(BETA_ENG_OBJ) $(BETA_OBJ)) \
+	$(if $(HAVE_GAMMA_ENG),$(GAMMA_ENG_OBJ) $(GAMMA_OBJ))
 ifneq ($(HAVE_ALPHA_TEST),)
 TARGETS += $(BUILD_DIR)/alpha_local
 endif
 ifneq ($(HAVE_BETA_TEST),)
 TARGETS += $(BUILD_DIR)/beta_local
 endif
+ifneq ($(HAVE_GAMMA_TEST),)
+TARGETS += $(BUILD_DIR)/gamma_local
+endif
 
-.PHONY: all lib alpha beta test-alpha test-beta clean
+.PHONY: all lib alpha beta gamma test-alpha test-beta test-gamma clean
 
 all: $(TARGETS)
 
@@ -83,25 +90,45 @@ $(OBJ_DIR):
 $(LIB_OBJ_DIR)/%.o: $(NGHTTP2_DIR)/%.c $(NGHTTP2_HDRS) config.h | $(LIB_OBJ_DIR)
 	$(CC) $(CFLAGS) $(LIB_CPPFLAGS) -c $< -o $@
 
+ifneq ($(HAVE_ALL_NGHTTP2_SRCS),)
 $(LIBNGHTTP2): $(NGHTTP2_OBJS)
 	rm -f $@
 	$(AR) rcs $@ $^
+else
+$(LIBNGHTTP2):
+	@test -f $@
+endif
 
-$(ALPHA_OBJ): src/alpha_gateway.c include/h2_contract.h $(NGHTTP2_HDRS) config.h | $(OBJ_DIR)
+$(ALPHA_ENG_OBJ): src/alpha_edge_engine.c include/alpha_edge_engine.h include/h2_shared_policy.h $(NGHTTP2_HDRS) config.h | $(OBJ_DIR)
 	$(CC) $(CFLAGS) $(APP_CPPFLAGS) -c $< -o $@
 
-$(BETA_OBJ): src/beta_ingress.c include/h2_contract.h $(NGHTTP2_HDRS) config.h | $(OBJ_DIR)
+$(BETA_ENG_OBJ): src/beta_origin_engine.c include/beta_origin_engine.h include/h2_shared_policy.h $(NGHTTP2_HDRS) config.h | $(OBJ_DIR)
 	$(CC) $(CFLAGS) $(APP_CPPFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/alpha_local: tests/alpha_local.c $(ALPHA_OBJ) $(LIBNGHTTP2) $(NGHTTP2_HDRS)
-	$(CC) $(CFLAGS) $(APP_CPPFLAGS) $< $(ALPHA_OBJ) $(LIBNGHTTP2) $(LDFLAGS) -o $@
+$(GAMMA_ENG_OBJ): src/gamma_bridge_engine.c include/gamma_bridge_engine.h include/h2_shared_policy.h $(NGHTTP2_HDRS) config.h | $(OBJ_DIR)
+	$(CC) $(CFLAGS) $(APP_CPPFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/beta_local: tests/beta_local.c $(BETA_OBJ) $(LIBNGHTTP2) $(NGHTTP2_HDRS)
-	$(CC) $(CFLAGS) $(APP_CPPFLAGS) $< $(BETA_OBJ) $(LIBNGHTTP2) $(LDFLAGS) -o $@
+$(ALPHA_OBJ): src/alpha_gateway.c include/h2_shared_policy.h $(NGHTTP2_HDRS) config.h | $(OBJ_DIR)
+	$(CC) $(CFLAGS) $(APP_CPPFLAGS) -c $< -o $@
 
-alpha: $(ALPHA_OBJ) $(LIBNGHTTP2) $(if $(HAVE_ALPHA_TEST),$(BUILD_DIR)/alpha_local)
+$(BETA_OBJ): src/beta_ingress.c include/h2_shared_policy.h $(NGHTTP2_HDRS) config.h | $(OBJ_DIR)
+	$(CC) $(CFLAGS) $(APP_CPPFLAGS) -c $< -o $@
 
-beta: $(BETA_OBJ) $(LIBNGHTTP2) $(if $(HAVE_BETA_TEST),$(BUILD_DIR)/beta_local)
+$(GAMMA_OBJ): src/gamma_bridge.c include/h2_shared_policy.h $(NGHTTP2_HDRS) config.h | $(OBJ_DIR)
+	$(CC) $(CFLAGS) $(APP_CPPFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/alpha_local: tests/alpha_local.c $(ALPHA_OBJ) $(if $(HAVE_ALPHA_ENG),$(ALPHA_ENG_OBJ)) $(LIBNGHTTP2) include/h2_shared_policy.h
+	$(CC) $(CFLAGS) $(APP_CPPFLAGS) $< $(ALPHA_OBJ) $(if $(HAVE_ALPHA_ENG),$(ALPHA_ENG_OBJ)) $(LIBNGHTTP2) $(LDFLAGS) -o $@
+
+$(BUILD_DIR)/beta_local: tests/beta_local.c $(BETA_OBJ) $(if $(HAVE_BETA_ENG),$(BETA_ENG_OBJ)) $(LIBNGHTTP2) include/h2_shared_policy.h
+	$(CC) $(CFLAGS) $(APP_CPPFLAGS) $< $(BETA_OBJ) $(if $(HAVE_BETA_ENG),$(BETA_ENG_OBJ)) $(LIBNGHTTP2) $(LDFLAGS) -o $@
+
+$(BUILD_DIR)/gamma_local: tests/gamma_local.c $(GAMMA_OBJ) $(if $(HAVE_GAMMA_ENG),$(GAMMA_ENG_OBJ)) $(LIBNGHTTP2) include/h2_shared_policy.h
+	$(CC) $(CFLAGS) $(APP_CPPFLAGS) $< $(GAMMA_OBJ) $(if $(HAVE_GAMMA_ENG),$(GAMMA_ENG_OBJ)) $(LIBNGHTTP2) $(LDFLAGS) -o $@
+
+alpha: $(ALPHA_OBJ) $(if $(HAVE_ALPHA_ENG),$(ALPHA_ENG_OBJ)) $(LIBNGHTTP2) $(if $(HAVE_ALPHA_TEST),$(BUILD_DIR)/alpha_local)
+beta:  $(BETA_OBJ)  $(if $(HAVE_BETA_ENG),$(BETA_ENG_OBJ))   $(LIBNGHTTP2) $(if $(HAVE_BETA_TEST),$(BUILD_DIR)/beta_local)
+gamma: $(GAMMA_OBJ) $(if $(HAVE_GAMMA_ENG),$(GAMMA_ENG_OBJ)) $(LIBNGHTTP2) $(if $(HAVE_GAMMA_TEST),$(BUILD_DIR)/gamma_local)
 
 test-alpha: alpha
 	./$(BUILD_DIR)/alpha_local
@@ -109,5 +136,12 @@ test-alpha: alpha
 test-beta: beta
 	./$(BUILD_DIR)/beta_local
 
+test-gamma: gamma
+	./$(BUILD_DIR)/gamma_local
+
 clean:
+ifneq ($(HAVE_ALL_NGHTTP2_SRCS),)
 	rm -rf $(BUILD_DIR)
+else
+	rm -rf $(OBJ_DIR) $(BUILD_DIR)/alpha_local $(BUILD_DIR)/beta_local $(BUILD_DIR)/gamma_local
+endif

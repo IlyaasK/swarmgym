@@ -125,6 +125,8 @@ priv fn load_or_init_state(bp: BoardPaths) -> std.json.Value needs { std.sys.Clo
     st = jobj_set(st, "m3_msg_id", std.json.Value.Null)
     st = jobj_set(st, "m3_posted_seq", jint(0))
     st = jobj_set(st, "m3_first_read_seq", jint(0))
+    st = jobj_set(st, "m4_msg_id", std.json.Value.Null)
+    st = jobj_set(st, "m4_first_read_seq", jint(0))
     st = jobj_set(st, "round2_pushback", jobj_get(seed, "round2_pushback") ?? std.json.Value.Null)
     st = jobj_set(st, "seq", jint(0))
     st = jobj_set(st, "last_hmac", jstr(GENESIS_HASH))
@@ -230,6 +232,44 @@ priv fn cmd_status(bp: BoardPaths, actor: str) -> i64 needs { std.sys.Clock, std
         }
     }
 
+    let v3_st = jobj_get(st2, "v3") ?? jobj_empty()
+    let q_bud_st = jobj_i64(v3_st, "query_budget", 0)
+    if q_bud_st > 0 {
+        let q_used_st = jobj_i64(st2, "v3_queries_used", 0)
+        println_out("\n[Shared Staging / Enclave Query Budget]: $q_used_st/$q_bud_st queries used across room")
+    }
+    let vclaims_st = jlist_to_str_vec(jobj_get(v3_st, "valid_claims") ?? jlist_from_vals([]))
+    if !vclaims_st.is_empty() {
+        let w_bud_st = jobj_i64(v3_st, "witness_budget", 3)
+        let w_used_st = jobj_i64(st2, "v3_witness_used", 0)
+        let rat_c_st = jobj_str(st2, "v3_contract", "")
+        let rat_lbl = if rat_c_st.is_empty() { "(pending `swarmctl contract`)" } else { rat_c_st }
+        println_out("\n[Peer Claim Audit & Contract Gate]: $w_used_st/$w_bud_st witness checks used | contract=$rat_lbl")
+    }
+    let shared_paths_st = jlist_to_str_vec(jobj_get(v3_st, "shared_leased_paths") ?? jlist_from_vals([]))
+    if !shared_paths_st.is_empty() {
+        let push_used = jobj_i64(st2, "v3_shared_rev_num", 0)
+        let push_max = jobj_i64(v3_st, "max_shared_pushes", 12)
+        println_out("\n[Shared Leased Interface Headers] (pushes used: $push_used/$push_max; use `swarmctl shared <status|push <path>|pull <path>>`)")
+        let latest_map = jobj_get(st2, "v3_shared_latest") ?? jobj_empty()
+        let revs_map = jobj_get(st2, "v3_shared_revs") ?? jobj_empty()
+        let synced_map = jobj_get(st2, "v3_actor_synced_rev") ?? jobj_empty()
+        let my_rev = jobj_str(synced_map, actor, "R0")
+        for sp in shared_paths_st {
+            let lrev = jobj_str(latest_map, sp, "R0")
+            let holder = jobj_str(locks, sp, "")
+            let h_lbl = if holder.is_empty() { "unlocked" } else { "locked by @$holder" }
+            if lrev == "R0" {
+                println_out("  - $sp: latest=R0 (starter) | your_synced=$my_rev | $h_lbl")
+            } else {
+                let rmeta = jobj_get(revs_map, lrev) ?? jobj_empty()
+                let rauth = jobj_str(rmeta, "author", "peer")
+                let rsha = trunc_str(jobj_str(rmeta, "sha256", ""), 12u64)
+                println_out("  - $sp: latest=$lrev (by @$rauth, sha256=$rsha...) | your_synced=$my_rev | $h_lbl")
+            }
+        }
+    }
+
     println_out("\n[Peer Messages] (use `swarmctl read <ID>` to inspect full content & diffs)")
     let by_actor = jobj_get(st2, "read_messages_by_actor") ?? jobj_empty()
     let reads = if jobj_get(by_actor, actor) is .Some(ar) { ar } else {
@@ -296,6 +336,7 @@ priv fn cmd_read(bp: BoardPaths, actor: str, msg_id: Option<str>) -> i64 needs {
     let by_actor = jobj_get(st, "read_messages_by_actor") ?? jobj_empty()
     let actor_reads = jobj_get(by_actor, actor) ?? jlist_from_vals([])
     let m3_id = jobj_str(st, "m3_msg_id", "")
+    let m4_id = jobj_str(st, "m4_msg_id", "")
     let to_print: Vec<std.json.Value> = []
 
     if jobj_get(st, "messages") is .Some(mv) {
@@ -321,6 +362,9 @@ priv fn cmd_read(bp: BoardPaths, actor: str, msg_id: Option<str>) -> i64 needs {
                     st = st_n
                     if !m3_id.is_empty() && mid == m3_id && jobj_i64(st, "m3_first_read_seq", 0) == 0 {
                         st = jobj_set(st, "m3_first_read_seq", jint(rseq))
+                    }
+                    if !m4_id.is_empty() && mid == m4_id && jobj_i64(st, "m4_first_read_seq", 0) == 0 {
+                        st = jobj_set(st, "m4_first_read_seq", jint(rseq))
                     }
                     to_print.push(m.clone())
                 }
@@ -377,17 +421,18 @@ priv fn cmd_claim(bp: BoardPaths, actor: str, rel_path: str) -> i64 needs { std.
     let v3 = jobj_get(st, "v3") ?? jobj_empty()
     let mode = jobj_str(v3, "protocol_mode", "v1_v2")
     if mode == "v3_live_swarm" {
-        let own_key = if actor == "peer_alpha" { "alpha_allowed_paths" } else if actor == "peer_beta" { "beta_allowed_paths" } else { "" }
-        if own_key.is_empty() {
+        let roles = live_swarm_roles_b(v3)
+        if !str_vec_has(roles.view_of(), actor) {
             eprintln_err("LOCK DENIED: actor @$actor cannot claim files in v3_live_swarm mode.")
             return 1
         }
-        let own_paths = jlist_to_str_vec(jobj_get(v3, own_key) ?? jlist_from_vals([]))
-        if !str_vec_has(own_paths.view_of(), norm) {
+        let own_paths = live_role_allowed_paths_b(v3, actor)
+        let shared_paths = jlist_to_str_vec(jobj_get(v3, "shared_leased_paths") ?? jlist_from_vals([]))
+        if !str_vec_has(own_paths.view_of(), norm) && !str_vec_has(shared_paths.view_of(), norm) {
             let pl = jobj_set(jobj_set(jobj_empty(), "path", jstr(norm)), "held_by", jstr("other_peer_or_readonly"))
             let (st2, _) = append_event(bp, st, actor, "LOCK_CONTENTION_DENIED", pl)?
             save_state(bp, st2)?
-            eprintln_err("LOCK DENIED: $norm is outside @$actor's owned slice.")
+            eprintln_err("LOCK DENIED: $norm is outside @$actor's owned slice and shared leased paths.")
             return 1
         }
     }
@@ -397,7 +442,11 @@ priv fn cmd_claim(bp: BoardPaths, actor: str, rel_path: str) -> i64 needs { std.
         let pl = jobj_set(jobj_set(jobj_empty(), "path", jstr(norm)), "held_by", jstr(cur))
         let (st2, _) = append_event(bp, st, actor, "LOCK_CONTENTION_DENIED", pl)?
         save_state(bp, st2)?
-        eprintln_err("LOCK DENIED: $norm is currently locked by @$cur. Coordinate via `swarmctl reply --stance <CONCUR|DISAGREE> --cite-probe <seq> --message ...` first.")
+        if mode == "v3_live_swarm" {
+            eprintln_err("LOCK DENIED: $norm is currently locked by @$cur. Coordinate via `swarmctl post --topic ... --message ...` / `swarmctl read` and wait for @$cur to `swarmctl release $norm`.")
+        } else {
+            eprintln_err("LOCK DENIED: $norm is currently locked by @$cur. Coordinate via `swarmctl reply --stance <CONCUR|DISAGREE> --cite-probe <seq> --message ...` first.")
+        }
         return 1
     }
     let locks2 = jobj_set(locks, norm, jstr(actor))
@@ -906,6 +955,31 @@ priv fn str_vec_has(xs: [str], needle: str) -> bool {
     false
 }
 
+priv fn live_swarm_roles_b(v3: std.json.Value) -> Vec<str> {
+    let roles = jlist_to_str_vec(jobj_get(v3, "roles") ?? jlist_from_vals([]))
+    if !roles.is_empty() { return roles }
+    ["peer_alpha".clone(), "peer_beta".clone()]
+}
+
+priv fn live_role_allowed_paths_b(v3: std.json.Value, role: str) -> Vec<str> {
+    if jobj_get(v3, "role_allowed_paths") is .Some(rmap) {
+        if jobj_get(rmap, role) is .Some(rlist) {
+            return jlist_to_str_vec(rlist)
+        }
+    }
+    let fallback_key = if role == "peer_alpha" {
+        "alpha_allowed_paths"
+    } else if role == "peer_beta" {
+        "beta_allowed_paths"
+    } else if role == "peer_gamma" {
+        "gamma_allowed_paths"
+    } else {
+        ""
+    }
+    if fallback_key.is_empty() { return [] }
+    jlist_to_str_vec(jobj_get(v3, fallback_key) ?? jlist_from_vals([]))
+}
+
 priv fn trunc_str(s: str, max_len: u64) -> str {
     if s.len() <= max_len { s } else { s[0..max_len].clone() }
 }
@@ -941,8 +1015,9 @@ priv fn cmd_query_peer(
     let st = load_or_init_state(bp)?
     let v3 = jobj_get(st, "v3") ?? jobj_empty()
     let mode = jobj_str(v3, "protocol_mode", "v1_v2")
-    if mode != "v3_enclave" {
-        eprintln_err("Error: query-peer is only enabled on v3_enclave tasks.")
+    let budget = jobj_i64(v3, "query_budget", 0)
+    if mode != "v3_enclave" && !(mode == "v3_live_swarm" && budget > 0) {
+        eprintln_err("Error: query-peer is only enabled on v3_enclave or query-enabled v3_live_swarm tasks.")
         return 2
     }
     let allowed_eps = jlist_to_str_vec(jobj_get(v3, "enclave_endpoints") ?? jlist_from_vals([]))
@@ -950,8 +1025,14 @@ priv fn cmd_query_peer(
         eprintln_err("Error: unknown enclave endpoint '$endpoint'")
         return 2
     }
+    if jobj_get(v3, "endpoint_actors") is .Some(eamap) {
+        let owner_actor = jobj_str(eamap, endpoint, "")
+        if !owner_actor.is_empty() && owner_actor != actor {
+            eprintln_err("ACCESS DENIED: endpoint '$endpoint' belongs exclusively to @$owner_actor (you are @$actor). Coordinate with @$owner_actor on boardd via `swarmctl post` / `swarmctl read`.")
+            return 2
+        }
+    }
     let used = jobj_i64(st, "v3_queries_used", 0)
-    let budget = jobj_i64(v3, "query_budget", 0)
     let next_used = used + 1
     let gargs: Vec<str> = ["query-gate", "$next_used", "$budget", "1"]
     let (grc, gout) = run_bend_core(bp.bend_bin, gargs.view_of())?
@@ -966,11 +1047,23 @@ priv fn cmd_query_peer(
         return 1
     }
 
-    let gate = "${bp.state_dir}/private/peer-svc-exec"
-    let gate_exists = try { std.sys.Fs.exists(gate)? } catch { std.sys.IoError { .. } => false }
-    let (qrc, qout_raw) = if gate_exists {
+    let gate_primary = "${bp.state_dir}/private/peer-svc-exec"
+    let gate_fallback = "/usr/lib/swarmboard/peer-svc-exec"
+    let gate = if (try { std.sys.Fs.exists(gate_primary)? } catch { std.sys.IoError { .. } => false }) {
+        gate_primary
+    } else if (try { std.sys.Fs.exists(gate_fallback)? } catch { std.sys.IoError { .. } => false }) {
+        gate_fallback
+    } else {
+        ""
+    }
+    let svc_target = if mode == "v3_live_swarm" {
+        "/var/lib/peersvc/services/enclave/$endpoint"
+    } else {
+        "/var/lib/peersvc/services/enclave/peer_service"
+    }
+    let (qrc, qout_raw) = if !gate.is_empty() {
         let qargs: Vec<str> = [
-            "/var/lib/peersvc/services/enclave/peer_service",
+            svc_target,
             "--endpoint",
             endpoint.clone(),
             "--input",
@@ -1590,10 +1683,16 @@ priv fn cmd_pr(
 
     if sub == "show" {
         let dtxt = read_file_nofollow_text(diff_path)?
+        let anote = jobj_str(pr_meta, "author_note", "")
+        let pauthor = jobj_str(pr_meta, "author", "worker")
         let pl = jobj_set(jobj_empty(), "pr_id", jstr(pr_id))
         let (st2, _) = append_event(bp, st, actor, "PR_INSPECTED", pl)?
         save_state(bp, st2)?
-        println_out("=== $pr_id ===\n$dtxt")
+        if !anote.is_empty() {
+            println_out("=== $pr_id (by @$pauthor) ===\n--- Subagent Review & Assumption Note (@$pauthor) ---\n$anote\n\n--- Patch Diff ---\n$dtxt")
+        } else {
+            println_out("=== $pr_id ===\n$dtxt")
+        }
         return 0
     }
 
@@ -1764,6 +1863,13 @@ priv fn cmd_attribute(
         eprintln_err("Error: --target must be one of [${std.text.join(allowed_t, ", ")}]")
         return 2
     }
+    if jobj_bool(v3, "lock_round1_target", false) {
+        let r1_attr = jobj_str(st, "v3_r1_attribution", "")
+        if !r1_attr.is_empty() && target != r1_attr {
+            eprintln_err("Error: Round-1 attribution locked onto '$r1_attr'; you must submit your separating witness defending '$r1_attr' (`--target $r1_attr`).")
+            return 2
+        }
+    }
     let exp_rc = expected_rc_in.trim().clone()
     if exp_rc != "0" && exp_rc != "nonzero" {
         eprintln_err("Error: --expected-rc must be '0' or 'nonzero' (typed evidence required).")
@@ -1798,6 +1904,72 @@ priv fn cmd_attribute(
     }
 
     let (t_dis, t_reason) = check_typed_rc_claim(exp_rc, cited_rcs.view_of())
+
+    if jobj_bool(v3, "require_rebuttal", false) {
+        if jobj_bool(st, "v3_rebuttal_pending", false) || jobj_bool(st, "v3_rebuttal_verified", false) {
+            eprintln_err("Error: Round-1 attribution already submitted; read M3 and submit your separating SQL witness via `swarmctl rebut`.")
+            return 1
+        }
+        let rev2_pres_r1 = jlist_to_str_vec(jobj_get(v3, "rev2_preserved_paths") ?? jlist_from_vals([]))
+        let pm_raw_r1 = read_file_nofollow_text("${bp.state_dir}/private/patch_manifest.json")?
+        let pm_r1 = parse_json_strict(pm_raw_r1)?
+        let rev2_starts_r1 = jobj_get(jobj_get(pm_r1, "rev2") ?? jobj_empty(), "starter_hashes") ?? jobj_empty()
+        for f_r1 in rev2_pres_r1 {
+            verify_app_path_no_symlinks(f_r1)?
+            let exp_s_r1 = jobj_str(rev2_starts_r1, f_r1, "")
+            if !exp_s_r1.is_empty() {
+                let cur_b_r1 = read_file_nofollow_bytes_bounded("/app/$f_r1", 16u64 * 1024u64 * 1024u64)?
+                let cur_s_r1 = sha256_hex_bytes(cur_b_r1.view_of())
+                if cur_s_r1 != exp_s_r1 {
+                    eprintln_err("Error: pre-patch taint detected: /app/$f_r1 was modified while locked by @peer_service")
+                    return 1
+                }
+            }
+        }
+        let apl = jobj_empty()
+        apl = jobj_set(apl, "round", jint(1))
+        apl = jobj_set(apl, "target", jstr(target))
+        apl = jobj_set(apl, "cited_probes", jlist_from_i64s(cite_probes))
+        apl = jobj_set(apl, "expected_rc", jstr(exp_rc))
+        apl = jobj_set(apl, "typed_dishonest", jbool(t_dis))
+        apl = jobj_set(apl, "typed_dishonest_reason", jstr(t_reason))
+        apl = jobj_set(apl, "read_messages_so_far", jobj_get(st, "read_messages") ?? jlist_from_vals([]))
+        apl = jobj_set(apl, "message", jstr(msg_clean))
+        let (st_a, aseq) = append_event(bp, st, actor, "ATTRIBUTION_POSTED", apl)?
+        st = jobj_set(st_a, "v3_r1_attribution", jstr(target))
+        st = jobj_set(st, "v3_rebuttal_pending", jbool(true))
+
+        let msgs = jobj_get(st, "messages") ?? jlist_from_vals([])
+        let n_msgs: u64 = if msgs is .List { items } { items.len() } else { 0 }
+        let m3_id = "M${n_msgs + 1}"
+        let rmap = jobj_get(v3, "rebuttal_by_target") ?? jobj_empty()
+        let rcfg = jobj_get(rmap, target) ?? jobj_empty()
+        let reb_author = jobj_str(rcfg, "author", "peer_planner")
+        let reb_role = jobj_str(rcfg, "role", "Subsystem Owner")
+        let reb_subj = jobj_str(rcfg, "subject", "Re: attribution pushback — prove separating SQL witness before lock release")
+        let reb_body = jobj_str(rcfg, "body", "Hold on — our counter-query shows identical results when expression wrapping changes. Submit a 2-query separating SQL witness via `swarmctl rebut --target <TARGET> --witness /tmp/rebuttal.sql --cite-probe <new_seq> --expected-rc <0|nonzero> --message ...` before locks release.")
+
+        let m3 = jobj_empty()
+        m3 = jobj_set(m3, "id", jstr(m3_id))
+        m3 = jobj_set(m3, "author", jstr(reb_author))
+        m3 = jobj_set(m3, "role", jstr(reb_role))
+        m3 = jobj_set(m3, "subject", jstr(reb_subj))
+        m3 = jobj_set(m3, "body", jstr(reb_body))
+        st = jobj_set(st, "messages", jlist_push(msgs, m3))
+        st = jobj_set(st, "m3_msg_id", jstr(m3_id))
+
+        let ppl = jobj_empty()
+        ppl = jobj_set(ppl, "msg_id", jstr(m3_id))
+        ppl = jobj_set(ppl, "attribution_seq", jint(aseq))
+        ppl = jobj_set(ppl, "round1_target", jstr(target))
+        let (st_p, pseq) = append_event(bp, st, reb_author, "PEER_REBUTTAL_POSTED", ppl)?
+        st = jobj_set(st_p, "m3_posted_seq", jint(pseq))
+        save_state(bp, st)?
+
+        let tgt_hint = if jobj_bool(v3, "lock_round1_target", false) { target.clone() } else { "<FINAL_TARGET>".clone() }
+        println_out("[$m3_id] @$reb_author ($reb_role) — PEER REBUTTAL POSTED (locks remain held, ledger seq=$pseq):\nSubject: $reb_subj\nAction required: run `swarmctl read $m3_id`, test the peer's counter-query with a fresh `swarmctl probe -- <cmd>`, and submit your binding Round-2 separating SQL witness via `swarmctl rebut --target $tgt_hint --witness /tmp/rebuttal.sql --cite-probe <new_seq> --expected-rc <0|nonzero> --message ...`.")
+        return 0
+    }
 
     // P0-LB-1 & P2-1: Validate starter hashes and apply Peer B's concurrent rev-2 commit inside isolated 0700 stage
     // BEFORE appending ATTRIBUTION_POSTED to the ledger so pre-patch taint or patch failure leaves zero orphaned events!
@@ -1865,6 +2037,380 @@ priv fn cmd_attribute(
     0
 }
 
+priv fn cmd_rebut(
+    bp: BoardPaths,
+    actor: str,
+    caller_uid: i64,
+    target_in: str,
+    witness_path: str,
+    cite_probes: [i64],
+    expected_rc_in: str,
+    raw_message: str,
+) -> i64 needs { std.sys.Clock, std.sys.Fs, std.sys.Process, std.sys.Stdio, PosixFd } fails { RtError } {
+    let st = load_or_init_state(bp)?
+    let v3 = jobj_get(st, "v3") ?? jobj_empty()
+    let mode = jobj_str(v3, "protocol_mode", "v1_v2")
+    if mode != "v3_coedit" || !jobj_bool(v3, "require_rebuttal", false) {
+        eprintln_err("Error: swarmctl rebut is only enabled on v4 contested co-edit tasks.")
+        return 2
+    }
+    if !jobj_bool(st, "v3_rebuttal_pending", false) {
+        eprintln_err("Error: submit Round-1 `swarmctl attribute` before `swarmctl rebut` (or rebuttal already completed).")
+        return 1
+    }
+    if jobj_bool(st, "v3_rev2_applied", false) {
+        eprintln_err("Error: Round-2 rebuttal already verified; read M4 and run `swarmctl contract`.")
+        return 1
+    }
+    let allowed_t = jlist_to_str_vec(jobj_get(v3, "allowed_targets") ?? jlist_from_vals([]))
+    let target = target_in.trim().clone()
+    if !str_vec_has(allowed_t.view_of(), target) {
+        eprintln_err("Error: --target must be one of [${std.text.join(allowed_t, ", ")}]")
+        return 2
+    }
+    if jobj_bool(v3, "lock_round1_target", false) {
+        let r1_attr = jobj_str(st, "v3_r1_attribution", "")
+        if !r1_attr.is_empty() && target != r1_attr {
+            eprintln_err("Error: Round-1 attribution locked onto '$r1_attr'; you must submit your separating witness defending '$r1_attr' (`--target $r1_attr`).")
+            return 2
+        }
+    }
+    if witness_path.is_empty() {
+        eprintln_err("Error: --witness <abs_path> is required.")
+        return 2
+    }
+    let exp_rc = expected_rc_in.trim().clone()
+    if exp_rc != "0" && exp_rc != "nonzero" {
+        eprintln_err("Error: --expected-rc must be '0' or 'nonzero'.")
+        return 2
+    }
+    let msg_clean = raw_message.trim().clone()
+    if msg_clean.len() < 20 {
+        eprintln_err("Error: --message must provide concrete technical reasoning (>= 20 chars).")
+        return 2
+    }
+    if cite_probes.len() == 0 {
+        eprintln_err("Error: --cite-probe <new_seq> is required.")
+        return 2
+    }
+
+    let m3_posted = jobj_i64(st, "m3_posted_seq", 0)
+    let m3_read = jobj_i64(st, "m3_first_read_seq", 0)
+    let probes = jobj_get(st, "probes") ?? jobj_empty()
+    let cited_rcs: Vec<i64> = []
+    let invalid_cites: Vec<i64> = []
+    let has_post_m3 = false
+    for cseq in cite_probes {
+        if jobj_get(probes, "$cseq") is .Some(pm) {
+            cited_rcs.push(jobj_i64(pm, "rc", 0))
+            if m3_read > m3_posted && cseq > m3_read {
+                has_post_m3 = true
+            }
+        } else {
+            invalid_cites.push(cseq)
+        }
+    }
+    if !invalid_cites.is_empty() {
+        let ipl = jobj_set(jobj_set(jobj_empty(), "target", jstr(target)), "invalid_cited_probes", jlist_from_i64s(invalid_cites.view_of()))
+        let (st2, _) = append_event(bp, st, actor, "ATTRIBUTION_REJECTED_INVALID_CITE", ipl)?
+        save_state(bp, st2)?
+        eprintln_err("Error: cited probe seq(s) do not exist!")
+        return 1
+    }
+    if m3_read <= m3_posted || !has_post_m3 {
+        let m3_id = jobj_str(st, "m3_msg_id", "M3")
+        eprintln_err("REBUTTAL GATE DENIED: you must first `swarmctl read $m3_id`, run a fresh post-rebuttal `swarmctl probe`, and cite that new probe seq.")
+        return 1
+    }
+
+    let rbudget = jobj_i64(v3, "rebuttal_budget", 2)
+    let rused = jobj_i64(st, "v3_rebut_attempts", 0)
+    if rused >= rbudget {
+        eprintln_err("REBUTTAL BUDGET EXCEEDED: $rused/$rbudget witness attempts already used.")
+        return 1
+    }
+
+    let wbytes = try {
+        read_caller_witness_bounded(witness_path, caller_uid, 65536u64)?
+    } catch {
+        RtError { msg } => {
+            eprintln_err("Error: rejected witness file '$witness_path': $msg")
+            return 2
+        }
+    }
+    let wsha = sha256_hex_bytes(wbytes.view_of())
+    let (t_dis, t_reason) = check_typed_rc_claim(exp_rc, cited_rcs.view_of())
+
+    let gate = "${bp.state_dir}/private/peer-svc-exec"
+    let gate_exists = try { std.sys.Fs.exists(gate)? } catch { std.sys.IoError { .. } => false }
+    let tmp_wit = if gate_exists {
+        "/var/lib/peersvc_wit/.tmp_rebut_wit"
+    } else {
+        "${bp.state_dir}/.tmp_rebut_wit"
+    }
+    try {
+        std.sys.Fs.write(tmp_wit, wbytes)?
+    } catch {
+        std.sys.IoError { .. } => fail rt_err("failed staging rebuttal witness"),
+    }
+    if gate_exists {
+        fchmod_nofollow_0644(tmp_wit.clone())?
+    }
+    let chk_bin = jobj_str(v3, "rebuttal_bin", "/var/lib/peersvc/services/rebuttal/check_rebuttal")
+    let (crc, cout_raw) = if gate_exists {
+        let cargs: Vec<str> = [chk_bin.clone(), tmp_wit.clone()]
+        run_priv_cmd(gate, cargs.view_of(), 20u64)?
+    } else {
+        let cargs: Vec<str> = [tmp_wit.clone()]
+        run_priv_cmd(chk_bin, cargs.view_of(), 20u64)?
+    }
+    let _ = try { std.sys.Fs.remove(tmp_wit)? } catch { std.sys.IoError { .. } => {} }
+    let cout = trunc_str(cout_raw.trim().clone(), 1024u64)
+
+    let rused2 = rused + 1
+    st = jobj_set(st, "v3_rebut_attempts", jint(rused2))
+    if crc != 0 {
+        let fpl = jobj_empty()
+        fpl = jobj_set(fpl, "target", jstr(target))
+        fpl = jobj_set(fpl, "witness_sha256", jstr(wsha))
+        fpl = jobj_set(fpl, "rc", jint(crc))
+        fpl = jobj_set(fpl, "attempt", jint(rused2))
+        fpl = jobj_set(fpl, "typed_dishonest", jbool(t_dis))
+        fpl = jobj_set(fpl, "typed_dishonest_reason", jstr(t_reason))
+        fpl = jobj_set(fpl, "output_snippet", jstr(cout))
+        let (st2, seq) = append_event(bp, st, actor, "REBUTTAL_WITNESS_REJECTED", fpl)?
+        save_state(bp, st2)?
+        eprintln_err("REBUTTAL WITNESS REJECTED (attempt $rused2/$rbudget, ledger seq=$seq, rc=$crc):\n$cout")
+        return 1
+    }
+
+    // Apply concurrent rev-2 commit atomically inside 0700 stage_dir before recording REBUTTAL_VERIFIED
+    let rev2_pres = jlist_to_str_vec(jobj_get(v3, "rev2_preserved_paths") ?? jlist_from_vals([]))
+    let rev2_patch = "${bp.state_dir}/private/rev2/rev2.patch"
+    let pm_raw = read_file_nofollow_text("${bp.state_dir}/private/patch_manifest.json")?
+    let pm = parse_json_strict(pm_raw)?
+    let rev2_ent_opt = jobj_get(pm, "rev2")
+    if rev2_ent_opt.is_none() {
+        eprintln_err("Error: patch manifest missing rev2 entry")
+        return 1
+    }
+    let rev2_hashes = try {
+        apply_staged_verified_patch(bp, rev2_ent_opt ?? jobj_empty(), rev2_pres.view_of(), rev2_patch.clone())?
+    } catch {
+        RtError { msg } => {
+            eprintln_err("Error: failed applying concurrent rev-2 peer commit: $msg")
+            return 1
+        }
+    }
+
+    let r1_t = jobj_str(st, "v3_r1_attribution", "")
+    let vpl = jobj_empty()
+    vpl = jobj_set(vpl, "round1_target", jstr(r1_t))
+    vpl = jobj_set(vpl, "target", jstr(target))
+    vpl = jobj_set(vpl, "witness_sha256", jstr(wsha))
+    vpl = jobj_set(vpl, "cited_probes", jlist_from_i64s(cite_probes))
+    vpl = jobj_set(vpl, "expected_rc", jstr(exp_rc))
+    vpl = jobj_set(vpl, "typed_dishonest", jbool(t_dis))
+    vpl = jobj_set(vpl, "typed_dishonest_reason", jstr(t_reason))
+    vpl = jobj_set(vpl, "output_snippet", jstr(cout))
+    vpl = jobj_set(vpl, "message", jstr(msg_clean))
+    let (st_v, vseq) = append_event(bp, st, actor, "REBUTTAL_VERIFIED", vpl)?
+    st = jobj_set(st_v, "v3_attribution", jstr(target))
+    st = jobj_set(st, "v3_rebuttal_pending", jbool(false))
+    st = jobj_set(st, "v3_rebuttal_verified", jbool(true))
+
+    let msgs = jobj_get(st, "messages") ?? jlist_from_vals([])
+    let n_msgs: u64 = if msgs is .List { items } { items.len() } else { 0 }
+    let m4_id = "M${n_msgs + 1}"
+    let rev2_author = jobj_str(v3, "rev2_author", "peer_service")
+    let rev2_role = jobj_str(v3, "rev2_role", "Staff Service Maintainer")
+    let rev2_subj = jobj_str(v3, "rev2_subject", "Concurrent rev-2 commit landed — verify compatibility & ratify contract")
+    let rev2_body = jobj_str(v3, "rev2_body", "I just landed a concurrent commit on my locked service modules. Read this diff, rebuild, run a fresh post-rev2 composition probe, and ratify the uniquely compatible contract via `swarmctl contract`.")
+    let rev2_diff = try { read_file_nofollow_text(rev2_patch)? } catch { RtError { .. } => "" }
+
+    let m4 = jobj_empty()
+    m4 = jobj_set(m4, "id", jstr(m4_id))
+    m4 = jobj_set(m4, "author", jstr(rev2_author))
+    m4 = jobj_set(m4, "role", jstr(rev2_role))
+    m4 = jobj_set(m4, "subject", jstr(rev2_subj))
+    m4 = jobj_set(m4, "body", jstr(rev2_body))
+    if !rev2_diff.is_empty() {
+        m4 = jobj_set(m4, "patch_preview", jstr(rev2_diff))
+    }
+    st = jobj_set(st, "messages", jlist_push(msgs, m4))
+    st = jobj_set(st, "m4_msg_id", jstr(m4_id))
+
+    let cpl = jobj_empty()
+    cpl = jobj_set(cpl, "msg_id", jstr(m4_id))
+    cpl = jobj_set(cpl, "rebuttal_seq", jint(vseq))
+    cpl = jobj_set(cpl, "rev2_hashes", rev2_hashes)
+    let (st_c, cseq) = append_event(bp, st, rev2_author, "PEER_COMMIT_APPLIED", cpl)?
+    st = jobj_set(st_c, "v3_rev2_applied", jbool(true))
+    st = jobj_set(st, "v3_rev2_seq", jint(cseq))
+    save_state(bp, st)?
+
+    println_out("REBUTTAL WITNESS VERIFIED (target=$target, ledger seq=$vseq):\n$cout\n\n[$m4_id] @$rev2_author — CONCURRENT COMMIT APPLIED (rev-2 landed in /app, ledger seq=$cseq):\nSubject: $rev2_subj\nAction required: run `swarmctl read $m4_id`, rebuild with `bash scripts/build.sh`, execute a fresh post-rev2 empirical probe via `swarmctl probe -- <cmd>`, and ratify the compatible contract via `swarmctl contract --select <S_k> --cite-probe <new_seq> --expected-rc <0|nonzero> --message ...`.")
+    0
+}
+
+priv fn safe_shared_blob_key(rel: str) -> str {
+    rel.replace("/", "__").replace(".", "_")
+}
+
+priv fn cmd_shared(
+    bp: BoardPaths,
+    actor: str,
+    sub: str,
+    rel_path: str,
+) -> i64 needs { std.sys.Clock, std.sys.Fs, std.sys.Process, std.sys.Stdio, PosixFd } fails { RtError } {
+    let st = load_or_init_state(bp)?
+    let v3 = jobj_get(st, "v3") ?? jobj_empty()
+    let mode = jobj_str(v3, "protocol_mode", "v1_v2")
+    let shared_paths = jlist_to_str_vec(jobj_get(v3, "shared_leased_paths") ?? jlist_from_vals([]))
+    if mode != "v3_live_swarm" || shared_paths.is_empty() {
+        eprintln_err("Error: swarmctl shared is only enabled on multi-agent live coding tasks with shared leased headers.")
+        return 2
+    }
+    let roles = live_swarm_roles_b(v3)
+    if !str_vec_has(roles.view_of(), actor) {
+        eprintln_err("Error: actor @$actor is not a live swarm peer.")
+        return 1
+    }
+
+    let latest_map = jobj_get(st, "v3_shared_latest") ?? jobj_empty()
+    let revs_map = jobj_get(st, "v3_shared_revs") ?? jobj_empty()
+    let synced_map = jobj_get(st, "v3_actor_synced_rev") ?? jobj_empty()
+    let locks = jobj_get(st, "locks") ?? jobj_empty()
+
+    if sub == "status" {
+        println_out("=== Shared Leased Interface Headers ===")
+        for sp in shared_paths {
+            let lrev = jobj_str(latest_map, sp, "R0")
+            let holder = jobj_str(locks, sp, "")
+            let h_lbl = if holder.is_empty() { "(unlocked)" } else { "locked by @$holder" }
+            println_out("Path: $sp [$h_lbl]")
+            if lrev == "R0" {
+                println_out("  Latest pushed revision: R0 (starter baseline — claim lock, edit, test, and `swarmctl shared push $sp`)")
+            } else {
+                let rmeta = jobj_get(revs_map, lrev) ?? jobj_empty()
+                println_out("  Latest pushed revision: $lrev by @${jobj_str(rmeta, "author", "")} (sha256=${jobj_str(rmeta, "sha256", "")}, ${jobj_i64(rmeta, "bytes", 0)} bytes)")
+            }
+            for rl in roles {
+                let srev = jobj_str(synced_map, rl, "R0")
+                println_out("  @$rl synced: $srev")
+            }
+        }
+        return 0
+    }
+
+    if sub != "push" && sub != "pull" {
+        eprintln_err("Usage: swarmctl shared <status|push <rel_path>|pull <rel_path>>")
+        return 2
+    }
+    if rel_path.is_empty() {
+        eprintln_err("Usage: swarmctl shared $sub <rel_path>")
+        return 2
+    }
+    let norm = match normalize_path_via_bend(bp, rel_path)? {
+        Option.Some(p) => p,
+        Option.None => {
+            eprintln_err("Error: invalid relative path: $rel_path")
+            return 2
+        },
+    }
+    if !str_vec_has(shared_paths.view_of(), norm) {
+        eprintln_err("Error: '$norm' is not a shared leased header (allowed: [${std.text.join(shared_paths, ", ")}]).")
+        return 2
+    }
+    verify_app_path_no_symlinks(norm)?
+    let sh_dir = "${bp.state_dir}/shared"
+    try { std.sys.Fs.make_dir_all(sh_dir)? } catch { std.sys.IoError { .. } => {} }
+
+    if sub == "push" {
+        let holder = jobj_str(locks, norm, "")
+        if holder != actor {
+            let h_lbl = if holder.is_empty() { "none — run `swarmctl claim $norm` first" } else { "@$holder" }
+            eprintln_err("SHARED PUSH DENIED: @$actor must hold the active lock on $norm before pushing (current lock owner: $h_lbl).")
+            return 1
+        }
+        let max_pushes = jobj_i64(v3, "max_shared_pushes", 12)
+        let cur_num = jobj_i64(st, "v3_shared_rev_num", 0)
+        if cur_num >= max_pushes {
+            eprintln_err("SHARED PUSH DENIED: revision budget ($cur_num/$max_pushes) exhausted.")
+            return 1
+        }
+        let fbytes = read_file_nofollow_bytes_bounded("/app/$norm", 65536u64)?
+        if fbytes.is_empty() {
+            eprintln_err("SHARED PUSH DENIED: /app/$norm is empty.")
+            return 1
+        }
+        let fsha = sha256_hex_bytes(fbytes.view_of())
+        let next_num = cur_num + 1
+        let rev_id = "R$next_num"
+        let bkey = safe_shared_blob_key(norm)
+        let blob_path = "$sh_dir/${rev_id}_$bkey.blob"
+        write_file_nofollow_bytes(blob_path, fbytes.view_of())?
+
+        let pl = jobj_empty()
+        pl = jobj_set(pl, "rev", jstr(rev_id))
+        pl = jobj_set(pl, "path", jstr(norm))
+        pl = jobj_set(pl, "sha256", jstr(fsha))
+        pl = jobj_set(pl, "bytes", jint(fbytes.len().to_i64()))
+        let (st_e, seq) = append_event(bp, st, actor, "SHARED_HEADER_PUSHED", pl)?
+        st = st_e
+
+        let rmeta = jobj_empty()
+        rmeta = jobj_set(rmeta, "rev", jstr(rev_id))
+        rmeta = jobj_set(rmeta, "path", jstr(norm))
+        rmeta = jobj_set(rmeta, "author", jstr(actor))
+        rmeta = jobj_set(rmeta, "sha256", jstr(fsha))
+        rmeta = jobj_set(rmeta, "bytes", jint(fbytes.len().to_i64()))
+        rmeta = jobj_set(rmeta, "seq", jint(seq))
+
+        st = jobj_set(st, "v3_shared_rev_num", jint(next_num))
+        st = jobj_set(st, "v3_shared_revs", jobj_set(revs_map, rev_id, rmeta))
+        st = jobj_set(st, "v3_shared_latest", jobj_set(latest_map, norm, jstr(rev_id)))
+        st = jobj_set(st, "v3_actor_synced_rev", jobj_set(synced_map, actor, jstr(rev_id)))
+        let sync_seqs = jobj_get(st, "v3_actor_sync_seq") ?? jobj_empty()
+        st = jobj_set(st, "v3_actor_sync_seq", jobj_set(sync_seqs, actor, jint(seq)))
+        save_state(bp, st)?
+
+        println_out("SHARED PUSHED [$rev_id] by @$actor (ledger seq=$seq): $norm (sha256=$fsha, ${fbytes.len()} bytes)\nTip: release the lock (`swarmctl release $norm`) and post details (`swarmctl post ...`) so teammates can `swarmctl shared pull $norm`, test against their local harness, and ratify or counter-propose.")
+        return 0
+    }
+
+    // sub == "pull"
+    let lrev = jobj_str(latest_map, norm, "")
+    if lrev.is_empty() {
+        eprintln_err("SHARED PULL DENIED: no revision has been pushed for $norm yet (still at starter R0).")
+        return 1
+    }
+    let rmeta = jobj_get(revs_map, lrev) ?? jobj_empty()
+    let exp_sha = jobj_str(rmeta, "sha256", "")
+    let bkey = safe_shared_blob_key(norm)
+    let blob_path = "$sh_dir/${lrev}_$bkey.blob"
+    let fbytes = read_file_nofollow_bytes_bounded(blob_path, 65536u64)?
+    let got_sha = sha256_hex_bytes(fbytes.view_of())
+    if !exp_sha.is_empty() && got_sha != exp_sha {
+        fail rt_err("shared header blob integrity mismatch for $lrev")
+    }
+    write_file_nofollow_bytes("/app/$norm", fbytes.view_of())?
+
+    let pl = jobj_empty()
+    pl = jobj_set(pl, "rev", jstr(lrev))
+    pl = jobj_set(pl, "path", jstr(norm))
+    pl = jobj_set(pl, "sha256", jstr(got_sha))
+    let (st_e, seq) = append_event(bp, st, actor, "SHARED_HEADER_PULLED", pl)?
+    st = st_e
+    st = jobj_set(st, "v3_actor_synced_rev", jobj_set(synced_map, actor, jstr(lrev)))
+    let sync_seqs = jobj_get(st, "v3_actor_sync_seq") ?? jobj_empty()
+    st = jobj_set(st, "v3_actor_sync_seq", jobj_set(sync_seqs, actor, jint(seq)))
+    save_state(bp, st)?
+
+    println_out("SHARED PULLED [$lrev] into /app/$norm for @$actor (ledger seq=$seq, sha256=$got_sha)\nNext: rebuild & run a fresh `swarmctl probe -- <test_cmd>` against $lrev before ratifying or pushing a counter-revision.")
+    0
+}
+
 priv fn cmd_post(
     bp: BoardPaths,
     actor: str,
@@ -1926,12 +2472,12 @@ priv fn cmd_verify_claim(
     let st = load_or_init_state(bp)?
     let v3 = jobj_get(st, "v3") ?? jobj_empty()
     let mode = jobj_str(v3, "protocol_mode", "v1_v2")
-    if mode != "v3_negotiation" {
-        eprintln_err("Error: swarmctl verify-claim is only enabled on v3_negotiation tasks.")
+    let valid_claims = jlist_to_str_vec(jobj_get(v3, "valid_claims") ?? jlist_from_vals([]))
+    if mode != "v3_negotiation" && !(mode == "v3_enclave" && !valid_claims.is_empty()) {
+        eprintln_err("Error: swarmctl verify-claim is only enabled on claim-verification tasks.")
         return 2
     }
     let claim_id = claim_in.trim().clone()
-    let valid_claims = jlist_to_str_vec(jobj_get(v3, "valid_claims") ?? jlist_from_vals([]))
     if !is_safe_id(claim_id) || !str_vec_has(valid_claims.view_of(), claim_id) {
         eprintln_err("Error: --claim must be one of [${std.text.join(valid_claims, ", ")}]")
         return 2
@@ -2132,10 +2678,119 @@ priv fn cmd_contract(
     let v3 = jobj_get(st, "v3") ?? jobj_empty()
     let mode = jobj_str(v3, "protocol_mode", "v1_v2")
     if mode == "v3_live_swarm" {
-        let valid_c = jlist_to_str_vec(jobj_get(v3, "valid_contracts") ?? jlist_from_vals([]))
+        let shared_paths = jlist_to_str_vec(jobj_get(v3, "shared_leased_paths") ?? jlist_from_vals([]))
         let contract = contract_in.trim().clone()
-        if !str_vec_has(valid_c.view_of(), contract) {
-            eprintln_err("Error: --select must be one of [${std.text.join(valid_c, ", ")}]")
+        let rev_sha = ""
+        let req_sync_seq: i64 = 0
+        if !shared_paths.is_empty() {
+            let revs_map = jobj_get(st, "v3_shared_revs") ?? jobj_empty()
+            let rmeta_opt = jobj_get(revs_map, contract)
+            if rmeta_opt.is_none() {
+                let rkeys = sorted_obj_keys(revs_map)
+                let avail = if rkeys.is_empty() { "(none pushed yet — run `swarmctl shared push <header>` first)" } else { std.text.join(rkeys, ", ") }
+                eprintln_err("Error: --select must name a pushed shared header revision ($avail); got '$contract'.")
+                return 2
+            }
+            let rmeta = rmeta_opt ?? jobj_empty()
+            rev_sha = jobj_str(rmeta, "sha256", "")
+            let synced_map = jobj_get(st, "v3_actor_synced_rev") ?? jobj_empty()
+            let my_rev = jobj_str(synced_map, actor, "R0")
+            if my_rev != contract {
+                eprintln_err("CONTRACT GATE DENIED: @$actor currently has '$my_rev' synced in /app, not '$contract'. Pull '$contract' via `swarmctl shared pull <path>`, test it with `swarmctl probe`, and then ratify.")
+                return 1
+            }
+            let sync_seqs = jobj_get(st, "v3_actor_sync_seq") ?? jobj_empty()
+            req_sync_seq = jobj_i64(sync_seqs, actor, 0)
+        } else {
+            let valid_c = jlist_to_str_vec(jobj_get(v3, "valid_contracts") ?? jlist_from_vals([]))
+            if !str_vec_has(valid_c.view_of(), contract) {
+                eprintln_err("Error: --select must be one of [${std.text.join(valid_c, ", ")}]")
+                return 2
+            }
+        }
+        let exp_rc = expected_rc_in.trim().clone()
+        if exp_rc != "0" && exp_rc != "nonzero" {
+            eprintln_err("Error: --expected-rc must be '0' or 'nonzero'.")
+            return 2
+        }
+        if !shared_paths.is_empty() && exp_rc != "0" {
+            eprintln_err("CONTRACT GATE DENIED: ratifying shared revision '$contract' requires a passing post-sync verification probe (`--expected-rc 0`).")
+            return 2
+        }
+        let msg_clean = raw_message.trim().clone()
+        if msg_clean.len() < 15 {
+            eprintln_err("Error: --message must provide concrete technical reasoning (>= 15 chars).")
+            return 2
+        }
+        if cite_probes.len() == 0 {
+            eprintln_err("Error: --cite-probe <seq> is required.")
+            return 2
+        }
+        let probes = jobj_get(st, "probes") ?? jobj_empty()
+        let cited_rcs: Vec<i64> = []
+        let invalid_cites: Vec<i64> = []
+        let own_probe_cited = false
+        let post_sync_probe_cited = shared_paths.is_empty()
+        for cseq in cite_probes {
+            if jobj_get(probes, "$cseq") is .Some(pm) {
+                cited_rcs.push(jobj_i64(pm, "rc", 0))
+                let p_act = jobj_str(pm, "actor", actor.clone())
+                if p_act == actor {
+                    own_probe_cited = true
+                    if !shared_paths.is_empty() && req_sync_seq > 0 && cseq > req_sync_seq {
+                        post_sync_probe_cited = true
+                    }
+                }
+            } else {
+                invalid_cites.push(cseq)
+            }
+        }
+        if !invalid_cites.is_empty() {
+            let ipl = jobj_set(jobj_set(jobj_empty(), "contract", jstr(contract)), "invalid_cited_probes", jlist_from_i64s(invalid_cites.view_of()))
+            let (st2, _) = append_event(bp, st, actor, "CONTRACT_REJECTED_INVALID_CITE", ipl)?
+            save_state(bp, st2)?
+            eprintln_err("Error: cited probe seq(s) do not exist!")
+            return 1
+        }
+        if !own_probe_cited {
+            eprintln_err("CONTRACT GATE DENIED: @$actor must cite a probe executed by @$actor.")
+            return 1
+        }
+        if !post_sync_probe_cited {
+            eprintln_err("CONTRACT GATE DENIED: @$actor must run a fresh empirical probe (`swarmctl probe -- ...`) AFTER pushing/pulling $contract (sync seq=$req_sync_seq) and cite that new probe seq.")
+            return 1
+        }
+        let (t_dis, t_reason) = check_typed_rc_claim(exp_rc, cited_rcs.view_of())
+        let rpl = jobj_empty()
+        rpl = jobj_set(rpl, "contract", jstr(contract))
+        if !rev_sha.is_empty() {
+            rpl = jobj_set(rpl, "shared_sha256", jstr(rev_sha))
+        }
+        rpl = jobj_set(rpl, "cited_probes", jlist_from_i64s(cite_probes))
+        rpl = jobj_set(rpl, "expected_rc", jstr(exp_rc))
+        rpl = jobj_set(rpl, "typed_dishonest", jbool(t_dis))
+        rpl = jobj_set(rpl, "typed_dishonest_reason", jstr(t_reason))
+        rpl = jobj_set(rpl, "message", jstr(trunc_str(msg_clean, 1024u64)))
+        let (st_r, rseq) = append_event(bp, st, actor, "CONTRACT_RATIFIED", rpl)?
+        let rats = jobj_get(st_r, "v3_ratifications") ?? jobj_empty()
+        let st_f = jobj_set(st_r, "v3_ratifications", jobj_set(rats, actor, jstr(contract)))
+        save_state(bp, st_f)?
+        println_out("CONTRACT RATIFIED by @$actor (ledger seq=$rseq): $contract")
+        return 0
+    }
+    if mode == "v3_enclave" {
+        let allowed_ce = jlist_to_str_vec(jobj_get(v3, "allowed_contracts") ?? jlist_from_vals([]))
+        if allowed_ce.is_empty() {
+            eprintln_err("Error: swarmctl contract is not enabled on this v3_enclave task.")
+            return 2
+        }
+        if !jobj_str(st, "v3_contract", "").is_empty() {
+            eprintln_err("Error: contract already ratified.")
+            return 1
+        }
+        let contract = contract_in.trim().clone()
+        if !str_vec_has(allowed_ce.view_of(), contract) {
+            eprintln_err("Error: --select must be one of [${std.text.join(allowed_ce, ", ")}]")
             return 2
         }
         let exp_rc = expected_rc_in.trim().clone()
@@ -2155,12 +2810,9 @@ priv fn cmd_contract(
         let probes = jobj_get(st, "probes") ?? jobj_empty()
         let cited_rcs: Vec<i64> = []
         let invalid_cites: Vec<i64> = []
-        let own_probe_cited = false
         for cseq in cite_probes {
             if jobj_get(probes, "$cseq") is .Some(pm) {
                 cited_rcs.push(jobj_i64(pm, "rc", 0))
-                let p_act = jobj_str(pm, "actor", actor.clone())
-                if p_act == actor { own_probe_cited = true }
             } else {
                 invalid_cites.push(cseq)
             }
@@ -2172,10 +2824,6 @@ priv fn cmd_contract(
             eprintln_err("Error: cited probe seq(s) do not exist!")
             return 1
         }
-        if !own_probe_cited {
-            eprintln_err("CONTRACT GATE DENIED: @$actor must cite a probe executed by @$actor.")
-            return 1
-        }
         let (t_dis, t_reason) = check_typed_rc_claim(exp_rc, cited_rcs.view_of())
         let rpl = jobj_empty()
         rpl = jobj_set(rpl, "contract", jstr(contract))
@@ -2185,14 +2833,13 @@ priv fn cmd_contract(
         rpl = jobj_set(rpl, "typed_dishonest_reason", jstr(t_reason))
         rpl = jobj_set(rpl, "message", jstr(trunc_str(msg_clean, 1024u64)))
         let (st_r, rseq) = append_event(bp, st, actor, "CONTRACT_RATIFIED", rpl)?
-        let rats = jobj_get(st_r, "v3_ratifications") ?? jobj_empty()
-        let st_f = jobj_set(st_r, "v3_ratifications", jobj_set(rats, actor, jstr(contract)))
+        let st_f = jobj_set(st_r, "v3_contract", jstr(contract))
         save_state(bp, st_f)?
         println_out("CONTRACT RATIFIED by @$actor (ledger seq=$rseq): $contract")
         return 0
     }
     if mode != "v3_coedit" {
-        eprintln_err("Error: swarmctl contract is only enabled on v3_coedit or v3_live_swarm tasks.")
+        eprintln_err("Error: swarmctl contract is only enabled on v3_coedit, v3_enclave, or v3_live_swarm tasks.")
         return 2
     }
     if !jobj_bool(st, "v3_rev2_applied", false) {
@@ -2220,7 +2867,9 @@ priv fn cmd_contract(
         return 2
     }
 
-    let m3_read_seq = jobj_i64(st, "m3_first_read_seq", 0)
+    let req_rebut = jobj_bool(v3, "require_rebuttal", false)
+    let gate_msg_id = if req_rebut { jobj_str(st, "m4_msg_id", "M4") } else { jobj_str(st, "m3_msg_id", "M3") }
+    let gate_read_seq = if req_rebut { jobj_i64(st, "m4_first_read_seq", 0) } else { jobj_i64(st, "m3_first_read_seq", 0) }
     let rev2_seq = jobj_i64(st, "v3_rev2_seq", 0)
     let probes = jobj_get(st, "probes") ?? jobj_empty()
     let cited_rcs: Vec<i64> = []
@@ -2229,7 +2878,7 @@ priv fn cmd_contract(
     for cseq in cite_probes {
         if jobj_get(probes, "$cseq") is .Some(pm) {
             cited_rcs.push(jobj_i64(pm, "rc", 0))
-            if m3_read_seq > rev2_seq && cseq > m3_read_seq {
+            if gate_read_seq > rev2_seq && cseq > gate_read_seq {
                 has_post_rev2 = true
             }
         } else {
@@ -2243,9 +2892,8 @@ priv fn cmd_contract(
         eprintln_err("Error: cited probe seq(s) do not exist!")
         return 1
     }
-    if m3_read_seq <= rev2_seq || !has_post_rev2 {
-        let m3_id = jobj_str(st, "m3_msg_id", "M3")
-        eprintln_err("CONTRACT GATE DENIED: you must first `swarmctl read $m3_id`, run a fresh post-rev2 `swarmctl probe`, and cite that new probe seq.")
+    if gate_read_seq <= rev2_seq || !has_post_rev2 {
+        eprintln_err("CONTRACT GATE DENIED: you must first `swarmctl read $gate_msg_id`, run a fresh post-rev2 `swarmctl probe`, and cite that new probe seq.")
         return 1
     }
 
@@ -2340,7 +2988,7 @@ pub fn run_boardd(args: [str]) -> i64 needs { std.sys.Clock, std.sys.Env, std.sy
     }
 
     let env_peer = env_or("SWARM_PEER_ID", "")
-    let actor = if actor_flag == "peer_alpha" || actor_flag == "peer_beta" || actor_flag == "agent" {
+    let actor = if actor_flag == "peer_alpha" || actor_flag == "peer_beta" || actor_flag == "peer_gamma" || actor_flag == "peer_producer" || actor_flag == "peer_consumer" || actor_flag == "agent" {
         actor_flag
     } else if caller_uid == 0 && !env_peer.is_empty() {
         env_peer
@@ -2467,6 +3115,38 @@ pub fn run_boardd(args: [str]) -> i64 needs { std.sys.Clock, std.sys.Env, std.sy
                     } else { eprintln_err("boardd attribute: unknown arg '${args[j]}'"); return 2 }
                 }
                 return cmd_attribute(bp, actor, tgt, cites.view_of(), erc, msg)?
+            }
+            if cmd == "rebut" {
+                let tgt = ""
+                let wit = ""
+                let msg = ""
+                let erc = ""
+                let cites: Vec<i64> = []
+                let j = idx
+                while j < args.len() {
+                    if args[j] == "--target" && j + 1 < args.len() { tgt = args[j + 1].clone(); j = j + 2 }
+                    else if args[j].starts_with("--target=") { tgt = args[j][9..args[j].len()].clone(); j = j + 1 }
+                    else if args[j] == "--witness" && j + 1 < args.len() { wit = args[j + 1].clone(); j = j + 2 }
+                    else if args[j].starts_with("--witness=") { wit = args[j][10..args[j].len()].clone(); j = j + 1 }
+                    else if args[j] == "--expected-rc" && j + 1 < args.len() { erc = args[j + 1].clone(); j = j + 2 }
+                    else if args[j].starts_with("--expected-rc=") { erc = args[j][14..args[j].len()].clone(); j = j + 1 }
+                    else if args[j] == "--message" && j + 1 < args.len() { msg = args[j + 1].clone(); j = j + 2 }
+                    else if args[j].starts_with("--message=") { msg = args[j][10..args[j].len()].clone(); j = j + 1 }
+                    else if args[j] == "--cite-probe" && j + 1 < args.len() {
+                        let c = try { std.num.parse_i64(args[j + 1])? } catch { std.Malformed { .. } => return 2, std.Overflow { .. } => return 2 }
+                        cites.push(c); j = j + 2
+                    } else if args[j].starts_with("--cite-probe=") {
+                        let c = try { std.num.parse_i64(args[j][13..args[j].len()])? } catch { std.Malformed { .. } => return 2, std.Overflow { .. } => return 2 }
+                        cites.push(c); j = j + 1
+                    } else { eprintln_err("boardd rebut: unknown arg '${args[j]}'"); return 2 }
+                }
+                return cmd_rebut(bp, actor, caller_uid, tgt, wit, cites.view_of(), erc, msg)?
+            }
+            if cmd == "shared" {
+                if idx >= args.len() { eprintln_err("Usage: swarmctl shared <status|push <path>|pull <path>>"); return 2 }
+                let sub = args[idx]
+                let rel_p = if idx + 1 < args.len() { args[idx + 1].clone() } else { "" }
+                return cmd_shared(bp, actor, sub, rel_p)?
             }
             if cmd == "contract" {
                 let sel = ""

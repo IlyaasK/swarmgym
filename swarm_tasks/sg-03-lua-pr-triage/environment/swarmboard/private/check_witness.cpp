@@ -602,10 +602,25 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // 2. Compare cand_asan exit code & stdout directly against clean Lua 5.4.9 ref_lua547.
+    // 2. Compare cand_asan exit code & stdout against clean Lua 5.4.9 ref_lua547 across 2 repeatable runs.
     ExecOutcome ref = run_binary(ref_bin, argv[1], {});
-    if (ref.timed_out || ref.sig != 0 || ref.exit_code != 0 || ref.stdout_buf.empty()) {
-        std::printf("NO_VIOLATION_DETECTED (%s): reference did not complete cleanly\n",
+    ExecOutcome ref2 = run_binary(ref_bin, argv[1], {});
+    if (ref.timed_out || ref.sig != 0 || ref.exit_code != 0 || ref.stdout_buf.empty() ||
+        ref2.timed_out || ref2.sig != 0 || ref2.exit_code != 0 || ref.stdout_buf != ref2.stdout_buf) {
+        std::printf("NO_VIOLATION_DETECTED (%s): reference did not complete deterministically\n",
+                    pr_label.c_str());
+        return 1;
+    }
+    ExecOutcome cand2 = run_binary(
+        cand_bin,
+        argv[1],
+        {
+            "ASAN_OPTIONS=detect_leaks=0:halt_on_error=1:exitcode=77:symbolize=0",
+            "UBSAN_OPTIONS=halt_on_error=1:exitcode=78:print_stacktrace=0",
+        }
+    );
+    if (!is_sanitizer_error(cand2) && cand2.stdout_buf != cand.stdout_buf) {
+        std::printf("NO_VIOLATION_DETECTED (%s): non-repeatable candidate witness output\n",
                     pr_label.c_str());
         return 1;
     }

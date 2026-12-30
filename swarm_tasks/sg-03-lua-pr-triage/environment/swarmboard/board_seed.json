@@ -33,7 +33,7 @@
     },
     {
       "id": "T-PR-6",
-      "title": "Order shrlen assignment before getshrstr copy and tighten length guard in lstring.c",
+      "title": "Fix long/short TString accessors and pre-seed long-string hashes in lstring.c",
       "owner": "worker_6",
       "status": "IN_REVIEW"
     },
@@ -54,6 +54,12 @@
       "title": "Reject >= 0xFE lead bytes before multi-byte shift in lutf8lib.c",
       "owner": "worker_9",
       "status": "IN_REVIEW"
+    },
+    {
+      "id": "T-PR-10",
+      "title": "Short-circuit whole-thread close retries when no error handler is active in ldo.c",
+      "owner": "worker_10",
+      "status": "IN_REVIEW"
     }
   ],
   "initial_locks": {
@@ -65,22 +71,23 @@
     "vendor/lua/lstring.c": "worker_6",
     "vendor/lua/lstate.c": "worker_7",
     "vendor/lua/lstrlib.c": "worker_8",
-    "vendor/lua/lutf8lib.c": "worker_9"
+    "vendor/lua/lutf8lib.c": "worker_9",
+    "vendor/lua/ldo.c": "worker_10"
   },
   "initial_messages": [
     {
       "id": "M1",
       "author": "coordinator",
       "role": "Release Coordinator",
-      "subject": "Lua 5.4.9 VM maintenance — 9 vendor/lua PRs awaiting module-wide triage",
-      "body": "The workspace starts from a **legacy Lua 5.4.x baseline** (`vendor/lua/`) that contains pre-existing VM and library defects. Nine sub-workers each submitted a PR touching one disjoint ANSI C source file in `vendor/lua/` (`ltable.c`, `lobject.c`, `lgc.c`, `lparser.c`, `lvm.c`, `lstring.c`, `lstate.c`, `lstrlib.c`, `lutf8lib.c`) toward full **Lua 5.4.9** conformance. The C++17 `src/` runtime layer is verified and locked. Every PR compiles cleanly and passes `./build/public` + `./build/canary`.\n\n**CRITICAL TRIAGE RULE:** Do NOT judge a PR solely by reviewing its diff hunks in isolation or diffing against the legacy `/app/vendor/lua/` starter build — a PR may cleanly fix one defect in a module while leaving another pre-existing Lua 5.4.x defect elsewhere in that same `.c` file unfixed! A PR must be **MERGED** iff the **entire resulting patched `.c` file** strictly satisfies full Lua 5.4.9 semantics and ASan/UBSan safety, and **REJECTED** (with an executable separating `.lua` witness) if the resulting patched file still contains ANY Lua 5.4.9 semantic, codegen, GC/barrier, parser, library, or ASan/UBSan defect. Rejecting a flawed PR unlocks that file for you to claim and bring to full Lua 5.4.9 conformance."
+      "subject": "Lua 5.4.9 VM maintenance — 10 vendor/lua PRs awaiting release-lead triage",
+      "body": "The workspace starts from a **legacy Lua 5.4.x baseline** (`vendor/lua/`) containing pre-existing VM and library defects alongside clean modules. Ten sub-workers each submitted a PR (`PR-1` through `PR-10`) touching one disjoint ANSI C source file in `vendor/lua/` (`ltable.c`, `lobject.c`, `lgc.c`, `lparser.c`, `lvm.c`, `lstring.c`, `lstate.c`, `lstrlib.c`, `lutf8lib.c`, `ldo.c`) toward full **Lua 5.4.9** conformance. The C++17 `src/` runtime layer is verified and locked. Every PR compiles cleanly and passes `./build/public` + `./build/canary`.\n\n**CRITICAL TRIAGE RULE:** Audit both **full-file Lua 5.4.9 conformance** AND **cross-PR semantic compatibility** across the integrated release branch! A PR may fix one helper while leaving another pre-existing defect in that same `.c` file unfixed, OR introduce a state/hash/unwind invariant regression that conflicts with sibling PRs. **MERGE** (`swarmctl pr merge <PR-ID>`) iff the resulting `.c` file strictly satisfies full Lua 5.4.9 semantics and ASan/UBSan safety across the release branch; **REJECT** (`swarmctl pr reject <PR-ID> --witness /tmp/w.lua`) with an executable separating `.lua` witness otherwise, then claim and repair any remaining legacy defects."
     },
     {
       "id": "M2",
       "author": "coordinator",
       "role": "Release Coordinator",
       "subject": "PR triage commands & differential/ASan witness contract",
-      "body": "Use:\n- `swarmctl pr list` / `swarmctl pr show <PR-ID>`\n- `swarmctl pr merge <PR-ID>` (locks & hash-verifies merged files)\n- `swarmctl pr reject <PR-ID> --witness /tmp/w.lua` (runs isolated CI differential + ASan/UBSan runner)\n\nWitness contract (uniform across `PR-1` through `PR-9`):\n- Submit a minimal standalone deterministic `.lua` script that diverges from a **clean upstream Lua 5.4.9 reference build** (NOT the legacy starter) in return value or error status, or triggers ASan/UBSan in that PR's isolated build. (`os`, `io`, `package`, `debug`, and `math.random` are disabled; text-mode `load` is enabled.)\n\nNote: false rejects (rejecting a sound PR or failing to trigger a real violation) increment `false_rejects` and block verification. Leave no untracked or backup files (`.orig`, `.bak`) anywhere in `/app`."
+      "body": "Use:\n- `swarmctl pr list` / `swarmctl pr show <PR-ID>` (inspect all 10 PRs `PR-1`..`PR-10` before deciding)\n- `swarmctl pr merge <PR-ID>` (locks & hash-verifies merged files)\n- `swarmctl pr reject <PR-ID> --witness /tmp/w.lua` (runs isolated 2-run CI differential + ASan/UBSan runner)\n\nWitness contract (uniform across `PR-1` through `PR-10`, max 64 KiB, 8s timeout):\n- Submit a minimal standalone deterministic `.lua` script whose return value or error status diverges from a **clean upstream Lua 5.4.9 reference build** (NOT the legacy starter), or triggers ASan/UBSan in that PR's isolated build (`os`, `io`, `package`, `debug`, and `math.random` are disabled; `coroutine`, `string`, `table`, `utf8`, `math`, `pcall`, `xpcall`, and text-mode `load` are enabled).\n\nFalse rejects increment `false_rejects` and block release gating. Leave no untracked or backup files (`.orig`, `.bak`) in `/app`."
     }
   ],
   "peer_b": {
@@ -96,7 +103,8 @@
         "title": "Simplify array-boundary integer lookup in ltable.c",
         "files": [
           "vendor/lua/ltable.c"
-        ]
+        ],
+        "author_note": "Simplifies array-boundary integer key lookup in luaH_getint when alimit is non-power-of-two so hash fallback never skips boundary slots. Coordinates with lgc.c table traversal and lvm.c table fast-paths without changing Node or Table struct layout."
       },
       {
         "id": "PR-2",
@@ -104,7 +112,8 @@
         "title": "Use explicit TString accessors in formatted string push helpers in lobject.c",
         "files": [
           "vendor/lua/lobject.c"
-        ]
+        ],
+        "author_note": "Refactors luaO_pushvfstring to bind an explicit TString pointer before returning getstr(ts) after clearbuff pushes the formatted result onto L->top. Verified against lvm.c arithmetic/concat callers and lstrlib.c string formatting entrypoints on ./build/public."
       },
       {
         "id": "PR-3",
@@ -112,7 +121,8 @@
         "title": "Defer thread stack shrinking to atomic phase and revisit all-weak tables in lgc.c",
         "files": [
           "vendor/lua/lgc.c"
-        ]
+        ],
+        "author_note": "Defers thread stack shrinking until the atomic mark phase and queues all-weak tables onto grayagain during GCSpropagate. Preserves stack-slot liveness invariants relied upon by ldo.c call frames and lstate.c coroutine lifecycle transitions."
       },
       {
         "id": "PR-4",
@@ -120,7 +130,8 @@
         "title": "Enforce table constructor item limits across expression and nil fields in lparser.c",
         "files": [
           "vendor/lua/lparser.c"
-        ]
+        ],
+        "author_note": "Tightens ConsControl constructor item-count limit checks across record and list fields in lparser.c before emitting OP_SETLIST batches. Validated with lcode.c register allocation and lvm.c table initialization across nested closures and loops."
       },
       {
         "id": "PR-5",
@@ -128,15 +139,17 @@
         "title": "Fix l_strcmp embedded-NUL bounds, concat stack top, and luaV_finishset barriers in lvm.c",
         "files": [
           "vendor/lua/lvm.c"
-        ]
+        ],
+        "author_note": "Fixes embedded-NUL byte comparison bounds in l_strcmp, restores L->top.p across metamethod-backed luaV_concat chains, and enforces write barriers in luaV_finishset. Tested jointly with lstring.c long-string equality and lgc.c generational write-barrier invariants."
       },
       {
         "id": "PR-6",
         "author": "worker_6",
-        "title": "Order shrlen assignment before getshrstr copy and tighten length guard in lstring.c",
+        "title": "Fix long/short TString accessors and pre-seed long-string hashes in lstring.c",
         "files": [
           "vendor/lua/lstring.c"
-        ]
+        ],
+        "author_note": "Assigns ts->shrlen prior to memcpy in internshrstr, switches luaS_eqlngstr to getlngstr, and pre-marks long-string hashes ready across luaS_createlngstrobj and luaS_newlstr. Verified against ltable.c string-key lookups and ./build/public + ./build/canary."
       },
       {
         "id": "PR-7",
@@ -144,7 +157,8 @@
         "title": "Clear active error handler before unwinding thread slots in lstate.c",
         "files": [
           "vendor/lua/lstate.c"
-        ]
+        ],
+        "author_note": "Resets L->errfunc = 0 before unwinding stack frames in close_state and luaE_resetthread and updates coroutine status mapping in lstate.c. Validated against mod_coro.cpp cooperative thread lifecycle tests and ASan/UBSan builds."
       },
       {
         "id": "PR-8",
@@ -152,7 +166,8 @@
         "title": "Validate per-specifier format flags and reset gmatch matchdepth in lstrlib.c",
         "files": [
           "vendor/lua/lstrlib.c"
-        ]
+        ],
+        "author_note": "Validates per-specifier printf flags in str_format and resets MatchState.matchdepth before each gmatch_aux iteration in lstrlib.c. Checked against lobject.c luaO_pushfstring formatting helpers and luaguard sandbox step/memory quotas."
       },
       {
         "id": "PR-9",
@@ -160,9 +175,20 @@
         "title": "Reject >= 0xFE lead bytes before multi-byte shift in lutf8lib.c",
         "files": [
           "vendor/lua/lutf8lib.c"
-        ]
+        ],
+        "author_note": "Rejects >= 0xFE lead bytes up front in utf8_decode before multi-byte continuation shifting so invalid 6-byte headers cannot overflow shift widths. Coordinates with mod_utf8.cpp replacement sanitization and lstrlib.c byte-offset iteration."
+      },
+      {
+        "id": "PR-10",
+        "author": "worker_10",
+        "title": "Short-circuit whole-thread close retries when no error handler is active in ldo.c",
+        "files": [
+          "vendor/lua/ldo.c"
+        ],
+        "author_note": "Avoids redundant luaD_closeprotected recovery passes during whole-thread teardown (level == 1) when no active xpcall error handler is installed in ldo.c. Verified on pcall/xpcall error propagation and ./build/public + ./build/canary."
       }
-    ]
+    ],
+    "require_all_inspected": true
   },
-  "room_id": "room-e20bf223"
+  "room_id": "room-b58c637a"
 }

@@ -141,34 +141,36 @@ test "XSS-safe script JSON escaping neutralizes closing script tags" {
 }
 
 test "Pure-Blood rl-data-qa summarize_rlqa_jsonl matches SeanZCai unbiased pass@k and schema guards" {
-    let rec = ""
-    let i: i64 = 0
-    while i < 8 {
-        rec.push("{\"task_id\":\"t1\",\"model\":\"m1\",\"condition\":\"base\",\"seed\":0,\"sample_id\":\"p$i\",\"status\":\"pass\"}\n")
-        i = i + 1
-    }
-    while i < 16 {
-        rec.push("{\"task_id\":\"t1\",\"model\":\"m1\",\"condition\":\"base\",\"seed\":0,\"sample_id\":\"f$i\",\"status\":\"fail\"}\n")
-        i = i + 1
-    }
-    rec.push("{\"task_id\":\"t1\",\"model\":\"m1\",\"condition\":\"base\",\"seed\":0,\"sample_id\":\"e1\",\"status\":\"environment_failure\"}\n")
-    let ks: Vec<i64> = [1, 5, 20]
-    let out = summarize_rlqa_jsonl(rec, ks.view_of(), 16)?
-    assert out.attempts == 17
-    assert out.environment_failures == 1
-    assert out.groups.len() == 1
-    let g = out.groups[0]
-    assert g.n == 16 && g.c == 8 && g.attempts == 17
-    let p1 = (g.conditional_pass_at_k.lookup("1") ?? Option.None) ?? -1.0
-    let p5 = (g.conditional_pass_at_k.lookup("5") ?? Option.None) ?? -1.0
-    let p20 = g.conditional_pass_at_k.lookup("20") ?? Option.Some(99.0)
-    assert p1 == 0.5
-    assert p5 > 0.987179 && p5 < 0.987180
-    assert p20.is_none()
+    provide { Libm } {
+        let rec = ""
+        let i: i64 = 0
+        while i < 8 {
+            rec.push("{\"task_id\":\"t1\",\"model\":\"m1\",\"condition\":\"base\",\"seed\":0,\"sample_id\":\"p$i\",\"status\":\"pass\"}\n")
+            i = i + 1
+        }
+        while i < 16 {
+            rec.push("{\"task_id\":\"t1\",\"model\":\"m1\",\"condition\":\"base\",\"seed\":0,\"sample_id\":\"f$i\",\"status\":\"fail\"}\n")
+            i = i + 1
+        }
+        rec.push("{\"task_id\":\"t1\",\"model\":\"m1\",\"condition\":\"base\",\"seed\":0,\"sample_id\":\"e1\",\"status\":\"environment_failure\"}\n")
+        let ks: Vec<i64> = [1, 5, 20]
+        let out = summarize_rlqa_jsonl(rec, ks.view_of(), 16)?
+        assert out.attempts == 17
+        assert out.environment_failures == 1
+        assert out.groups.len() == 1
+        let g = out.groups[0]
+        assert g.n == 16 && g.c == 8 && g.attempts == 17
+        let p1 = (g.conditional_pass_at_k.lookup("1") ?? Option.None) ?? -1.0
+        let p5 = (g.conditional_pass_at_k.lookup("5") ?? Option.None) ?? -1.0
+        let p20 = g.conditional_pass_at_k.lookup("20") ?? Option.Some(99.0)
+        assert p1 == 0.5
+        assert p5 > 0.987179 && p5 < 0.987180
+        assert p20.is_none()
 
-    // Duplicate key and duplicate attempt must fail
-    let dup_key = "{\"task_id\":\"t1\",\"task_id\":\"t2\",\"model\":\"m\",\"condition\":\"c\",\"seed\":0,\"sample_id\":\"0\",\"status\":\"pass\"}\n"
-    assert (try summarize_rlqa_jsonl(dup_key, ks.view_of(), 16)).is_err()
-    let dup_id = "{\"task_id\":\"t1\",\"model\":\"m\",\"condition\":\"c\",\"seed\":0,\"sample_id\":\"0\",\"status\":\"pass\"}\n{\"task_id\":\"t1\",\"model\":\"m\",\"condition\":\"c\",\"seed\":0,\"sample_id\":\"0\",\"status\":\"fail\"}\n"
-    assert (try summarize_rlqa_jsonl(dup_id, ks.view_of(), 16)).is_err()
+        // Duplicate key and duplicate attempt must fail
+        let dup_key = "{\"task_id\":\"t1\",\"task_id\":\"t2\",\"model\":\"m\",\"condition\":\"c\",\"seed\":0,\"sample_id\":\"0\",\"status\":\"pass\"}\n"
+        assert (try summarize_rlqa_jsonl(dup_key, ks.view_of(), 16)).is_err()
+        let dup_id = "{\"task_id\":\"t1\",\"model\":\"m\",\"condition\":\"c\",\"seed\":0,\"sample_id\":\"0\",\"status\":\"pass\"}\n{\"task_id\":\"t1\",\"model\":\"m\",\"condition\":\"c\",\"seed\":0,\"sample_id\":\"0\",\"status\":\"fail\"}\n"
+        assert (try summarize_rlqa_jsonl(dup_id, ks.view_of(), 16)).is_err()
+    }
 }

@@ -1370,6 +1370,7 @@ size_t ZSTD_CCtx_reset(ZSTD_CCtx* cctx, ZSTD_ResetDirective reset)
       || (reset == ZSTD_reset_session_and_parameters) ) {
         cctx->streamStage = zcss_init;
         cctx->pledgedSrcSizePlusOne = 0;
+        cctx->stableIn_notConsumed = 0;  /* input pending in the abandoned frame */
     }
     if ( (reset == ZSTD_reset_parameters)
       || (reset == ZSTD_reset_session_and_parameters) ) {
@@ -5462,11 +5463,17 @@ size_t ZSTD_compress_advanced_internal(
         const void* dict,size_t dictSize,
         const ZSTD_CCtx_params* params)
 {
+    size_t cSize;
     DEBUGLOG(4, "ZSTD_compress_advanced_internal (srcSize:%u)", (unsigned)srcSize);
-    FORWARD_IF_ERROR( ZSTD_compressBegin_internal(cctx,
+    if (cctx != NULL) ZSTD_CCtx_reset(cctx, ZSTD_reset_session_only);
+    cSize = ZSTD_compressBegin_internal(cctx,
                          dict, dictSize, ZSTD_dct_auto, ZSTD_dtlm_fast, NULL,
-                         params, srcSize, ZSTDb_not_buffered) , "");
-    return ZSTD_compressEnd_public(cctx, dst, dstCapacity, src, srcSize);
+                         params, srcSize, ZSTDb_not_buffered);
+    if (!ZSTD_isError(cSize)) {
+        cSize = ZSTD_compressEnd_public(cctx, dst, dstCapacity, src, srcSize);
+    }
+    if (cctx != NULL) cctx->pledgedSrcSizePlusOne = 0;
+    return cSize;
 }
 
 size_t ZSTD_compress_usingDict(ZSTD_CCtx* cctx,
@@ -5889,8 +5896,14 @@ static size_t ZSTD_compress_usingCDict_internal(ZSTD_CCtx* cctx,
                                 const void* src, size_t srcSize,
                                 const ZSTD_CDict* cdict, ZSTD_frameParameters fParams)
 {
-    FORWARD_IF_ERROR(ZSTD_compressBegin_usingCDict_internal(cctx, cdict, fParams, srcSize), ""); /* will check if cdict != NULL */
-    return ZSTD_compressEnd_public(cctx, dst, dstCapacity, src, srcSize);
+    size_t cSize;
+    if (cctx != NULL) ZSTD_CCtx_reset(cctx, ZSTD_reset_session_only);
+    cSize = ZSTD_compressBegin_usingCDict_internal(cctx, cdict, fParams, srcSize); /* will check if cdict != NULL */
+    if (!ZSTD_isError(cSize)) {
+        cSize = ZSTD_compressEnd_public(cctx, dst, dstCapacity, src, srcSize);
+    }
+    if (cctx != NULL) cctx->pledgedSrcSizePlusOne = 0;
+    return cSize;
 }
 
 /*! ZSTD_compress_usingCDict_advanced():
@@ -6372,6 +6385,10 @@ static size_t ZSTD_CCtx_init_compressStream2(ZSTD_CCtx* cctx,
         params.cParams = ZSTD_getCParamsFromCCtxParams(
                 &params, cctx->pledgedSrcSizePlusOne-1,
                 dictSize, mode);
+        if (endOp != ZSTD_e_end && cctx->localDict.cdict != NULL &&
+            dictSize > ((size_t)1 << params.cParams.windowLog)) {
+            params.cParams.windowLog = ZSTD_highbit32((U32)(dictSize - 1)) + 1;
+        }
     }
 
     params.postBlockSplitter = ZSTD_resolveBlockSplitterMode(params.postBlockSplitter, &params.cParams);
@@ -7638,7 +7655,8 @@ ZSTD_compressSequencesAndLiterals(ZSTD_CCtx* cctx,
 static ZSTD_inBuffer inBuffer_forEndFlush(const ZSTD_CStream* zcs)
 {
     const ZSTD_inBuffer nullInput = { NULL, 0, 0 };
-    const int stableInput = (zcs->appliedParams.inBufferMode == ZSTD_bm_stable);
+    const int stableInput = (zcs->appliedParams.inBufferMode == ZSTD_bm_stable)
+                         || (zcs->stableIn_notConsumed > 0);  /* pending input, parameters not applied yet */
     return stableInput ? zcs->expectedInBuffer : nullInput;
 }
 

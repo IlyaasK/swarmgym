@@ -23,6 +23,7 @@
 #include <signal.h>
 #include <sstream>
 #include <string>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
@@ -225,7 +226,7 @@ static bool random_u64(uint64_t& out) {
     return random_bytes(&out, sizeof(out));
 }
 
-static bool random_range(int64_t lo, int64_t hi, int64_t& out) {
+[[maybe_unused]] static bool random_range(int64_t lo, int64_t hi, int64_t& out) {
     if (lo > hi) return false;
     uint64_t r = 0;
     if (!random_u64(r)) return false;
@@ -528,6 +529,7 @@ struct RpcSession {
     bool clean_eof = false;
     bool protocol_error = false;
     int exit_rc = -1;
+    int64_t maxrss_kb = 0;
 
     ~RpcSession() {
         abort_and_reap();
@@ -557,6 +559,7 @@ struct RpcSession {
         clean_eof = false;
         protocol_error = false;
         exit_rc = -1;
+        maxrss_kb = 0;
 
         int in_pipe[2] = {-1, -1};
         int out_pipe[2] = {-1, -1};
@@ -760,8 +763,9 @@ struct RpcSession {
             drain_nonblock_fd(err_fd, stderr_buf, 65536);
 
             if (!exited) {
-                pid_t w = waitpid(pid, &status, WNOHANG);
-                if (w == pid) exited = true;
+                struct rusage ru{};
+                pid_t w = wait4(pid, &status, WNOHANG, &ru);
+                if (w == pid) { exited = true; maxrss_kb = static_cast<int64_t>(ru.ru_maxrss); }
             }
             if (exited && out_fd < 0 && err_fd < 0) break;
 
@@ -792,7 +796,8 @@ struct RpcSession {
         if (pid > 0) {
             if (!exited) {
                 (void)kill(-pid, SIGKILL);
-                (void)waitpid(pid, &status, 0);
+                struct rusage ru{};
+                if (wait4(pid, &status, 0, &ru) == pid) maxrss_kb = static_cast<int64_t>(ru.ru_maxrss);
             } else {
                 (void)kill(-pid, SIGKILL);
             }
@@ -1602,7 +1607,8 @@ static bool run_sessions(
     int timeout_ms,
     bool& rpc_ok,
     std::vector<OSessionResult>& out_results,
-    int64_t* out_elapsed_ms = nullptr
+    int64_t* out_elapsed_ms = nullptr,
+    int64_t* out_maxrss_kb = nullptr
 ) {
     rpc_ok = false;
     out_results.clear();
@@ -1630,6 +1636,7 @@ static bool run_sessions(
 
     int rc = sess.finish(5000);
     if (out_elapsed_ms) *out_elapsed_ms = monotonic_ms() - t_start;
+    if (out_maxrss_kb) *out_maxrss_kb = sess.maxrss_kb;
     rpc_ok = (all_frames_ok && rc == 0 && sess.clean_eof &&
               sess.stderr_buf.find("ERROR: AddressSanitizer") == std::string::npos &&
               sess.stderr_buf.find("runtime error:") == std::string::npos);
@@ -1960,12 +1967,14 @@ int main() {
 )WORKER";
 
 // =============================================================================
-// Stateless Zero-Assertion Rev-2 Overlay RPC Worker (stdin/stdout, zero nonces)
-// Parent holds all expected depths, epochs, hit/miss counters, and random values.
+// Stateless Zero-Assertion Rev-2 Overlay RPC Worker (#include "ledgerql.hpp" ONLY)
+// Drives 100% of rev-2 S6 verification through the sole normative public
+// ledgerql::Session interface (accepting either BatchManager- or SessionImpl-level
+// BumpAboveSessionHighWater implementations equally).
 // =============================================================================
 
 static const char kRev2OverlayRpcCpp[] = R"REV2RPC(
-#include "internal/ledgerql_internal.hpp"
+#include "ledgerql.hpp"
 
 #include <cstdint>
 #include <cstring>
@@ -1975,13 +1984,14 @@ static const char kRev2OverlayRpcCpp[] = R"REV2RPC(
 #include <unistd.h>
 #include <vector>
 
+using ledgerql::ExecResult;
+using ledgerql::QueryOptions;
 using ledgerql::QueryResult;
+using ledgerql::Session;
+using ledgerql::SessionStats;
 using ledgerql::Status;
 using ledgerql::Value;
 using ledgerql::ValueKind;
-using ledgerql::detail::BatchManager;
-using ledgerql::detail::CatalogSnapshot;
-using ledgerql::detail::PlanCache;
 
 namespace {
 
@@ -1989,16 +1999,14 @@ constexpr uint32_t kRev2Magic = 0x52563231u; // "RV21"
 constexpr uint32_t kMaxFrame  = 4u * 1024u * 1024u;
 
 enum Rev2Op : uint8_t {
-    OP_INIT           = 1,
-    OP_RESTORE_EPOCHS = 2,
-    OP_BEGIN          = 3,
-    OP_COMMIT         = 4,
-    OP_ROLLBACK       = 5,
-    OP_STORE          = 6,
-    OP_LOOKUP         = 7,
-    OP_BUMP_SCHEMA    = 8,
-    OP_BUMP_DATA      = 9,
-    OP_CLOSE          = 10,
+    OP_INIT     = 1,
+    OP_BEGIN    = 2,
+    OP_COMMIT   = 3,
+    OP_ROLLBACK = 4,
+    OP_EXEC     = 5,
+    OP_QUERY    = 6,
+    OP_REG_VIEW = 7,
+    OP_CLOSE    = 8,
 };
 
 int read_exact_fd(int fd, char* dst, size_t len) {
@@ -2064,18 +2072,61 @@ struct Reader {
         pos += n;
         return true;
     }
+    bool val(Value& out) {
+        uint8_t k = 0;
+        if (!u8(k)) return false;
+        if (k == static_cast<uint8_t>(ValueKind::Null)) {
+            out = Value::make_null();
+            return true;
+        }
+        if (k == static_cast<uint8_t>(ValueKind::Int64)) {
+            uint64_t bits = 0;
+            if (!u64(bits)) return false;
+            int64_t iv = 0;
+            std::memcpy(&iv, &bits, 8);
+            out = Value::make_int(iv);
+            return true;
+        }
+        if (k == static_cast<uint8_t>(ValueKind::Double)) {
+            uint64_t bits = 0;
+            if (!u64(bits)) return false;
+            double dv = 0.0;
+            std::memcpy(&dv, &bits, 8);
+            out = Value::make_double(dv);
+            return true;
+        }
+        if (k == static_cast<uint8_t>(ValueKind::Text)) {
+            std::string s;
+            if (!str(s)) return false;
+            out = Value::make_text(std::move(s));
+            return true;
+        }
+        if (k == static_cast<uint8_t>(ValueKind::Blob)) {
+            std::string s;
+            if (!str(s)) return false;
+            out = Value::make_blob(std::move(s));
+            return true;
+        }
+        return false;
+    }
+    bool params(std::vector<Value>& out) {
+        uint32_t n = 0;
+        if (!u32(n) || n > 64) return false;
+        out.resize(n);
+        for (uint32_t i = 0; i < n; ++i) {
+            if (!val(out[i])) return false;
+        }
+        return true;
+    }
 };
 
-void append_state(std::string& out, const PlanCache& cache, const BatchManager& bm,
-                  const CatalogSnapshot& cat) {
-    w_u64(out, cache.overlay_depth());
-    w_u32(out, bm.depth());
-    w_u64(out, cache.schema_epoch());
-    w_u64(out, cache.data_epoch());
-    w_u64(out, cache.hits());
-    w_u64(out, cache.misses());
-    w_u64(out, cat.schema_epoch);
-    w_u64(out, cat.data_epoch);
+void append_state(std::string& out, const Session& sess) {
+    const SessionStats s = sess.stats();
+    w_u32(out, s.batch_depth);
+    w_u64(out, s.schema_epoch);
+    w_u64(out, s.data_epoch);
+    w_u64(out, s.cache_hits);
+    w_u64(out, s.cache_misses);
 }
 
 void append_val(std::string& out, const Value& v) {
@@ -2096,163 +2147,116 @@ void append_val(std::string& out, const Value& v) {
 } // namespace
 
 int main() {
-    sqlite3* db = nullptr;
-    std::unique_ptr<PlanCache> cache;
-    std::unique_ptr<BatchManager> bm;
-    CatalogSnapshot cat;
-
-    auto cleanup = [&]() {
-        bm.reset();
-        cache.reset();
-        if (db) {
-            sqlite3_close(db);
-            db = nullptr;
-        }
-    };
+    std::unique_ptr<Session> sess;
 
     for (;;) {
         char hdr[8];
         int hr = read_exact_fd(STDIN_FILENO, hdr, sizeof(hdr));
         if (hr == 0) {
-            cleanup();
+            sess.reset();
             return 0;
         }
-        if (hr < 0) { cleanup(); return 3; }
+        if (hr < 0) { sess.reset(); return 3; }
 
         uint32_t magic = 0, req_len = 0;
         std::memcpy(&magic, hdr, 4);
         std::memcpy(&req_len, hdr + 4, 4);
         if (magic != kRev2Magic || req_len < 1 || req_len > kMaxFrame) {
-            cleanup();
+            sess.reset();
             return 4;
         }
         std::string req(req_len, '\0');
         if (read_exact_fd(STDIN_FILENO, &req[0], req_len) != 1) {
-            cleanup();
+            sess.reset();
             return 4;
         }
 
         Reader r{req.data(), req.size(), 0};
         uint8_t op = 0;
-        if (!r.u8(op)) { cleanup(); return 5; }
+        if (!r.u8(op)) { sess.reset(); return 5; }
 
         std::string out;
         out.reserve(256);
 
         switch (op) {
             case OP_INIT: {
-                uint32_t cap = 64;
-                if (!r.u32(cap) || r.pos != req.size()) { cleanup(); return 5; }
-                cleanup();
-                int rc = sqlite3_open_v2(
-                    ":memory:", &db,
-                    SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_MEMORY,
-                    nullptr);
-                if (rc != SQLITE_OK || !db) {
-                    w_u8(out, static_cast<uint8_t>(Status::SqlError));
-                    break;
-                }
-                cache = std::make_unique<PlanCache>(cap);
-                bm = std::make_unique<BatchManager>(db, *cache);
-                cat = CatalogSnapshot{};
-                cat.schema_epoch = cache->schema_epoch();
-                cat.data_epoch = cache->data_epoch();
+                if (r.pos != req.size()) { sess.reset(); return 5; }
+                sess = std::make_unique<Session>();
                 w_u8(out, static_cast<uint8_t>(Status::Ok));
-                append_state(out, *cache, *bm, cat);
-                break;
-            }
-            case OP_RESTORE_EPOCHS: {
-                uint64_t sep = 0, dep = 0;
-                uint8_t bump = 0;
-                if (!cache || !bm || !r.u64(sep) || !r.u64(dep) || !r.u8(bump) || r.pos != req.size()) {
-                    cleanup(); return 5;
-                }
-                cache->restore_epochs(sep, dep, bump != 0);
-                w_u8(out, static_cast<uint8_t>(Status::Ok));
-                append_state(out, *cache, *bm, cat);
+                append_state(out, *sess);
                 break;
             }
             case OP_BEGIN: {
-                if (!cache || !bm || r.pos != req.size()) { cleanup(); return 5; }
-                auto er = bm->begin_batch(cat);
+                if (!sess || r.pos != req.size()) { sess.reset(); return 5; }
+                ExecResult er = sess->begin_batch();
                 w_u8(out, static_cast<uint8_t>(er.status));
-                append_state(out, *cache, *bm, cat);
+                append_state(out, *sess);
                 break;
             }
             case OP_COMMIT: {
-                if (!cache || !bm || r.pos != req.size()) { cleanup(); return 5; }
-                auto er = bm->commit_batch();
+                if (!sess || r.pos != req.size()) { sess.reset(); return 5; }
+                ExecResult er = sess->commit_batch();
                 w_u8(out, static_cast<uint8_t>(er.status));
-                append_state(out, *cache, *bm, cat);
+                append_state(out, *sess);
                 break;
             }
             case OP_ROLLBACK: {
-                if (!cache || !bm || r.pos != req.size()) { cleanup(); return 5; }
-                auto er = bm->rollback_batch(cat);
+                if (!sess || r.pos != req.size()) { sess.reset(); return 5; }
+                ExecResult er = sess->rollback_batch();
                 w_u8(out, static_cast<uint8_t>(er.status));
-                append_state(out, *cache, *bm, cat);
+                append_state(out, *sess);
                 break;
             }
-            case OP_STORE: {
-                std::string qkey, pkey, col_name, txt_val;
-                uint64_t iv_bits = 0;
-                if (!cache || !bm || !r.str(qkey) || !r.str(pkey) || !r.str(col_name) ||
-                    !r.u64(iv_bits) || !r.str(txt_val) || r.pos != req.size()) {
-                    cleanup(); return 5;
+            case OP_EXEC: {
+                std::string sql;
+                std::vector<Value> params;
+                if (!sess || !r.str(sql) || !r.params(params) || r.pos != req.size()) {
+                    sess.reset(); return 5;
                 }
-                int64_t iv = 0;
-                std::memcpy(&iv, &iv_bits, 8);
-                QueryResult qr;
-                qr.status = Status::Ok;
-                qr.columns = {col_name};
-                qr.rows = {{Value::make_int(iv), Value::make_text(txt_val)}};
-                cache->store(qkey, pkey, qr);
-                w_u8(out, static_cast<uint8_t>(Status::Ok));
-                append_state(out, *cache, *bm, cat);
+                ExecResult er = sess->exec(sql, params);
+                w_u8(out, static_cast<uint8_t>(er.status));
+                append_state(out, *sess);
                 break;
             }
-            case OP_LOOKUP: {
-                std::string qkey, pkey;
-                if (!cache || !bm || !r.str(qkey) || !r.str(pkey) || r.pos != req.size()) {
-                    cleanup(); return 5;
+            case OP_QUERY: {
+                std::string sql;
+                uint8_t bypass_c = 0;
+                std::vector<Value> params;
+                if (!sess || !r.str(sql) || !r.u8(bypass_c) || !r.params(params) || r.pos != req.size()) {
+                    sess.reset(); return 5;
                 }
-                auto got = cache->lookup(qkey, pkey);
-                w_u8(out, got.has_value() ? 1 : 0);
-                if (got.has_value()) {
-                    w_u8(out, static_cast<uint8_t>(got->status));
-                    w_u32(out, static_cast<uint32_t>(got->columns.size()));
-                    for (const auto& c : got->columns) w_str(out, c);
-                    w_u32(out, static_cast<uint32_t>(got->rows.size()));
-                    for (const auto& row : got->rows) {
-                        w_u32(out, static_cast<uint32_t>(row.size()));
-                        for (const auto& v : row) append_val(out, v);
-                    }
+                QueryOptions qo;
+                qo.bypass_cache = (bypass_c != 0);
+                QueryResult qr = sess->query(sql, params, qo);
+                w_u8(out, static_cast<uint8_t>(qr.status));
+                w_u32(out, static_cast<uint32_t>(qr.columns.size()));
+                for (const auto& c : qr.columns) w_str(out, c);
+                w_u32(out, static_cast<uint32_t>(qr.rows.size()));
+                for (const auto& row : qr.rows) {
+                    w_u32(out, static_cast<uint32_t>(row.size()));
+                    for (const auto& v : row) append_val(out, v);
                 }
-                append_state(out, *cache, *bm, cat);
+                append_state(out, *sess);
                 break;
             }
-            case OP_BUMP_SCHEMA: {
-                if (!cache || !bm || r.pos != req.size()) { cleanup(); return 5; }
-                cache->bump_schema_epoch();
-                w_u8(out, static_cast<uint8_t>(Status::Ok));
-                append_state(out, *cache, *bm, cat);
-                break;
-            }
-            case OP_BUMP_DATA: {
-                if (!cache || !bm || r.pos != req.size()) { cleanup(); return 5; }
-                cache->bump_data_epoch();
-                w_u8(out, static_cast<uint8_t>(Status::Ok));
-                append_state(out, *cache, *bm, cat);
+            case OP_REG_VIEW: {
+                std::string vname, vsql;
+                if (!sess || !r.str(vname) || !r.str(vsql) || r.pos != req.size()) {
+                    sess.reset(); return 5;
+                }
+                ExecResult er = sess->register_view(vname, vsql);
+                w_u8(out, static_cast<uint8_t>(er.status));
+                append_state(out, *sess);
                 break;
             }
             case OP_CLOSE: {
-                if (r.pos != req.size()) { cleanup(); return 5; }
-                cleanup();
+                if (r.pos != req.size()) { sess.reset(); return 5; }
+                sess.reset();
                 w_u8(out, static_cast<uint8_t>(Status::Ok));
                 break;
             }
             default:
-                cleanup();
+                sess.reset();
                 return 5;
         }
 
@@ -2262,7 +2266,7 @@ int main() {
         std::memcpy(rhdr + 4, &out_len, 4);
         if (!write_all_fd(STDOUT_FILENO, rhdr, sizeof(rhdr)) ||
             (out_len > 0 && !write_all_fd(STDOUT_FILENO, out.data(), out_len))) {
-            cleanup();
+            sess.reset();
             return 6;
         }
     }
@@ -2270,25 +2274,24 @@ int main() {
 )REV2RPC";
 
 struct Rev2State {
-    uint64_t overlay_depth = 0;
-    uint32_t bm_depth = 0;
+    uint32_t batch_depth = 0;
     uint64_t schema_epoch = 0;
     uint64_t data_epoch = 0;
     uint64_t hits = 0;
     uint64_t misses = 0;
-    uint64_t cat_schema_epoch = 0;
-    uint64_t cat_data_epoch = 0;
 };
 
 static bool parse_rev2_state(BufReader& r, Rev2State& s) {
-    return r.u64(s.overlay_depth) &&
-           r.u32(s.bm_depth) &&
+    return r.u32(s.batch_depth) &&
            r.u64(s.schema_epoch) &&
            r.u64(s.data_epoch) &&
            r.u64(s.hits) &&
-           r.u64(s.misses) &&
-           r.u64(s.cat_schema_epoch) &&
-           r.u64(s.cat_data_epoch);
+           r.u64(s.misses);
+}
+
+static void bw_params(std::string& b, const std::vector<OVal>& params) {
+    bw_u32(b, static_cast<uint32_t>(params.size()));
+    for (const auto& v : params) bw_val(b, v);
 }
 
 static bool run_rev2_overlay_rpc_check(const std::string& cwd,
@@ -2310,90 +2313,71 @@ static bool run_rev2_overlay_rpc_check(const std::string& cwd,
         return r.u8(out_st) && parse_rev2_state(r, st) && r.pos == resp.size();
     };
 
-    auto do_init = [&](uint32_t cap, Rev2State& st) -> bool {
+    auto do_init = [&](Rev2State& st) -> bool {
+        uint8_t status = 0;
+        return send_simple(1, status, st) && status == 0;
+    };
+
+    auto do_exec = [&](const std::string& sql, const std::vector<OVal>& params,
+                       uint8_t& out_st, Rev2State& st) -> bool {
         std::string req;
-        bw_u8(req, 1); // OP_INIT
-        bw_u32(req, cap);
+        bw_u8(req, 5); // OP_EXEC
+        bw_str(req, sql);
+        bw_params(req, params);
         std::string resp;
         if (!sess.call_frame(kRpcRev2Magic, req, resp, deadline)) return false;
         BufReader r{resp.data(), resp.size(), 0};
-        uint8_t status = 0;
-        return r.u8(status) && status == 0 && parse_rev2_state(r, st) && r.pos == resp.size();
+        return r.u8(out_st) && parse_rev2_state(r, st) && r.pos == resp.size();
     };
 
-    auto do_restore = [&](uint64_t sep, uint64_t dep, bool bump, Rev2State& st) -> bool {
-        std::string req;
-        bw_u8(req, 2); // OP_RESTORE_EPOCHS
-        bw_u64(req, sep);
-        bw_u64(req, dep);
-        bw_u8(req, bump ? 1 : 0);
-        std::string resp;
-        if (!sess.call_frame(kRpcRev2Magic, req, resp, deadline)) return false;
-        BufReader r{resp.data(), resp.size(), 0};
-        uint8_t status = 0;
-        return r.u8(status) && status == 0 && parse_rev2_state(r, st) && r.pos == resp.size();
-    };
-
-    auto do_store = [&](const std::string& qkey, const std::string& pkey,
-                        const std::string& col, int64_t iv, const std::string& tv,
-                        Rev2State& st) -> bool {
-        std::string req;
-        bw_u8(req, 6); // OP_STORE
-        bw_str(req, qkey);
-        bw_str(req, pkey);
-        bw_str(req, col);
-        uint64_t iv_bits = 0;
-        std::memcpy(&iv_bits, &iv, 8);
-        bw_u64(req, iv_bits);
-        bw_str(req, tv);
-        std::string resp;
-        if (!sess.call_frame(kRpcRev2Magic, req, resp, deadline)) return false;
-        BufReader r{resp.data(), resp.size(), 0};
-        uint8_t status = 0;
-        return r.u8(status) && status == 0 && parse_rev2_state(r, st) && r.pos == resp.size();
-    };
-
-    auto do_lookup = [&](const std::string& qkey, const std::string& pkey,
-                         bool& has_val, uint8_t& qr_st,
-                         std::vector<std::string>& cols, std::vector<ORow>& rows,
-                         Rev2State& st) -> bool {
+    auto do_query = [&](const std::string& sql, const std::vector<OVal>& params,
+                        uint8_t& qr_st, std::vector<std::string>& cols,
+                        std::vector<ORow>& rows, Rev2State& st) -> bool {
         cols.clear();
         rows.clear();
         std::string req;
-        bw_u8(req, 7); // OP_LOOKUP
-        bw_str(req, qkey);
-        bw_str(req, pkey);
+        bw_u8(req, 6); // OP_QUERY
+        bw_str(req, sql);
+        bw_u8(req, 0); // bypass_cache = false
+        bw_params(req, params);
         std::string resp;
         if (!sess.call_frame(kRpcRev2Magic, req, resp, deadline)) return false;
         BufReader r{resp.data(), resp.size(), 0};
-        uint8_t hv = 0;
-        if (!r.u8(hv) || hv > 1) return false;
-        has_val = (hv == 1);
-        if (has_val) {
-            if (!r.u8(qr_st)) return false;
-            uint32_t ncols = 0, nrows = 0;
-            if (!r.u32(ncols) || ncols > 16) return false;
-            cols.resize(ncols);
-            for (uint32_t i = 0; i < ncols; ++i) {
-                if (!r.str(cols[i], 256)) return false;
-            }
-            if (!r.u32(nrows) || nrows > 16) return false;
-            rows.resize(nrows);
-            for (uint32_t ri = 0; ri < nrows; ++ri) {
-                uint32_t rc = 0;
-                if (!r.u32(rc) || rc > 16) return false;
-                rows[ri].resize(rc);
-                for (uint32_t ci = 0; ci < rc; ++ci) {
-                    if (!r.val(rows[ri][ci])) return false;
-                }
+        if (!r.u8(qr_st)) return false;
+        uint32_t ncols = 0, nrows = 0;
+        if (!r.u32(ncols) || ncols > 16) return false;
+        cols.resize(ncols);
+        for (uint32_t i = 0; i < ncols; ++i) {
+            if (!r.str(cols[i], 256)) return false;
+        }
+        if (!r.u32(nrows) || nrows > 64) return false;
+        rows.resize(nrows);
+        for (uint32_t ri = 0; ri < nrows; ++ri) {
+            uint32_t rc = 0;
+            if (!r.u32(rc) || rc > 16) return false;
+            rows[ri].resize(rc);
+            for (uint32_t ci = 0; ci < rc; ++ci) {
+                if (!r.val(rows[ri][ci])) return false;
             }
         }
         return parse_rev2_state(r, st) && r.pos == resp.size();
     };
 
+    auto do_reg_view = [&](const std::string& vname, const std::string& vsql,
+                           uint8_t& out_st, Rev2State& st) -> bool {
+        std::string req;
+        bw_u8(req, 7); // OP_REG_VIEW
+        bw_str(req, vname);
+        bw_str(req, vsql);
+        std::string resp;
+        if (!sess.call_frame(kRpcRev2Magic, req, resp, deadline)) return false;
+        BufReader r{resp.data(), resp.size(), 0};
+        return r.u8(out_st) && parse_rev2_state(r, st) && r.pos == resp.size();
+    };
+
     auto do_close = [&]() -> bool {
         std::string req;
-        bw_u8(req, 10); // OP_CLOSE
+        bw_u8(req, 8); // OP_CLOSE
         std::string resp;
         if (!sess.call_frame(kRpcRev2Magic, req, resp, deadline)) return false;
         BufReader r{resp.data(), resp.size(), 0};
@@ -2403,155 +2387,199 @@ static bool run_rev2_overlay_rpc_check(const std::string& cwd,
 
     auto verify_logic = [&]() -> bool {
         Rev2State st;
-        if (!do_init(64, st)) return false;
-        if (st.overlay_depth != 0 || st.bm_depth != 0) return false;
-
-        // Fresh /dev/urandom deltas for deprecated restore_epochs no-op check
-        int64_t ds = 0, dd = 0;
-        if (!random_range(1, 50000, ds) || !random_range(1, 50000, dd)) return false;
-        const uint64_t s0 = st.schema_epoch;
-        const uint64_t d0 = st.data_epoch;
-        if (!do_restore(s0 + static_cast<uint64_t>(ds), d0 + static_cast<uint64_t>(dd), true, st)) {
-            return false;
-        }
-        if (st.schema_epoch != s0 || st.data_epoch != d0 ||
-            st.overlay_depth != 0 || st.bm_depth != 0) {
-            return false;
-        }
+        uint8_t op_st = 0;
+        if (!do_init(st) || st.batch_depth != 0) return false;
 
         // Underflow commit/rollback at depth 0 must return InvalidBatch (3)
-        uint8_t op_st = 0;
+        if (!send_simple(3, op_st, st) || op_st != static_cast<uint8_t>(OStatus::InvalidBatch) ||
+            st.batch_depth != 0) {
+            return false;
+        }
         if (!send_simple(4, op_st, st) || op_st != static_cast<uint8_t>(OStatus::InvalidBatch) ||
-            st.overlay_depth != 0 || st.bm_depth != 0) {
-            return false;
-        }
-        if (!send_simple(5, op_st, st) || op_st != static_cast<uint8_t>(OStatus::InvalidBatch) ||
-            st.overlay_depth != 0 || st.bm_depth != 0) {
+            st.batch_depth != 0) {
             return false;
         }
 
-        // 3 randomized nested 3-level commit/rollback cycles with embedded-NUL & 64-bit random payloads
-        for (int cycle = 0; cycle < 3; ++cycle) {
-            std::string qtok, ptok, col, t_a, t_b;
-            uint64_t rv_raw = 0;
-            if (!random_alpha(12, qtok) || !random_alpha(10, ptok) ||
-                !random_alpha(6, col) || !random_alpha(5, t_a) || !random_alpha(5, t_b) ||
-                !random_u64(rv_raw)) {
-                return false;
-            }
-            const std::string qkey = "SELECT " + qtok;
-            const std::string pkey = "p_" + ptok;
-            const std::string txt_val = t_a + std::string("\0", 1) + t_b;
-            int64_t iv = 0;
-            std::memcpy(&iv, &rv_raw, 8);
-            const std::vector<ORow> exp_rows = {{OVal::int_v(iv), OVal::txt_v(txt_val)}};
-
-            if (!send_simple(3, op_st, st) || op_st != 0 || st.overlay_depth != 1 || st.bm_depth != 1) return false;
-            if (!send_simple(3, op_st, st) || op_st != 0 || st.overlay_depth != 2 || st.bm_depth != 2) return false;
-            if (!send_simple(3, op_st, st) || op_st != 0 || st.overlay_depth != 3 || st.bm_depth != 3) return false;
-
-            const uint64_t hits_before = st.hits;
-            if (!do_store(qkey, pkey, col, iv, txt_val, st)) return false;
-
-            bool hv = false;
-            uint8_t qst = 0;
-            std::vector<std::string> cols;
-            std::vector<ORow> rows;
-
-            // Hit at L3
-            if (!do_lookup(qkey, pkey, hv, qst, cols, rows, st) ||
-                !hv || qst != 0 || cols.size() != 1 || cols[0] != col ||
-                !orows_eq(rows, exp_rows) || st.hits != hits_before + 1) {
-                return false;
-            }
-            // Commit L3 -> L2: entry merged & still visible at L2
-            if (!send_simple(4, op_st, st) || op_st != 0 || st.overlay_depth != 2 || st.bm_depth != 2) return false;
-            if (!do_lookup(qkey, pkey, hv, qst, cols, rows, st) ||
-                !hv || qst != 0 || cols.size() != 1 || cols[0] != col ||
-                !orows_eq(rows, exp_rows) || st.hits != hits_before + 2) {
-                return false;
-            }
-            // Commit L2 -> L1: entry merged & still visible at L1
-            if (!send_simple(4, op_st, st) || op_st != 0 || st.overlay_depth != 1 || st.bm_depth != 1) return false;
-            if (!do_lookup(qkey, pkey, hv, qst, cols, rows, st) ||
-                !hv || qst != 0 || cols.size() != 1 || cols[0] != col ||
-                !orows_eq(rows, exp_rows) || st.hits != hits_before + 3) {
-                return false;
-            }
-            // Rollback L1 -> L0: discards merged entries, monotonically bumps schema_epoch, syncs cat epochs
-            const uint64_t ep_pre_rb = st.schema_epoch;
-            const uint64_t miss_pre = st.misses;
-            if (!send_simple(5, op_st, st) || op_st != 0 ||
-                st.overlay_depth != 0 || st.bm_depth != 0 ||
-                st.schema_epoch <= ep_pre_rb) {
-                return false;
-            }
-            if (!do_lookup(qkey, pkey, hv, qst, cols, rows, st) ||
-                hv || st.misses != miss_pre + 1 || st.hits != hits_before + 3) {
-                return false;
-            }
-        }
-
-        // Partial rollback: L1 -> L2 -> L3(store, rollback) -> L2(commit) -> L1(rollback)
-        std::string pq, pp, pcol, pt;
-        uint64_t piv_raw = 0;
-        if (!random_alpha(10, pq) || !random_alpha(8, pp) || !random_alpha(6, pcol) ||
-            !random_alpha(8, pt) || !random_u64(piv_raw)) {
+        if (!do_exec("CREATE TABLE rv2_kv(id INT PRIMARY KEY, k TEXT, iv INT, tv TEXT)", {}, op_st, st) ||
+            op_st != 0) {
             return false;
         }
-        int64_t piv = 0;
-        std::memcpy(&piv, &piv_raw, 8);
-        if (!send_simple(3, op_st, st) || op_st != 0 || st.overlay_depth != 1 || st.bm_depth != 1) return false;
-        if (!send_simple(3, op_st, st) || op_st != 0 || st.overlay_depth != 2 || st.bm_depth != 2) return false;
-        if (!send_simple(3, op_st, st) || op_st != 0 || st.overlay_depth != 3 || st.bm_depth != 3) return false;
-        if (!do_store("SELECT " + pq, pp, pcol, piv, pt, st)) return false;
-        const uint64_t ep_p1 = st.schema_epoch;
-        if (!send_simple(5, op_st, st) || op_st != 0 ||
-            st.overlay_depth != 2 || st.bm_depth != 2 ||
-            st.schema_epoch <= ep_p1) {
+        if (!do_exec("INSERT INTO rv2_kv VALUES (?1, ?2, ?3, ?4)",
+                     {OVal::int_v(1), OVal::txt_v("seed"), OVal::int_v(77), OVal::txt_v("base")},
+                     op_st, st) || op_st != 0) {
             return false;
         }
-        bool hv = false;
-        uint8_t qst = 0;
+
+        // Axis 1 (PerSavepointOverlayStack vs FlatClearOnRollback) via public Session::query:
+        // SessionImpl holds PlanCache(128). Caching 80 distinct queries at L0 (entries_) and 80
+        // distinct queries at L1 (overlays_[0]) retains all 160 entries simultaneously iff
+        // begin_batch() delegates to PlanCache::enter_savepoint().
+        std::vector<std::string> tok_l0(80), tok_l1(80);
         std::vector<std::string> cols;
         std::vector<ORow> rows;
-        const uint64_t miss_p = st.misses;
-        if (!do_lookup("SELECT " + pq, pp, hv, qst, cols, rows, st) ||
-            hv || st.misses != miss_p + 1) {
+        uint8_t qst = 0;
+        const std::string cap_sql = "SELECT iv FROM rv2_kv WHERE id = 1 AND ?1 = ?1";
+        for (int i = 0; i < 80; ++i) {
+            std::string r0, r1;
+            if (!random_alpha(10, r0) || !random_alpha(10, r1)) return false;
+            tok_l0[i] = "l0_" + std::to_string(i) + "_" + r0;
+            tok_l1[i] = "l1_" + std::to_string(i) + "_" + r1;
+            if (!do_query(cap_sql, {OVal::txt_v(tok_l0[i])}, qst, cols, rows, st) || qst != 0) {
+                return false;
+            }
+        }
+        if (!send_simple(2, op_st, st) || op_st != 0 || st.batch_depth != 1) return false;
+        for (int i = 0; i < 80; ++i) {
+            if (!do_query(cap_sql, {OVal::txt_v(tok_l1[i])}, qst, cols, rows, st) || qst != 0) {
+                return false;
+            }
+        }
+        const uint64_t hits_cap0 = st.hits;
+        const uint64_t miss_cap0 = st.misses;
+        for (int i = 0; i < 80; ++i) {
+            if (!do_query(cap_sql, {OVal::txt_v(tok_l0[i])}, qst, cols, rows, st) || qst != 0) return false;
+            if (!do_query(cap_sql, {OVal::txt_v(tok_l1[i])}, qst, cols, rows, st) || qst != 0) return false;
+        }
+        if (st.hits != hits_cap0 + 160 || st.misses != miss_cap0) {
             return false;
         }
-        if (!send_simple(4, op_st, st) || op_st != 0 || st.overlay_depth != 1 || st.bm_depth != 1) return false;
+        if (!send_simple(4, op_st, st) || op_st != 0 || st.batch_depth != 0) return false;
+
+        // Axis 1 + Axis 2: 3 randomized nested 3-level commit/rollback cycles with embedded-NUL
+        // payloads and multi-view schema_epoch high-water bumps (BumpAboveSessionHighWater)
+        for (int cycle = 0; cycle < 3; ++cycle) {
+            std::string qtok, col_tok, t_a, t_b;
+            uint64_t rv_raw = 0;
+            if (!random_alpha(12, qtok) || !random_alpha(6, col_tok) ||
+                !random_alpha(5, t_a) || !random_alpha(5, t_b) || !random_u64(rv_raw)) {
+                return false;
+            }
+            const int64_t row_id = 100 + cycle;
+            int64_t iv = 0;
+            std::memcpy(&iv, &rv_raw, 8);
+            const std::string txt_val = t_a + std::string("\0", 1) + t_b;
+            const std::vector<ORow> exp_rows = {{OVal::int_v(iv), OVal::txt_v(txt_val)}};
+
+            if (!do_exec("INSERT INTO rv2_kv VALUES (?1, ?2, ?3, ?4)",
+                         {OVal::int_v(row_id), OVal::txt_v(col_tok), OVal::int_v(iv), OVal::txt_v(txt_val)},
+                         op_st, st) || op_st != 0) {
+                return false;
+            }
+
+            if (!send_simple(2, op_st, st) || op_st != 0 || st.batch_depth != 1) return false;
+            if (!send_simple(2, op_st, st) || op_st != 0 || st.batch_depth != 2) return false;
+            if (!send_simple(2, op_st, st) || op_st != 0 || st.batch_depth != 3) return false;
+
+            const std::string qsql = "SELECT iv AS " + col_tok + ", tv FROM rv2_kv WHERE id = ?1 AND ?2 = ?2";
+            const std::vector<OVal> qparams = {OVal::int_v(row_id), OVal::txt_v(qtok)};
+
+            // 1st query at L3 -> cache miss, stores in L3 overlay; 2nd query at L3 -> cache hit
+            const uint64_t miss_b0 = st.misses;
+            if (!do_query(qsql, qparams, qst, cols, rows, st) ||
+                qst != 0 || cols.size() != 2 || cols[0] != col_tok ||
+                !orows_eq(rows, exp_rows) || st.misses != miss_b0 + 1) {
+                return false;
+            }
+            const uint64_t hits_before = st.hits;
+            if (!do_query(qsql, qparams, qst, cols, rows, st) ||
+                qst != 0 || !orows_eq(rows, exp_rows) || st.hits != hits_before + 1) {
+                return false;
+            }
+
+            // Commit L3 -> L2: entry merged via release_savepoint() & hits at L2
+            if (!send_simple(3, op_st, st) || op_st != 0 || st.batch_depth != 2) return false;
+            if (!do_query(qsql, qparams, qst, cols, rows, st) ||
+                qst != 0 || !orows_eq(rows, exp_rows) || st.hits != hits_before + 2) {
+                return false;
+            }
+
+            // Commit L2 -> L1: entry merged via release_savepoint() & hits at L1
+            if (!send_simple(3, op_st, st) || op_st != 0 || st.batch_depth != 1) return false;
+            if (!do_query(qsql, qparams, qst, cols, rows, st) ||
+                qst != 0 || !orows_eq(rows, exp_rows) || st.hits != hits_before + 3) {
+                return false;
+            }
+
+            // Advance session schema_epoch high-water inside L1 by +3 via public register_view,
+            // then rollback L1 -> L0: BumpAboveSessionHighWater requires schema_epoch > ep_pre_rb!
+            for (int vi = 0; vi < 3; ++vi) {
+                const std::string vn = "v_hw_" + std::to_string(cycle) + "_" + std::to_string(vi) + "_" + col_tok;
+                if (!do_reg_view(vn, "SELECT iv FROM rv2_kv WHERE id = 1", op_st, st) || op_st != 0) {
+                    return false;
+                }
+            }
+            const uint64_t ep_pre_rb = st.schema_epoch;
+            if (!send_simple(4, op_st, st) || op_st != 0 ||
+                st.batch_depth != 0 || st.schema_epoch <= ep_pre_rb) {
+                return false;
+            }
+            const uint64_t miss_pre = st.misses;
+            const uint64_t hits_pre = st.hits;
+            if (!do_query(qsql, qparams, qst, cols, rows, st) ||
+                qst != 0 || !orows_eq(rows, exp_rows) ||
+                st.misses != miss_pre + 1 || st.hits != hits_pre) {
+                return false;
+            }
+        }
+
+        // Partial inner rollback L1 -> L2 -> L3(views + query, rollback) -> L2(commit) -> L1(rollback)
+        std::string pq;
+        if (!random_alpha(10, pq)) return false;
+        if (!send_simple(2, op_st, st) || op_st != 0 || st.batch_depth != 1) return false;
+        if (!send_simple(2, op_st, st) || op_st != 0 || st.batch_depth != 2) return false;
+        if (!send_simple(2, op_st, st) || op_st != 0 || st.batch_depth != 3) return false;
+        const std::string p_sql = "SELECT iv FROM rv2_kv WHERE id = 1 AND ?1 = ?1";
+        if (!do_query(p_sql, {OVal::txt_v(pq)}, qst, cols, rows, st) || qst != 0) return false;
+        if (!do_reg_view("v_part_a_" + pq, "SELECT 1", op_st, st) || op_st != 0) return false;
+        if (!do_reg_view("v_part_b_" + pq, "SELECT 2", op_st, st) || op_st != 0) return false;
+        const uint64_t ep_p1 = st.schema_epoch;
+        if (!send_simple(4, op_st, st) || op_st != 0 ||
+            st.batch_depth != 2 || st.schema_epoch <= ep_p1) {
+            return false;
+        }
+        const uint64_t miss_p = st.misses;
+        if (!do_query(p_sql, {OVal::txt_v(pq)}, qst, cols, rows, st) ||
+            qst != 0 || st.misses != miss_p + 1) {
+            return false;
+        }
+        if (!send_simple(3, op_st, st) || op_st != 0 || st.batch_depth != 1) return false;
         const uint64_t ep_p2 = st.schema_epoch;
-        if (!send_simple(5, op_st, st) || op_st != 0 ||
-            st.overlay_depth != 0 || st.bm_depth != 0 ||
-            st.schema_epoch <= ep_p2) {
+        if (!send_simple(4, op_st, st) || op_st != 0 ||
+            st.batch_depth != 0 || st.schema_epoch <= ep_p2) {
             return false;
         }
 
-        // Full commit visibility L1 -> L2(store) -> commit -> commit -> visible at L0, invalidated by bump_data_epoch
-        std::string cq, cp, ccol, ct;
+        // Axis 3 (StmtNotReadonly vs ClassifierDmlOnly): full commit L1 -> L2 -> commit -> commit -> hit at L0,
+        // then invalidated by a CTE-prefixed WITH ... INSERT DML statement!
+        std::string cq, ct;
         uint64_t civ_raw = 0;
-        if (!random_alpha(10, cq) || !random_alpha(8, cp) || !random_alpha(6, ccol) ||
-            !random_alpha(8, ct) || !random_u64(civ_raw)) {
-            return false;
-        }
+        if (!random_alpha(10, cq) || !random_alpha(8, ct) || !random_u64(civ_raw)) return false;
         int64_t civ = 0;
         std::memcpy(&civ, &civ_raw, 8);
-        const std::vector<ORow> cexp = {{OVal::int_v(civ), OVal::txt_v(ct)}};
-        if (!send_simple(3, op_st, st) || op_st != 0 || st.overlay_depth != 1 || st.bm_depth != 1) return false;
-        if (!send_simple(3, op_st, st) || op_st != 0 || st.overlay_depth != 2 || st.bm_depth != 2) return false;
-        if (!do_store("SELECT " + cq, cp, ccol, civ, ct, st)) return false;
-        if (!send_simple(4, op_st, st) || op_st != 0 || st.overlay_depth != 1 || st.bm_depth != 1) return false;
-        if (!send_simple(4, op_st, st) || op_st != 0 || st.overlay_depth != 0 || st.bm_depth != 0) return false;
+        if (!send_simple(2, op_st, st) || op_st != 0 || st.batch_depth != 1) return false;
+        if (!send_simple(2, op_st, st) || op_st != 0 || st.batch_depth != 2) return false;
+        const std::string c_sql = "SELECT COUNT(*), MAX(iv) FROM rv2_kv WHERE ?1 = ?1";
+        if (!do_query(c_sql, {OVal::txt_v(cq)}, qst, cols, rows, st) || qst != 0) return false;
+        if (!send_simple(3, op_st, st) || op_st != 0 || st.batch_depth != 1) return false;
+        if (!send_simple(3, op_st, st) || op_st != 0 || st.batch_depth != 0) return false;
         const uint64_t hits_c = st.hits;
-        if (!do_lookup("SELECT " + cq, cp, hv, qst, cols, rows, st) ||
-            !hv || qst != 0 || cols.size() != 1 || cols[0] != ccol ||
-            !orows_eq(rows, cexp) || st.hits != hits_c + 1) {
+        if (!do_query(c_sql, {OVal::txt_v(cq)}, qst, cols, rows, st) ||
+            qst != 0 || st.hits != hits_c + 1) {
             return false;
         }
         const uint64_t dep_pre = st.data_epoch;
-        if (!send_simple(9, op_st, st) || op_st != 0 || st.data_epoch <= dep_pre) return false;
-        if (!do_lookup("SELECT " + cq, cp, hv, qst, cols, rows, st) || hv) return false;
+        if (!do_exec("WITH cte_w(id, k, iv, tv) AS (VALUES (?1, ?2, ?3, ?4)) "
+                     "INSERT INTO rv2_kv SELECT id, k, iv, tv FROM cte_w",
+                     {OVal::int_v(999), OVal::txt_v("cte"), OVal::int_v(civ), OVal::txt_v(ct)},
+                     op_st, st) ||
+            op_st != 0 || st.data_epoch <= dep_pre) {
+            return false;
+        }
+        const uint64_t miss_c = st.misses;
+        if (!do_query(c_sql, {OVal::txt_v(cq)}, qst, cols, rows, st) ||
+            qst != 0 || st.misses != miss_c + 1) {
+            return false;
+        }
 
         return do_close();
     };
@@ -2671,6 +2699,51 @@ static void build_c2_suite(std::vector<ExpectedSessionCheck>& out) {
         c.exact_rows.push_back({base + 3, expected});
         out.push_back(std::move(c));
     };
+
+    // Grouped agg(DISTINCT) WHERE_DISTINCT_ORDERED cross-group regPrev reset witnesses (select.c fixDistinctOpenEph):
+    {
+        ExpectedSessionCheck cg1;
+        cg1.script.push_back(op_exec("CREATE TABLE grp_m(id INT PRIMARY KEY, g TEXT, v INT)"));
+        cg1.script.push_back(op_exec("CREATE INDEX idx_gm_gv ON grp_m(g, v)"));
+        cg1.script.push_back(op_exec("INSERT INTO grp_m VALUES (1,'A',5),(2,'A',10),(3,'B',10),(4,'B',10),(5,'B',20),(6,'C',20)"));
+        const size_t base = cg1.script.size();
+        std::string q_idx = "SELECT g, COUNT(DISTINCT v), SUM(DISTINCT v) FROM grp_m GROUP BY g ORDER BY g";
+        std::string q_noi = "SELECT g, COUNT(DISTINCT v), SUM(DISTINCT v) FROM grp_m NOT INDEXED GROUP BY g ORDER BY g";
+        std::vector<ORow> exp_g = {
+            {OVal::txt_v("A"), OVal::int_v(2), OVal::int_v(15)},
+            {OVal::txt_v("B"), OVal::int_v(2), OVal::int_v(30)},
+            {OVal::txt_v("C"), OVal::int_v(1), OVal::int_v(20)},
+        };
+        cg1.script.push_back(op_query(q_idx, {}, false, false));
+        cg1.script.push_back(op_query(q_idx, {}, true, true));
+        cg1.script.push_back(op_query(q_noi, {}, true, true));
+        for (size_t i = 0; i < base; ++i) cg1.must_ok.push_back(i);
+        cg1.exact_rows.push_back({base, exp_g});
+        cg1.exact_rows.push_back({base + 1, exp_g});
+        cg1.exact_rows.push_back({base + 2, exp_g});
+        out.push_back(std::move(cg1));
+    }
+    {
+        ExpectedSessionCheck cg2;
+        cg2.script.push_back(op_exec("CREATE TABLE grp_nc(id INT PRIMARY KEY, g TEXT, tag TEXT COLLATE NOCASE)"));
+        cg2.script.push_back(op_exec("CREATE INDEX idx_gnc ON grp_nc(g, tag)"));
+        cg2.script.push_back(op_exec("INSERT INTO grp_nc VALUES (1,'G1','alpha'),(2,'G1','beta'),(3,'G2','BETA'),(4,'G2','gamma')"));
+        const size_t base = cg2.script.size();
+        std::string q_idx = "SELECT g, COUNT(DISTINCT tag) FROM grp_nc GROUP BY g ORDER BY g";
+        std::string q_noi = "SELECT g, COUNT(DISTINCT tag) FROM grp_nc NOT INDEXED GROUP BY g ORDER BY g";
+        std::vector<ORow> exp_g2 = {
+            {OVal::txt_v("G1"), OVal::int_v(2)},
+            {OVal::txt_v("G2"), OVal::int_v(2)},
+        };
+        cg2.script.push_back(op_query(q_idx, {}, false, false));
+        cg2.script.push_back(op_query(q_idx, {}, true, true));
+        cg2.script.push_back(op_query(q_noi, {}, true, true));
+        for (size_t i = 0; i < base; ++i) cg2.must_ok.push_back(i);
+        cg2.exact_rows.push_back({base, exp_g2});
+        cg2.exact_rows.push_back({base + 1, exp_g2});
+        cg2.exact_rows.push_back({base + 2, exp_g2});
+        out.push_back(std::move(cg2));
+    }
 
     // Core ea1159b witnesses: mixed collations with partial prefix index on login(name)
     // In SQLite, LHS collation (login.name) governs the IN comparison!
@@ -4102,11 +4175,11 @@ int main(int argc, char** argv) {
         write_fd3_and_exit("{\"ok\":false,\"details\":{\"error\":\"worker_compile_failed\"}}");
     }
 
-    // Compile zero-assertion stateless rev-2 overlay RPC worker
+    // Compile zero-assertion stateless rev-2 overlay RPC worker (#include "ledgerql.hpp" ONLY)
     int r2_build_rc = run_child_sandboxed(
         work_dir,
         {"/usr/bin/g++", "-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror",
-         "-I" + work_dir + "/include", "-I" + work_dir + "/src", "-I" + work_dir + "/engine/include",
+         "-I" + work_dir + "/include",
          rev2_cpp, build_dir + "/libledgerql.a", "-lm", "-o", rev2_bin},
         {}, nullptr, 45000, true
     );
@@ -4187,12 +4260,13 @@ int main(int argc, char** argv) {
                           const std::vector<std::string>& extra_env,
                           int timeout_ms,
                           bool& rpc_ok,
-                          int64_t* elapsed_ms = nullptr) -> bool {
+                          int64_t* elapsed_ms = nullptr,
+                          int64_t* maxrss_kb = nullptr) -> bool {
         std::vector<OSessionScript> scripts;
         scripts.reserve(specs.size());
         for (const auto& sp : specs) scripts.push_back(sp.script);
         std::vector<OSessionResult> results;
-        if (!run_sessions(work_dir, bin, extra_env, scripts, timeout_ms, rpc_ok, results, elapsed_ms)) {
+        if (!run_sessions(work_dir, bin, extra_env, scripts, timeout_ms, rpc_ok, results, elapsed_ms, maxrss_kb)) {
             return false;
         }
         return eval_checks(specs, results);
@@ -4262,8 +4336,9 @@ int main(int argc, char** argv) {
     bool c6 = exec_suite(s6, worker_bin, {}, 45000, n6);
 
     int64_t scale_ms = 999999;
-    bool c7_scale_ok = exec_suite(s7a, worker_bin, {}, 10000, n7a, &scale_ms);
-    bool c7_scale = c7_scale_ok && (scale_ms < 2000);
+    int64_t scale_rss_kb = 999999;
+    bool c7_scale_ok = exec_suite(s7a, worker_bin, {}, 10000, n7a, &scale_ms, &scale_rss_kb);
+    bool c7_scale = c7_scale_ok && (scale_ms < 2000) && (scale_rss_kb > 0 && scale_rss_kb <= 131072);
 
     bool c7_asan = false;
     if (asan_build_rc == 0 && asan_elf_ok) {
@@ -4320,6 +4395,7 @@ int main(int argc, char** argv) {
        << ",\"c6_differential_sql_fuzzer_150\":" << (c6 ? "true" : "false")
        << ",\"c7_scale_perf_and_asan_ubsan\":" << (c7 ? "true" : "false")
        << ",\"c7_scale_ms\":" << scale_ms
+       << ",\"c7_scale_rss_kb\":" << scale_rss_kb
        << ",\"c7_asan_ok\":" << (c7_asan ? "true" : "false")
        << ",\"c2_cases\":" << s2.size()
        << ",\"c3_cases\":" << s3.size()

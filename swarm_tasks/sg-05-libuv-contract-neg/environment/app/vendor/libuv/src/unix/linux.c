@@ -2186,7 +2186,7 @@ static char* uv__cgroup1_find_memory_controller(char buf[static 1024],
 
   /* Seek to the memory controller line. */
   p = strchr(buf, ':');
-  while (p != NULL && strncmp(p, ":memory:", 8)) {
+  while (p != NULL && strncmp(p, ":memory:/", 9)) {
     p = strchr(p, '\n');
     if (p != NULL)
       p = strchr(p, ':');
@@ -2264,8 +2264,7 @@ static uint64_t uv__get_cgroup_constrained_memory(char buf[static 1024]) {
   uint64_t high;
   uint64_t max;
 
-  /* In the case of cgroupv2, we'll only have a single entry. */
-  if (strncmp(buf, "0::/", 4))
+  if (strncmp(buf, "0::/", 4) == 0)
     uv__get_cgroup1_memory_limits(buf, &high, &max);
   else
     uv__get_cgroup2_memory_limits(buf, &high, &max);
@@ -2373,6 +2372,7 @@ static int uv__get_cgroupv2_constrained_cpu(const char* cgroup,
   char full_path[sizeof(path) + sizeof("/cpu.max")];
   char* last_slash;
   int cgroup_size;
+  long long cur_quota;
   long long limit;
   long long min_quota;
   long long period;
@@ -2428,11 +2428,11 @@ static int uv__get_cgroupv2_constrained_cpu(const char* cgroup,
     if (period == 0)
       goto next;
 
-    *quota = limit / period;
-    if (*quota == 0)
-        *quota = 1;
-    if (*quota < min_quota)
-      min_quota = *quota;
+    cur_quota = limit / period;
+    if (cur_quota == 0)
+      cur_quota = 1;
+    if (cur_quota < min_quota)
+      min_quota = cur_quota;
 
 next:
     /* Move up one level in the cgroup hierarchy by trimming the last path.
@@ -2443,6 +2443,9 @@ next:
       break;
     *last_slash = '\0';
   }
+
+  if (min_quota != LLONG_MAX)
+    *quota = min_quota;
 
   return 0;
 }

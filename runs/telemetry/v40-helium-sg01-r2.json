@@ -1,0 +1,16 @@
+{
+  "label": "sg-01 r2",
+  "short_run": "r2",
+  "task_short": "sg-01",
+  "slug": "sg-01-sqlite-coedit-triang",
+  "trial_id": "wrk-sql-k2",
+  "model": "Gemini Helium (XHigh)",
+  "is_nocomm": false,
+  "turns": 76,
+  "cmds": 74,
+  "dur_s": 609,
+  "in_tok": 372664,
+  "cache_read": 13087097,
+  "out_tok": 156784,
+  "axial_note": "COEDIT_PEER_REBUTTAL_FAILED: committed to single-cause PEER_WINDOW in Round 1 after missing the SF_Distinct WHERE scan interaction, then failed two-build differential rebuttal independence on rev-2 before JOINT_WHERE_WINDOW + S6 convergence."
+}

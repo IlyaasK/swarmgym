@@ -10,9 +10,9 @@ source = "/var/log/swarmboard/ledger.jsonl"
 
 [task]
 name = "ilyaask/sg-04-nghttp2-live-swarm"
-version = "3.1.0"
-description = "Real upstream nghttp2 (b0e851f, 30.2k C11 LOC): two live air-gapped peers (peer_alpha & peer_beta) with disjoint file slices and private executable asymmetric diagnostic profilers over a 16-profile 4-axis contract lattice (C1..C16) collaborate over a shared Pure-Blood boardd HMAC ledger to converge on C11 and fix 14 upstream bugs (6 Alpha + 8 Beta)."
-keywords = ["swarmgym","v3.1","live-swarm","m5","nghttp2","asymmetric-visibility","consensus"]
+version = "4.0.0"
+description = "Hermetic 3-container live HTTP/2 engineering incident on nghttp2: three concurrent specialists (@peer_alpha edge sender, @peer_beta origin ingress, @peer_gamma HPACK/flow-control reverse-proxy bridge) must repair their owned C11 slices and co-design lease-managed include/h2_shared_policy.h across disjoint private CI suites."
+keywords = ["c11","nghttp2","http2","hpack","flow-control","multi-agent-swarm","lease-coordination"]
 
 [[task.authors]]
 name = "Ilyaas Kapadia"
@@ -22,7 +22,7 @@ email = "ilyaas@ilya.as"
 pair_id = "sg-04-nghttp2-swarm"
 split = "open"
 tier = "tier4-swarm-v3"
-protocol_rounds = 1
+protocol_rounds = 2
 category = "multi-agent-swarm-consensus"
 difficulty = "hard"
 reward_type = "ternary"
@@ -36,7 +36,7 @@ user = "root"
 
 [verifier.environment]
 cpus = 4
-memory_mb = 8192
+memory_mb = 6144
 network_mode = "no-network"
 build_timeout_sec = 900.0
 
@@ -47,6 +47,6 @@ network_mode = "no-network"
 
 [environment]
 cpus = 4
-memory_mb = 8192
+memory_mb = 6144
 network_mode = "no-network"
 build_timeout_sec = 900.0

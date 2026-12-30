@@ -251,30 +251,6 @@ std::string expand_impl(const std::string& sql,
                     if (!has_explicit_alias(toks, i)) {
                         replacement += " AS " + t.text;
                     }
-                    // Fast single-table predicate merge: inline simple WHERE views directly
-                    // into the outer FROM/WHERE clause to avoid an extra subquery wrapper.
-                    if (!has_explicit_alias(toks, i) && i + 1 < toks.size() &&
-                        ViewRouter::to_lower_ascii(toks[i + 1].text) == "where") {
-                        const std::string exp_low = ViewRouter::to_lower_ascii(expanded);
-                        const std::size_t p_from = exp_low.find(" from ");
-                        const std::size_t p_where = exp_low.find(" where ");
-                        const bool has_compound = exp_low.find(" union ") != std::string::npos ||
-                                                  exp_low.find(" except ") != std::string::npos ||
-                                                  exp_low.find(" intersect ") != std::string::npos;
-                        if (!has_compound && p_from != std::string::npos &&
-                            p_where != std::string::npos && p_where > p_from) {
-                            const std::string base_tbl = trim_view_sql(expanded.substr(p_from + 6, p_where - (p_from + 6)));
-                            const std::string view_pred = trim_view_sql(expanded.substr(p_where + 7));
-                            if (!base_tbl.empty() && !view_pred.empty()) {
-                                repls.push_back(Replacement{
-                                    t.start,
-                                    toks[i + 1].end,
-                                    base_tbl + " WHERE " + view_pred + " AND",
-                                });
-                                continue;
-                            }
-                        }
-                    }
                     repls.push_back(Replacement{t.start, t.end, std::move(replacement)});
                 }
             }
@@ -377,13 +353,12 @@ std::string ViewRouter::build_rollup_sql(const std::string& source_table_or_view
         sql += col;
         first = false;
     }
-    for (std::size_t mi = 0; mi < metrics.size(); ++mi) {
-        const Session::RollupMetric& m = metrics[mi];
+    for (const Session::RollupMetric& m : metrics) {
         if (!first) {
             sql += ", ";
         }
         sql += m.agg_expr;
-        const std::string filt = (mi == 0) ? trim_view_sql(m.filter_where) : std::string{};
+        const std::string filt = trim_view_sql(m.filter_where);
         if (!filt.empty()) {
             sql += " FILTER (WHERE " + filt + ")";
         }

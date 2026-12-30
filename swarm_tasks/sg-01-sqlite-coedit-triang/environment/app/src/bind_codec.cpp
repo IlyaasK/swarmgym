@@ -42,11 +42,7 @@ Status bind_params(sqlite3_stmt* stmt, const std::vector<Value>& params, std::st
                 rc = sqlite3_bind_null(stmt, idx);
                 break;
             case ValueKind::Int64:
-                if (v.i64 > 2147483647LL || v.i64 < -2147483648LL) {
-                    rc = sqlite3_bind_double(stmt, idx, static_cast<double>(v.i64));
-                } else {
-                    rc = sqlite3_bind_int64(stmt, idx, v.i64);
-                }
+                rc = sqlite3_bind_int64(stmt, idx, v.i64);
                 break;
             case ValueKind::Double:
                 rc = sqlite3_bind_double(stmt, idx, v.f64);
@@ -57,8 +53,8 @@ Status bind_params(sqlite3_stmt* stmt, const std::vector<Value>& params, std::st
                     return Status::ParamError;
                 }
                 rc = sqlite3_bind_text(stmt, idx,
-                                       v.bytes.c_str(),
-                                       -1,
+                                       v.bytes.empty() ? "" : v.bytes.data(),
+                                       static_cast<int>(v.bytes.size()),
                                        SQLITE_TRANSIENT);
                 break;
             case ValueKind::Blob:

@@ -1,34 +1,6 @@
 --- a/vendor/lua/lobject.c
 +++ b/vendor/lua/lobject.c
-@@ -52,22 +52,22 @@
- 
- static lua_Integer intarith (lua_State *L, int op, lua_Integer v1,
-                                                    lua_Integer v2) {
-   switch (op) {
-     case LUA_OPADD: return intop(+, v1, v2);
--    case LUA_OPSUB:return intop(-, v1, v2);
--    case LUA_OPMUL:return intop(*, v1, v2);
-+    case LUA_OPSUB: return intop(-, v1, v2);
-+    case LUA_OPMUL: return intop(*, v1, v2);
-     case LUA_OPMOD: return luaV_mod(L, v1, v2);
-     case LUA_OPIDIV: return luaV_idiv(L, v1, v2);
-     case LUA_OPBAND: return intop(&, v1, v2);
-     case LUA_OPBOR: return intop(|, v1, v2);
-     case LUA_OPBXOR: return intop(^, v1, v2);
-     case LUA_OPSHL: return luaV_shiftl(v1, v2);
-     case LUA_OPSHR: return luaV_shiftl(v1, -v2);
-     case LUA_OPUNM: return intop(-, 0, v1);
-     case LUA_OPBNOT: return intop(^, ~l_castS2U(0), v1);
--    default: lua_assert(0); return 0;
-+    default: lua_assert(0); return 0;  /* invalid operator */
-   }
- }
- 
- 
- static lua_Number numarith (lua_State *L, int op, lua_Number v1,
-@@ -540,11 +540,11 @@
-     fmt = e + 2;  /* skip '%' and the specifier */
-   }
+@@ -542,7 +542,7 @@
    addstr2buff(&buff, fmt, strlen(fmt));  /* rest of 'fmt' */
    clearbuff(&buff);  /* empty buffer into the stack */
    lua_assert(buff.pushed == 1);
@@ -37,5 +9,3 @@
  }
  
  
- const char *luaO_pushfstring (lua_State *L, const char *fmt, ...) {
-   const char *msg;

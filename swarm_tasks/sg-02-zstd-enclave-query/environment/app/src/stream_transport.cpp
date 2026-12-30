@@ -27,7 +27,6 @@ Status StreamTransport::compress_chunked_frame(const uint8_t* src, size_t src_le
                                                int max_window_log,
                                                std::vector<uint8_t>& out) {
     out.clear();
-    // BUG Z3: wrongly rejects 0-byte frames instead of producing a valid empty zstd frame.
     if (src == nullptr || src_len == 0 || in_chunk == 0) return Status::InvalidArg;
     if (src_len > kMaxFrameContentBytes) return Status::InvalidArg;
 
@@ -50,7 +49,6 @@ Status StreamTransport::compress_chunked_frame(const uint8_t* src, size_t src_le
         size_t take = std::min(in_chunk, src_len - off);
         bool last = (off + take == src_len);
         ZSTD_inBuffer in_buf{src + off, take, 0};
-        // BUG Z3: uses ZSTD_e_flush instead of ZSTD_e_end on the final chunk, leaving frame unterminated.
         ZSTD_EndDirective mode = last ? ZSTD_e_flush : ZSTD_e_continue;
         size_t remaining = 0;
         do {
@@ -77,8 +75,7 @@ EncodeResult StreamTransport::encode_batch(const std::vector<Record>& records,
                                            int level) {
     EncodeResult res;
     if (!is_baseline_profile(profile)) {
-        // Starter skeleton only implements the baseline default profile.
-        // Implement all 5 dimensions (96 modes) per docs/SPEC.md Section 4.
+                // Implement all 5 dimensions (96 modes) per docs/SPEC.md Section 4.
         res.status = Status::InvalidArg;
         res.detail = "unsupported profile in starter baseline; implement docs/SPEC.md Section 4";
         return res;
@@ -117,8 +114,7 @@ DecodeResult StreamTransport::decode_batch(const WirePacket& pkt,
                                            const WireProfile& profile) {
     DecodeResult res;
     if (!is_baseline_profile(profile)) {
-        // Starter skeleton only implements the baseline default profile.
-        // Implement all 5 dimensions (96 modes) per docs/SPEC.md Section 4.
+                // Implement all 5 dimensions (96 modes) per docs/SPEC.md Section 4.
         res.status = Status::InvalidArg;
         res.detail = "unsupported profile in starter baseline; implement docs/SPEC.md Section 4";
         return res;

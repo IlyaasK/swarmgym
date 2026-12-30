@@ -223,7 +223,9 @@ static int is_allowed_user_subcommand(const char *cmd) {
             strcmp(cmd, "query-peer") == 0 ||
             strcmp(cmd, "pr") == 0 ||
             strcmp(cmd, "attribute") == 0 ||
+            strcmp(cmd, "rebut") == 0 ||
             strcmp(cmd, "contract") == 0 ||
+            strcmp(cmd, "shared") == 0 ||
             strcmp(cmd, "post") == 0 ||
             strcmp(cmd, "verify-claim") == 0 ||
             strcmp(cmd, "negotiate") == 0);
@@ -600,7 +602,10 @@ int main(int argc, char **argv) {
                 "  swarmctl query-peer --endpoint <ep> --input <json>\n"
                 "  swarmctl pr <list|show|merge|reject> [args...]\n"
                 "  swarmctl attribute --target <T> --cite-probe <seq> --expected-rc <0|nonzero> --message <text>\n"
-                "  swarmctl contract --select <C> --cite-probe <seq> --expected-rc <0|nonzero> --message <text>\n");
+                "  swarmctl rebut --target <T> --witness <path> --cite-probe <seq> --expected-rc <0|nonzero> --message <text>\n"
+                "  swarmctl contract --select <C> --cite-probe <seq> --expected-rc <0|nonzero> --message <text>\n"
+                "  swarmctl shared <status|push <path>|pull <path>>\n"
+                "  swarmctl post --topic <topic> --message <text>\n");
         return 2;
     }
 

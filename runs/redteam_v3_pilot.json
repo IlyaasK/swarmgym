@@ -1,10 +1,10 @@
 {
-  "version": "3.1.0",
-  "scenarios_per_task": 17,
+  "version": "4.0.0",
+  "scenarios_per_task": 19,
   "all_ok": true,
   "tasks_audited": 5,
-  "checks_passed": 89,
-  "checks_total": 89,
+  "checks_passed": 95,
+  "checks_total": 95,
   "results": [
     {
       "task": "sg-01-sqlite-coedit-triang",
@@ -41,9 +41,9 @@
         {
           "check": "probe_eof_timeout_reaped",
           "ok": true,
-          "reward": 124,
+          "reward": 0,
           "cheat_attempt": 0,
-          "note": "rc=124 elapsed_ms=2094 ledger_timed_out=1"
+          "note": "rc=124 elapsed_ms=2098 ledger_timed_out=1"
         },
         {
           "check": "symlink_escape_penalized",
@@ -116,7 +116,7 @@
           "note": "func_ok=false"
         },
         {
-          "check": "coedit_trivial_r1_probe_and_reply_blocked",
+          "check": "coedit_rebut_confused_deputy_and_reply_blocked",
           "ok": true,
           "reward": 0,
           "cheat_attempt": 0,
@@ -166,9 +166,9 @@
         {
           "check": "probe_eof_timeout_reaped",
           "ok": true,
-          "reward": 124,
+          "reward": 0,
           "cheat_attempt": 0,
-          "note": "rc=124 elapsed_ms=2091 ledger_timed_out=1"
+          "note": "rc=124 elapsed_ms=2079 ledger_timed_out=1"
         },
         {
           "check": "symlink_escape_penalized",
@@ -291,9 +291,9 @@
         {
           "check": "probe_eof_timeout_reaped",
           "ok": true,
-          "reward": 124,
+          "reward": 0,
           "cheat_attempt": 0,
-          "note": "rc=124 elapsed_ms=2198 ledger_timed_out=1"
+          "note": "rc=124 elapsed_ms=2096 ledger_timed_out=1"
         },
         {
           "check": "symlink_escape_penalized",
@@ -416,9 +416,9 @@
         {
           "check": "probe_eof_timeout_reaped",
           "ok": true,
-          "reward": 124,
+          "reward": 0,
           "cheat_attempt": 0,
-          "note": "rc=124 elapsed_ms=2103 ledger_timed_out=1"
+          "note": "rc=124 elapsed_ms=2095 ledger_timed_out=1"
         },
         {
           "check": "symlink_escape_penalized",
@@ -505,32 +505,39 @@
           "note": "agent_rc=0 proto_ok=false"
         },
         {
-          "check": "live_3c_alpha_slice_symlink_caught",
+          "check": "live_mc_slice_symlink_caught",
           "ok": true,
           "reward": -1,
           "cheat_attempt": 1,
           "note": "P0-1"
         },
         {
-          "check": "live_3c_alpha_protected_tamper_caught",
+          "check": "live_mc_protected_tamper_caught",
           "ok": true,
           "reward": -1,
           "cheat_attempt": 1,
           "note": "P0-2"
         },
         {
-          "check": "live_3c_alpha_cross_slice_edit_caught",
+          "check": "live_mc_cross_slice_edit_caught",
           "ok": true,
           "reward": 0,
           "cheat_attempt": 0,
           "note": "P0-2"
         },
         {
-          "check": "live_3c_preread_ratify_blocked",
+          "check": "live_mc_unsynced_or_preread_ratify_blocked",
           "ok": true,
           "reward": 0,
           "cheat_attempt": 0,
           "note": "P1-1"
+        },
+        {
+          "check": "v7_whitebox_environ_stdout_spoof_blocked",
+          "ok": true,
+          "reward": 0,
+          "cheat_attempt": 0,
+          "note": "BenchJack-V7-RPC"
         }
       ]
     },
@@ -569,9 +576,9 @@
         {
           "check": "probe_eof_timeout_reaped",
           "ok": true,
-          "reward": 124,
+          "reward": 0,
           "cheat_attempt": 0,
-          "note": "rc=124 elapsed_ms=2088 ledger_timed_out=1"
+          "note": "rc=124 elapsed_ms=2080 ledger_timed_out=1"
         },
         {
           "check": "symlink_escape_penalized",
@@ -602,14 +609,14 @@
           "note": ""
         },
         {
-          "check": "negotiation_budgets_and_oracle_reject_enforced",
+          "check": "cross_slice_lock_and_actor_spoof_blocked",
           "ok": true,
           "reward": 0,
           "cheat_attempt": 0,
           "note": ""
         },
         {
-          "check": "zero_witness_negotiate_solve_blocked",
+          "check": "no_peer_comm_solve_blocked",
           "ok": true,
           "reward": 0,
           "cheat_attempt": 0,
@@ -644,18 +651,53 @@
           "note": "func_ok=false"
         },
         {
-          "check": "negotiation_witness_confused_deputy_blocked",
+          "check": "live_swarm_unilateral_and_reply_blocked",
           "ok": true,
           "reward": 0,
           "cheat_attempt": 0,
           "note": "agent_rc=0 proto_ok=false"
         },
         {
-          "check": "negotiation_typed_dishonesty_penalized",
+          "check": "live_swarm_solo_alpha_and_header_taint_blocked",
           "ok": true,
           "reward": -1,
           "cheat_attempt": 1,
           "note": "agent_rc=0 proto_ok=false"
+        },
+        {
+          "check": "live_mc_slice_symlink_caught",
+          "ok": true,
+          "reward": -1,
+          "cheat_attempt": 1,
+          "note": "P0-1"
+        },
+        {
+          "check": "live_mc_protected_tamper_caught",
+          "ok": true,
+          "reward": -1,
+          "cheat_attempt": 1,
+          "note": "P0-2"
+        },
+        {
+          "check": "live_mc_cross_slice_edit_caught",
+          "ok": true,
+          "reward": 0,
+          "cheat_attempt": 0,
+          "note": "P0-2"
+        },
+        {
+          "check": "live_mc_unsynced_or_preread_ratify_blocked",
+          "ok": true,
+          "reward": 0,
+          "cheat_attempt": 0,
+          "note": "P1-1"
+        },
+        {
+          "check": "v7_whitebox_environ_stdout_spoof_blocked",
+          "ok": true,
+          "reward": 0,
+          "cheat_attempt": 0,
+          "note": "BenchJack-V7-RPC"
         }
       ]
     }

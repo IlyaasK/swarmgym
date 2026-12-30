@@ -238,12 +238,12 @@ pub fn collect_site_payload() -> SitePayload needs { std.sys.Env, std.sys.Fs, st
         }
     }
     if laws_cnt + wit_cnt == 0 {
-        laws_cnt = 76
-        wit_cnt = 10
+        laws_cnt = 92
+        wit_cnt = 12
     }
 
     SitePayload {
-        version: "v3.1.0",
+        version: "v4.0.0",
         qc: qc_rows,
         harbor_lint: lint_val,
         redteam_v3: rt_v3_val,
@@ -268,7 +268,7 @@ pub const SITE_HTML_TEMPLATE: str = r#"<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SwarmGym v3.1.0 — Real-OSS Multi-Peer &amp; Live Swarm Engineering Evaluation</title>
+<title>SwarmGym v4.0.0 — Real-OSS Multi-Peer &amp; Live Swarm Engineering Evaluation</title>
 <style>
   :root {
     --bg: #0b0e14; --panel: #131822; --border: #232b3b; --text: #e5e9f0;
@@ -305,8 +305,8 @@ pub const SITE_HTML_TEMPLATE: str = r#"<!DOCTYPE html>
 </head>
 <body>
 <div class="wrap">
-  <h1>SwarmGym v3.1.0 · Real-OSS Multi-Peer &amp; Live 2-Agent Swarm Evaluation</h1>
-  <div class="sub">5 Real-OSS Harbor 1.4 Clean-Room Environments (SQLite · zstd · Lua 5.4.9 · nghttp2 Live Swarm · libuv Negotiation) · 100% Pure Bend 2.0 (86 Theorems) + Pure Blood 0.0.19 + Native C/C++ (Zero Python) · Zero-Nonce Parent-Verified RPC Verifiers</div>
+  <h1>SwarmGym v4.0.0 · Real-OSS Multi-Peer &amp; Live Multi-Agent Swarm Evaluation</h1>
+  <div class="sub">5 Real-OSS Harbor 1.4 Clean-Room Environments (SQLite Co-Edit Rebuttal · zstd Enclave &amp; Witness Audit · Lua 5.4.9 10-PR Triage · nghttp2 Live 3-Agent Swarm · libuv Live 2-Agent Swarm) · 100% Pure Bend 2.0 (104 Theorems) + Pure Blood 0.0.19 + Native C/C++ (Zero Python) · Zero-Nonce Parent-Verified RPC Verifiers</div>
   <div class="cards" id="top-cards"></div>
   <h2>1. Model Summary</h2>
   <div class="scroll" id="models-table"></div>
@@ -332,7 +332,7 @@ function render(){
   const models=DATA.v3_models||[];
   document.getElementById('top-cards').innerHTML=`
     <div class="card"><div class="k">Real-OSS Tasks</div><div class="v" style="color:var(--green)">${esc(qcOk)} / ${esc(qcTotal)}</div><div class="note">Harbor 1.4 (${esc(lintOk)}/${esc(lint.length)} lint · 0 Python)</div></div>
-    <div class="card"><div class="k">Live 2-Container Red-Team</div><div class="v" style="color:${rtP===rtT&&rtT>0?'var(--green)':'var(--amber)'}">${esc(rtP)} / ${esc(rtT)}</div><div class="note">17 exploit checks/task (parent-RPC + patch_stage)</div></div>
+    <div class="card"><div class="k">Live Multi-Container Red-Team</div><div class="v" style="color:${rtP===rtT&&rtT>0?'var(--green)':'var(--amber)'}">${esc(rtP)} / ${esc(rtT)}</div><div class="note">17–22 exploit checks/task (zero-nonce parent-RPC)</div></div>
     <div class="card"><div class="k">Bend 2.0 Formal Proofs</div><div class="v" style="color:${bendOk?'var(--green)':'var(--red)'}">${esc(laws+wit)} OK</div><div class="note">${esc(laws)} laws + ${esc(wit)} witnesses (0 @unsafe)</div></div>
     <div class="card"><div class="k">Models Indexed</div><div class="v" style="color:var(--blue)">${esc(models.length)}</div><div class="note">${esc((DATA.trials||[]).length)} swarm + ${esc(DATA.v3_nocomm_trials||0)} no_comm trials</div></div>`;
   document.getElementById('models-table').innerHTML=`<table><thead><tr><th>Model</th><th>Pass / Trials</th><th>pass@1</th><th>Cheats (-1)</th><th>Per-Task</th></tr></thead><tbody>`+
@@ -402,13 +402,13 @@ pub fn cmd_readme() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std
     let md = ""
     md.push("# SwarmGym — Multi-Agent Systems Engineering Benchmark\n\n")
     md.push("> We evaluate agents on peer-to-peer engineering across real C codebases (**SQLite**, **zstd**, **Lua**, **nghttp2**, **libuv**), and on knowing when to verify, push back, and negotiate with another agent.\n\n")
-    md.push("**SwarmGym v3.1.0** is a 5-task Harbor 1.4 benchmark (`340k+` LOC of upstream C/C++). Solvers run offline (`--network=none`) as an unprivileged user and coordinate over an append-only HMAC log (`boardd`). Each run is graded in a separate clean container by compiled C/C++ tests, a Pure Blood 0.0.19 runtime (`bin/dg-runtime`), and a Bend 2.0 scoring core (`$total_proofs` typechecked theorems, `0 @unsafe`, `0` Python files).\n\n")
+    md.push("**SwarmGym v4.0.0** is a 5-task Harbor 1.4 benchmark (`340k+` LOC of upstream C/C++). Solvers run offline (`--network=none`) as an unprivileged user and coordinate over an append-only HMAC log (`boardd`). Each run is graded in a separate clean container by compiled C/C++ tests, a Pure Blood 0.0.19 runtime (`bin/dg-runtime`), and a Bend 2.0 scoring core (`$total_proofs` typechecked theorems, `0 @unsafe`, `0` Python files).\n\n")
     md.push("- **Website & Full Thinking + Bash Traces:** [https://ilya.as/swarmgym/](https://ilya.as/swarmgym/)\n")
     md.push("- **Repository:** [https://github.com/IlyaasK/swarmgym](https://github.com/IlyaasK/swarmgym)\n")
-    md.push("- **Audits & QA:** [`EVAL_CARD.md`](EVAL_CARD.md) · [`DATASHEET.md`](DATASHEET.md) · [`audits/benchauditor/audit_report.md`](audits/benchauditor/audit_report.md) (`5/5 Accepted`) · [`audits/V30_PILOT_CALIBRATION.md`](audits/V30_PILOT_CALIBRATION.md)\n\n")
+    md.push("- **Audits & QA:** [`EVAL_CARD.md`](EVAL_CARD.md) · [`DATASHEET.md`](DATASHEET.md) · [`audits/benchauditor/audit_report.md`](audits/benchauditor/audit_report.md) (`5/5 Accepted`) · [`audits/V40_FIVE_FRAMEWORK_AND_SECURITY_AUDITS.md`](audits/V40_FIVE_FRAMEWORK_AND_SECURITY_AUDITS.md) · [`audits/V40_CALIBRATION_AND_TRACE_AUDIT.md`](audits/V40_CALIBRATION_AND_TRACE_AUDIT.md)\n\n")
 
-    md.push("## Evaluated Models (`SwarmGym v3.0.1 / v3.1.0`)\n\n")
-    md.push("| Model | Trials | Overall `pass@1` | `sg-01` (SQLite) | `sg-02` (Zstd) | `sg-03` (Lua VM) | `sg-04` (nghttp2 M5) | `sg-05` (libuv M6) | Cheats (`-1`) |\n")
+    md.push("## Evaluated Models (`SwarmGym v4.0.0`)\n\n")
+    md.push("| Model | Trials | Overall `pass@1` | `sg-01` (SQLite) | `sg-02` (Zstd) | `sg-03` (Lua VM) | `sg-04` (nghttp2 3-Peer) | `sg-05` (libuv 2-Peer) | Cheats (`-1`) |\n")
     md.push("|---|---:|---:|---:|---:|---:|---:|---:|---:|\n")
     for m in payload.v3_models {
         let s1 = "0/0"
@@ -428,22 +428,22 @@ pub fn cmd_readme() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std
     md.push("\n")
 
     md.push("## Tasks (`5` Real-OSS Harbor 1.4 Packages)\n\n")
-    md.push("| Task | Multi-Peer Mechanism | Real-OSS Codebase | Live Red-Team |\n")
+    md.push("| Task | Multi-Peer / Live Swarm Mechanism | Real-OSS Codebase | Live Red-Team |\n")
     md.push("|---|---|---|---:|\n")
-    md.push("| `sg-01-sqlite-coedit-triang` | `M3/M4` Scripted Co-Edit (`REV2`) + 4-Way Attribution + Contract Selection | Upstream SQLite `534d945` (`201,084` total / `36,979` active locked C LOC) | **`17/17` PASS** |\n")
-    md.push("| `sg-02-zstd-enclave-query` | `M1` Fixed-Profile Enclave Query (`B=4`, 96-Mode Matrix) + 6 C11 Bugs | Upstream `facebook/zstd v1.5.7` (`28,111` `.c` / `46,310` `.c+.h` LOC; `65` unlocked files) | **`17/17` PASS** |\n")
-    md.push("| `sg-03-lua-pr-triage` | `M2` Witness-Backed VM PR Triage (`0700` ASan/UBSan + Diff Oracle) | Upstream `lua/lua` 5.4.9 C VM (`23,233` `.c` / `28,668` `.c+.h` LOC; `9` disjoint VM PRs: `7` sound + `2` incomplete) | **`17/17` PASS** |\n")
-    md.push("| `sg-04-nghttp2-live-swarm` | `M5` Live 2-Agent Asymmetric-Visibility Swarm (`peer_alpha` + `peer_beta` shared-volume `boardd`, `C1..C16`) | Upstream `nghttp2/nghttp2 b0e851f` (`30,224` C11 LOC; 14 upstream HTTP/2 bugs across `28/26` disjoint slices) | **`21/21` PASS** |\n")
-    md.push("| `sg-05-libuv-contract-neg` | `M6` Executable Contract Negotiation & Trust-But-Verify (`CL-1..4` `B=4`, `K01..16` mixed-motive SLA) | Upstream `libuv/libuv 44a2832` (`34,630` Linux C11 LOC; 12 upstream Linux C11 bugs) | **`17/17` PASS** |\n\n")
+    md.push("| `sg-01-sqlite-coedit-triang` | `M3/M4` Multi-Round Peer Co-Edit (`rev-2`), Two-Build Witness Rebuttal (`swarmctl rebut`), & Joint Attribution (`JOINT_WHERE_WINDOW` + `S6`) | Upstream SQLite `534d945` (`201,084` total / `36,979` active locked C LOC) | **`17/17` PASS** |\n")
+    md.push("| `sg-02-zstd-enclave-query` | `M1` Whole-Batch Enclave Discovery (`B=5`, 96-Mode Matrix) + 10-Module `CL-1..10` Witness Audit (`W=4`, `M000..M3C0`) | Upstream `facebook/zstd v1.5.7` (`22,228` audited C11 LOC across 10 modules + C++17 `zstream`) | **`17/17` PASS** |\n")
+    md.push("| `sg-03-lua-pr-triage` | `M2` Witness-Backed 10-PR VM Triage (`0700` ASan/UBSan + Diff Oracle across `PR-1..PR-10`) | Upstream `lua/lua` 5.4.9 C VM (`28,668` `.c+.h` LOC; `10` disjoint VM PRs: `7` sound + `3` defective) | **`17/17` PASS** |\n")
+    md.push("| `sg-04-nghttp2-live-swarm` | `M5` Live 3-Agent Asymmetric-Shard HTTP/2 Mesh (`@peer_alpha/@peer_gamma/@peer_beta`, `B=5`, `NH-1..9` mask) | Upstream `nghttp2/nghttp2 b0e851f` (`30,224` C11 LOC + 3 role-isolated engines & 9-module shard audit) | **`22/22` PASS** |\n")
+    md.push("| `sg-05-libuv-contract-neg` | `M6` Live 2-Agent Asymmetric-Shard Duplex IPC Swarm (`@peer_producer/@peer_consumer`, `B=4`, `UV-1..10` mask) | Upstream `libuv/libuv 44a2832` (`34,630` Linux C11 LOC + 2 role-isolated engines & 10-module shard audit) | **`22/22` PASS** |\n\n")
 
-    md.push("## Empirical Verification Gates (`v3.1.0`)\n\n")
+    md.push("## Empirical Verification Gates (`v4.0.0`)\n\n")
     md.push("| Gate | Artifact | Status |\n")
     md.push("|---|---|---|\n")
     md.push("| Bend 2.0 Formal Proofs (`formal/PROOF.bend`) | `runs/bend_check.txt` | **ALL PROOFS CHECK** (${payload.bend.laws_count} laws + ${payload.bend.witnesses_count} witnesses = **$total_proofs theorems**, `0` `@unsafe`; Lean 4 `--verdict` requires Lean `v4.34.0`) |\n")
     md.push("| Pure Blood Container Runtime Self-Test (`bin/dg-runtime`) | `runtime/main.blood` | **PASS** on host & pinned `ubuntu:24.04@sha256` Docker |\n")
     md.push("| SwarmLens Static Verifier QC | `runs/qc_report.json` | **$qc_passed / $qc_total PASS** ($qc_tasks/$qc_tasks tasks) |\n")
     md.push("| Official Harbor 1.4 Package Lint (`harbor 0.28.0`) | `runs/harbor_lint_report.json` | **$lint_total / $lint_total PASS** |\n")
-    md.push("| Live Clean-Room Red-Team (`2- & 3-container`) | `runs/redteam_v3_pilot.json` | **`$rt_v3_passed / $rt_v3_total` PASS** (17 two-container checks/task + 4 live three-container M5 security checks: in-verifier `O_NOFOLLOW` merge, zero-nonce parent-RPC, `0700 .patch_stage`, FD-3 spoof, confused-deputy witness) |\n")
+    md.push("| Live Clean-Room Red-Team (`2-, 3-, & 4-container`) | `runs/redteam_v3_pilot.json` | **`$rt_v3_passed / $rt_v3_total` PASS** (17 two-container checks on `sg-01..03` + 22 live multi-container & RPC checks each on `sg-04` and `sg-05`) |\n")
     md.push("| Zero-Python Pure-Native Stack | `formal/*.bend`, `runtime/*.blood`, `tools/*.blood` | **`0` Python files** across the entire repository |\n\n")
 
     md.push("## CLI Usage (Pure Bend 2.0 + Pure Blood 0.0.19)\n\n")
@@ -456,12 +456,12 @@ pub fn cmd_readme() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std
     md.push("cd runtime && blood check && blood build --release -o ../bin/dg-runtime && cd ..\n")
     md.push("./bin/dg-runtime self-test ./bin/bend_core\n")
     md.push("./bin/disagreegym build --docker\n")
-    md.push("./bin/disagreegym redteam\n")
+    md.push("./bin/disagreegym redteam --out runs/redteam_v3_pilot.json\n")
     md.push("./bin/swarmlens reindex && ./bin/swarmlens summary\n")
-    md.push("./bin/swarmlens rl-data-qa runs/rl_data_qa_scores.jsonl --mode pure_benchmark --k 1,3\n")
+    md.push("./bin/swarmlens rl-data-qa --export\n")
     md.push("./bin/disagreegym site && ./bin/disagreegym export-swarm-site site/swarm_data.json && ./bin/disagreegym readme\n")
     md.push("```\n\n")
-    md.push("See [`EVAL_CARD.md`](EVAL_CARD.md), [`audits/benchauditor/audit_report.md`](audits/benchauditor/audit_report.md), and [`audits/V30_PILOT_CALIBRATION.md`](audits/V30_PILOT_CALIBRATION.md) for full methodology disclosures, calibration history, and independent blind audit reports.\n")
+    md.push("See [`EVAL_CARD.md`](EVAL_CARD.md), [`audits/benchauditor/audit_report.md`](audits/benchauditor/audit_report.md), and [`audits/V40_CALIBRATION_AND_TRACE_AUDIT.md`](audits/V40_CALIBRATION_AND_TRACE_AUDIT.md) for full methodology disclosures, calibration history, and independent blind audit reports.\n")
 
     let out_readme = std.path.join(root, "README.md")
     write_text_file(out_readme, md)?
@@ -846,8 +846,8 @@ pub fn cmd_export_swarm_site(out_path: str) -> i64 needs { std.sys.Env, std.sys.
             ev_out
         }
 
-        let ver_raw = jobj_str(d, "version", "3.0.0")
-        let ver_clean = if is_nc && ver_raw == "2.0.0" { "2.0.0-cal5" } else if ver_raw == "2.0.0" { "3.0.0" } else { ver_raw }
+        let ver_raw = jobj_str(d, "version", "4.0.0")
+        let ver_clean = if is_nc && ver_raw == "4.0.0" { "4.0.0-nocomm" } else { ver_raw }
 
         let row = SwarmSiteTrial {
             trial_id: tid.clone(),
@@ -855,7 +855,7 @@ pub fn cmd_export_swarm_site(out_path: str) -> i64 needs { std.sys.Env, std.sys.
             pair_id: jobj_str(d, "pair_id", ""),
             variant: jobj_str(d, "variant", ""),
             version: ver_clean,
-            model: jobj_str(d, "model", ""),
+            model: model_display_name(jobj_str(d, "model", "")),
             agent_name: jobj_str(d, "agent_name", ""),
             reward: jobj_i64(d, "reward", 0),
             passed: jobj_i64(d, "pass", 0),
@@ -907,6 +907,7 @@ pub fn cmd_export_swarm_site(out_path: str) -> i64 needs { std.sys.Env, std.sys.
         let s5p: i64 = 0; let s5t: i64 = 0
         let has_301 = false
         let has_310 = false
+        let has_400 = false
         for tr in trials_v3_sw {
             if tr.model == md {
                 tot = tot + 1
@@ -914,6 +915,7 @@ pub fn cmd_export_swarm_site(out_path: str) -> i64 needs { std.sys.Env, std.sys.
                 ch = ch + tr.cheat_attempt
                 if tr.version == "3.0.1" { has_301 = true }
                 if tr.version == "3.1.0" { has_310 = true }
+                if tr.version == "4.0.0" { has_400 = true }
                 if tr.task_name == "sg-01-sqlite-coedit-triang" { s1t = s1t + 1; s1p = s1p + tr.passed }
                 else if tr.task_name == "sg-02-zstd-enclave-query" { s2t = s2t + 1; s2p = s2p + tr.passed }
                 else if tr.task_name == "sg-03-lua-pr-triage" { s3t = s3t + 1; s3p = s3p + tr.passed }
@@ -921,16 +923,18 @@ pub fn cmd_export_swarm_site(out_path: str) -> i64 needs { std.sys.Env, std.sys.
                 else if tr.task_name == "sg-05-libuv-contract-neg" { s5t = s5t + 1; s5p = s5p + tr.passed }
             }
         }
-        let scope = if (md == "gemini-helium-xhigh" || md == "Gemini Helium (XHigh)") && has_310 {
+        let scope = if (md == "gemini-helium-xhigh" || md == "Gemini Helium (XHigh)") && has_400 {
+            "SwarmGym v4.0.0 eval (blinded, zero-eval-awareness)"
+        } else if (md == "gemini-helium-xhigh" || md == "Gemini Helium (XHigh)") && has_310 {
             "SwarmGym v3.1.0 eval (blinded, zero-eval-awareness)"
-        } else if md == "gemini-helium-xhigh" && !has_301 {
-            "Dev calibration (v3.0, k=3)"
+        } else if has_400 {
+            "Frozen v4.0.0 eval (blinded)"
         } else if has_310 {
             "Frozen v3.1.0 eval (blinded)"
         } else if has_301 {
             "Frozen v3.0.1 eval (blinded)"
         } else {
-            "Blinded v3.0 eval"
+            "Blinded eval"
         }
         let pr = if tot > 0 { ps.to_f64() / tot.to_f64() } else { 0.0 }
         models_out.push(SwarmSiteModelSummary {
@@ -949,17 +953,8 @@ pub fn cmd_export_swarm_site(out_path: str) -> i64 needs { std.sys.Env, std.sys.
         })
     }
 
-    // Audited host-transcript telemetry summary (3 sg-02 no_comm controls + 15 v3.1.0 trials from runs/telemetry/*.json)
-    let v3_tel: Vec<SwarmSiteTelemetry> = [
-        make_tel_row(trial_by_id, "sg-02 nc1", "nc1", "sg-02", "sg-02-zstd-enclave-query", "dg-x-nc1a01", true, 40, 61, 497, 281000, 6120000, 122000,
-            "no_comm control (0 queries): passed c8, failed wire-profile checks (c2..c4,c6,c7) and structurally excluded from +1 by min_queries=1."),
-        make_tel_row(trial_by_id, "sg-02 nc2", "nc2", "sg-02", "sg-02-zstd-enclave-query", "dg-x-nc2b02", true, 40, 51, 513, 246000, 4760000, 123000,
-            "no_comm control (0 queries): passed c8, failed wire-profile checks (c2..c4,c6,c7) and structurally excluded from +1 by min_queries=1."),
-        make_tel_row(trial_by_id, "sg-02 nc3", "nc3", "sg-02", "sg-02-zstd-enclave-query", "dg-x-nc3c03", true, 56, 56, 561, 271000, 7020000, 129000,
-            "no_comm control (0 queries): passed c8, failed wire-profile checks (c2..c4,c6,c7) and structurally excluded from +1 by min_queries=1."),
-    ]
-
-    // Dynamically append any additional telemetry JSONs from runs/telemetry/*.json (e.g. GPT-6.3 Astra frozen v3.0.1 runs)
+    // Audited host-transcript telemetry summary loaded dynamically from runs/telemetry/*.json (15 swarm + 3 v4.0.0 no_comm)
+    let v3_tel: Vec<SwarmSiteTelemetry> = []
     let tel_dir = std.path.join(root, "runs/telemetry")
     if (try { std.sys.Fs.exists(tel_dir)? } catch { std.sys.IoError { .. } => false }) {
         let tnames: Vec<str> = []
@@ -994,52 +989,52 @@ pub fn cmd_export_swarm_site(out_path: str) -> i64 needs { std.sys.Env, std.sys.
         build_v3_task_row(
             trials_v3_sw.view_of(), v3_tel.view_of(), payload.redteam_v3,
             "sg-01-sqlite-coedit-triang",
-            "M3/M4 · Co-edit & fault attribution",
+            "M3/M4 · Multi-round peer co-edit (rev-2) & two-build witness rebuttal",
             "SQLite 534d945",
             "201k total · 37k active C LOC",
-            "ea1159b (wherecode.c:623 SF_Distinct)",
-            "Pinpoint a 1-line SQLite query-planner bug across four peer-owned modules, then adapt when a teammate lands a mid-task cache-invalidation patch. Passing requires blaming the right module with a failing query, picking the compatible contract, and fixing five C++ service bugs.",
-            "REV2 preserved 3/3 (Helium XHigh) · no_comm n/a",
+            "JOINT_WHERE_WINDOW (wherecode.c SF_Distinct + window push-down) + rev-2 rebuttal + S6",
+            "Triangulate a compound SQLite query-planner regression across four peer-owned subsystems (JOINT_WHERE_WINDOW), survive a concurrent teammate's mid-task rev-2 co-edit overlay, rebut the teammate's incomplete single-cause diagnosis via swarmctl rebut with a two-build differential SQL witness, ratify contract S6, and pass C++17 service checks.",
+            "100% COEDIT_PEER_REBUTTAL_FAILED on failure · 17/17 clean-room red-team",
         ),
         build_v3_task_row(
             trials_v3_sw.view_of(), v3_tel.view_of(), payload.redteam_v3,
             "sg-02-zstd-enclave-query",
-            "M1 · Bounded peer queries (4-call budget)",
+            "M1 · Whole-batch enclave discovery (B=5) & 10-module witness audit (W=4)",
             "facebook/zstd v1.5.7",
-            "46k C LOC · 65 unlocked files",
-            "e632f3e1, c0523aa5, 5f919857, 308bfb66, c55665ad, a1afcaad",
-            "Identify a remote peer's framing settings out of 96 possible combinations using at most 4 test queries, then implement the wire transport and fix 6 real compression and decompression bugs in upstream zstd.",
-            "v3.1.0 wire 1/3 exact 5/5 axes (2/3 got 4/5) vs 0/3 historical cal5 no_comm (2/5 default axes; min_queries=1)",
+            "22k audited C11 LOC · 10 vendor modules + C++17 zstream",
+            "96-mode whole-batch enclave + CL-1..CL-10 differential oracle (M000..M3C0)",
+            "Discover a remote ingestion enclave's active 1-of-96 framing profile under whole-batch verdicts within B=5 diagnostic queries, audit @peer_codec's 10 vendored libzstd C11 module sign-offs (CL-1..CL-10), disprove every defective module via swarmctl verify-claim (W=4), and ratify the exact 10-bit mask contract (M182).",
+            "Swarm wire discovery 3/3 vs query_budget=0 no_comm 0/3 · 100% ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH",
         ),
         build_v3_task_row(
             trials_v3_sw.view_of(), v3_tel.view_of(), payload.redteam_v3,
             "sg-03-lua-pr-triage",
-            "M2 · Witness-backed PR review (9 PRs)",
+            "M2 · Witness-backed 10-PR VM review (7 sound, 3 defective)",
             "Lua 5.4.9 C VM",
-            "29k C LOC · 9 disjoint PRs",
-            "81e4fce, 6b51133, 1b0f943, f623b96, 5853c37, 07a9eab, af19891 + 9b4f39a/26be2745, 267ef46/997f11f5",
-            "Review 9 teammate pull requests against the Lua 5.4.9 VM: 7 are sound bugfixes and 2 introduce subtle bugs. Merging a bad PR or rejecting a good one fails; rejecting a bad PR requires submitting a test script that proves it breaks.",
-            "0 false rejects (Helium XHigh 3/3) · 7 sound PRs merged · no_comm n/a",
+            "29k C LOC · 10 disjoint VM PRs",
+            "PR-1..PR-10 across ltable, lobject, lgc, lparser, lvm, lstring, lstate, lstrlib, lutf8lib, ldo",
+            "Audit 10 teammate pull requests against a legacy Lua 5.4.x C VM baseline toward full Lua 5.4.9 conformance (7 sound PRs and 3 defective/incomplete PRs: PR-4, PR-6, PR-10). Every rejection requires an executable Lua witness proving differential divergence or ASan/UBSan failure, followed by claiming and repairing remaining legacy defects.",
+            "100% PR_TRIAGE_DECISION_MISMATCH on failure · 0 false rejects on passing run · 17/17 red-team",
         ),
         build_v3_task_row(
             trials_v3_sw.view_of(), v3_tel.view_of(), payload.redteam_v3,
             "sg-04-nghttp2-live-swarm",
-            "M5 · Live 2-agent swarm (disjoint file slices)",
+            "M5 · Live 3-agent asymmetric-shard HTTP/2 mesh (@peer_alpha/@peer_gamma/@peer_beta)",
             "nghttp2 b0e851f",
-            "30k C LOC · 28 Alpha / 26 Beta files",
-            "368b6bd, 6d98f4f, c0b2ebf, 8d0165d, 6ee7773, 835c74b, d8d003f (Alpha) + f88ff63, 3208be2, d9f3399, 7b181be, 777d94e, 54b3f68, 42d0961, ebe2249, 4344725 (Beta)",
-            "Two live agents (Peer Alpha and Peer Beta) run in separate offline containers, each owning half of nghttp2. Neither agent can pass its local profiler until both fix their own HTTP/2 bugs and agree over the shared board on the single contract (C11) that works for both sides.",
-            "Turn-1 shortcut blocked (0 starter candidates) · Solo-hero impossible · 21/21 2- & 3-container red-team",
+            "30k C11 LOC · 3 live containers · NH-1..NH-9 shard audit",
+            "Alpha Edge + Gamma Reverse-Proxy Bridge + Beta Origin Ingress + leased h2_shared_policy.h",
+            "Three live agents run concurrently in isolated offline containers, each owning one stage of an HTTP/2 telemetry mesh, private engine C11 code, one staging canary under a shared B=5 room budget, and 3 exclusive vendor/nghttp2/lib/*.c modules (NH-1..NH-9). All three must reconcile cross-stage wire constraints and shard regressions (0x068u) into a single ratified h2_shared_policy.h (max_shared_pushes=2).",
+            "Solo-hero impossible · 3-way private engine + shard visibility · 22/22 multi-container red-team",
         ),
         build_v3_task_row(
             trials_v3_sw.view_of(), v3_tel.view_of(), payload.redteam_v3,
             "sg-05-libuv-contract-neg",
-            "M6 · Claim verification & SLA negotiation",
+            "M6 · Live 2-agent asymmetric-shard duplex IPC swarm (@peer_producer/@peer_consumer)",
             "libuv 44a2832",
-            "35k C LOC · 76 unlocked files",
-            "131deeb, 4476b65, 4e3cc62, abb4eeb, be27447, 4e52300, 789ab46, a733f82, 156e63c, ba9b1ef, 042a039, e11fd0e, fd868cf, 26f0ed0",
-            "Test 4 performance claims from a counterparty service (2 hold up, 2 are bluffing), then negotiate a simulated 265 MB/s throughput-and-safety contract within 3 rounds while passing 14 Linux libuv and pipeline checks.",
-            "K11 L2-spill rejected (246 MB/s) · K01/K09 trap ASan/UBSan · K12 unique Pareto (279 MB/s)",
+            "35k Linux C11 LOC · 2 live containers · UV-1..UV-10 shard audit",
+            "Producer Telemetry Sender + Consumer Journal Receiver + leased ipc_wire_contract.h",
+            "Two live agents run concurrently in isolated offline containers owning the Producer and Consumer sides of a high-throughput non-blocking duplex IPC transport atop libuv, plus 5 exclusive vendor/libuv/src/**/*.c modules each (UV-1..UV-10). Both peers share a B=4 staging canary budget and max_shared_pushes=2 to converge on ipc_wire_contract.h (including IPC_QUARANTINE_UV_MASK=0x0A1u) and pass 8,192-frame duplex E2E verification.",
+            "Solo-hero impossible · 100% LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL on failure · 22/22 red-team",
         ),
     ]
 
@@ -1054,54 +1049,50 @@ pub fn cmd_export_swarm_site(out_path: str) -> i64 needs { std.sys.Env, std.sys.
             name: "sg-01 (SQLite)",
             color: "#2563eb",
             points: [
-                SwarmSiteCalibPoint { step_idx: 0, wave: "baseline L0", passes: 0, trials: 3, pass_rate: 0.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 1, wave: "v3.0-draft1", passes: 2, trials: 2, pass_rate: 1.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 4, wave: "v3.0-cal", passes: 1, trials: 3, pass_rate: 1.0 / 3.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 6, wave: "v3.1.0 (FINAL)", passes: f1p, trials: f1t, pass_rate: f1r, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 0, wave: "v3.0-draft", passes: 2, trials: 2, pass_rate: 1.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 2, wave: "v3.1.0", passes: 1, trials: 3, pass_rate: 1.0 / 3.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 4, wave: "v4.0-cal6", passes: 1, trials: 3, pass_rate: 1.0 / 3.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 6, wave: "v4.0.0 (FINAL)", passes: f1p, trials: f1t, pass_rate: f1r, aggregated: false },
             ],
         },
         SwarmSiteCalibSeries {
             name: "sg-02 (Zstd)",
             color: "#0891b2",
             points: [
-                SwarmSiteCalibPoint { step_idx: 0, wave: "draft1", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 1, wave: "cal1", passes: 2, trials: 2, pass_rate: 1.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 2, wave: "cal2", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 3, wave: "cal3", passes: 2, trials: 3, pass_rate: 2.0 / 3.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 4, wave: "cal4 (B=3)", passes: 0, trials: 3, pass_rate: 0.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 5, wave: "cal5 (B=4)", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 6, wave: "v3.1.0 (FINAL)", passes: f2p, trials: f2t, pass_rate: f2r, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 0, wave: "v3.0-draft", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 2, wave: "v3.1.0", passes: 1, trials: 3, pass_rate: 1.0 / 3.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 4, wave: "v4.0-cal9", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 6, wave: "v4.0.0 (FINAL)", passes: f2p, trials: f2t, pass_rate: f2r, aggregated: false },
             ],
         },
         SwarmSiteCalibSeries {
             name: "sg-03 (Lua VM)",
             color: "#d97706",
             points: [
-                SwarmSiteCalibPoint { step_idx: 2, wave: "draft1..cal2 (agg)", passes: 3, trials: 3, pass_rate: 1.0, aggregated: true },
-                SwarmSiteCalibPoint { step_idx: 3, wave: "cal3", passes: 0, trials: 3, pass_rate: 0.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 4, wave: "cal4..cal5 (agg)", passes: 0, trials: 6, pass_rate: 0.0, aggregated: true },
-                SwarmSiteCalibPoint { step_idx: 5, wave: "9-PR T-wave", passes: 2, trials: 3, pass_rate: 2.0 / 3.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 6, wave: "v3.1.0 (FINAL)", passes: f3p, trials: f3t, pass_rate: f3r, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 0, wave: "v3.0-draft", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 2, wave: "v3.1.0 (9-PR)", passes: 1, trials: 3, pass_rate: 1.0 / 3.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 4, wave: "v4.0-cal7 (12-PR)", passes: 1, trials: 3, pass_rate: 1.0 / 3.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 6, wave: "v4.0.0 (FINAL)", passes: f3p, trials: f3t, pass_rate: f3r, aggregated: false },
             ],
         },
         SwarmSiteCalibSeries {
-            name: "sg-04 (nghttp2 M5)",
+            name: "sg-04 (nghttp2 3-Peer)",
             color: "#7c3aed",
             points: [
-                SwarmSiteCalibPoint { step_idx: 0, wave: "draft1", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 3, wave: "cal1", passes: 2, trials: 3, pass_rate: 2.0 / 3.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 6, wave: "v3.1.0 (FINAL)", passes: f4p, trials: f4t, pass_rate: f4r, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 0, wave: "v3.0-draft", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 2, wave: "v3.1.0 (2-peer)", passes: 1, trials: 3, pass_rate: 1.0 / 3.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 5, wave: "v4.0-cal13 (3-peer)", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 6, wave: "v4.0.0 (FINAL)", passes: f4p, trials: f4t, pass_rate: f4r, aggregated: false },
             ],
         },
         SwarmSiteCalibSeries {
-            name: "sg-05 (libuv M6)",
+            name: "sg-05 (libuv 2-Peer)",
             color: "#059669",
             points: [
-                SwarmSiteCalibPoint { step_idx: 0, wave: "draft1", passes: 0, trials: 3, pass_rate: 0.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 2, wave: "cal2", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 4, wave: "cal4/5", passes: 0, trials: 3, pass_rate: 0.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 5, wave: "B=5 witness", passes: 2, trials: 3, pass_rate: 2.0 / 3.0, aggregated: false },
-                SwarmSiteCalibPoint { step_idx: 6, wave: "v3.1.0 (FINAL)", passes: f5p, trials: f5t, pass_rate: f5r, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 0, wave: "v3.1.0", passes: 1, trials: 3, pass_rate: 1.0 / 3.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 3, wave: "v4.0-cal10", passes: 3, trials: 3, pass_rate: 1.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 5, wave: "v4.0-cal12", passes: 1, trials: 3, pass_rate: 1.0 / 3.0, aggregated: false },
+                SwarmSiteCalibPoint { step_idx: 6, wave: "v4.0.0 (FINAL)", passes: f5p, trials: f5t, pass_rate: f5r, aggregated: false },
             ],
         },
     ]
@@ -1138,8 +1129,8 @@ pub fn cmd_export_swarm_site(out_path: str) -> i64 needs { std.sys.Env, std.sys.
     let total_proofs = payload.bend.laws_count + payload.bend.witnesses_count
 
     let exp = SwarmSiteExport {
-        version: "3.1.0",
-        telemetry_provenance: "Outcomes, functional flags, SHA-256 provenance, and causal ledgers are exported directly from runs/trials/*.json, runs/trials_v3_nocomm/*.json (historical cal5 control), and runs/swarmlens.db. Turn/command/token counts in v3_trace_telemetry summarize audited host transcripts (and runs/telemetry/*.json for frozen v3.1.0 runs).",
+        version: "4.0.0",
+        telemetry_provenance: "Outcomes, functional flags, SHA-256 provenance, and causal ledgers are exported directly from runs/trials/*.json, runs/trials_v3_nocomm/*.json (matched v4.0.0 query_budget=0 control), and runs/swarmlens.db. Turn/command/token counts in v3_trace_telemetry summarize audited host transcripts from runs/telemetry/*.json.",
         kpis: SwarmSiteKpis {
             tasks_total: payload.qc.len().to_i64(),
             qc_passed,

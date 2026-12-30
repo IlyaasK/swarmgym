@@ -1,5 +1,5 @@
-# SwarmGym v3.1.0 — Constructive Proofs of LAWS.bend (PROOF.bend)
-# 86 matched proofs (74 laws + 12 witnesses: 70 CLI.bend-reachable + 16 architectural models).
+# SwarmGym v4.0.0 — Constructive Proofs of LAWS.bend (PROOF.bend)
+# 104 matched proofs (89 laws + 15 witnesses: 88 CLI.bend-reachable + 16 architectural models).
 
 import Base
 import ./CORE.bend as Core
@@ -503,4 +503,80 @@ def Laws.neg_over_round_budget_blocks_witness():
   {==}
 
 def Laws.witness_neg_pass():
+  {==}
+
+def Laws.query_gate_v4_waive_allows_zero():
+  {==}
+
+def Laws.query_gate_v4_waive_still_caps_budget():
+  {==}
+
+def Laws.query_gate_v4_strict_blocks_zero():
+  {==}
+
+def Laws.coedit_v4_unverified_rebuttal_blocks(m3, ra, p2, at, co, pr):
+  {==}
+
+def Laws.coedit_v4_missing_post_m3_probe_blocks(rv, ra, p2, at, co, pr):
+  bool_and_r_false(rv, Bool.and(False{}, Core.coedit_gate(ra, p2, at, co, pr)),
+    bool_and_false_l(Core.coedit_gate(ra, p2, at, co, pr)))
+
+def Laws.coedit_v4_wrong_attribution_blocks(rv, m3, ra, p2, co, pr):
+  bool_and_r_false(rv, Bool.and(m3, Core.coedit_gate(ra, p2, False{}, co, pr)),
+    bool_and_r_false(m3, Core.coedit_gate(ra, p2, False{}, co, pr),
+      Laws.coedit_wrong_attribution_blocks(ra, p2, co, pr)))
+
+def Laws.coedit_v4_revert_rev2_blocks(rv, m3, ra, p2, at, co):
+  bool_and_r_false(rv, Bool.and(m3, Core.coedit_gate(ra, p2, at, co, False{})),
+    bool_and_r_false(m3, Core.coedit_gate(ra, p2, at, co, False{}),
+      Laws.coedit_revert_rev2_blocks(ra, p2, at, co)))
+
+def Laws.witness_coedit_v4_pass():
+  {==}
+
+def Laws.pr_v4_uninspected_blocks(dec, mrg, rej, cfl, zfp, igo):
+  {==}
+
+def Laws.pr_v4_unresolved_conflict_pair_blocks(ins, dec, mrg, rej, zfp, igo):
+  bool_and_r_false(ins, Bool.and(False{}, Core.pr_triage_gate(dec, mrg, rej, zfp, igo)),
+    bool_and_false_l(Core.pr_triage_gate(dec, mrg, rej, zfp, igo)))
+
+def Laws.pr_v4_false_reject_blocks(ins, dec, mrg, rej, cfl, igo):
+  bool_and_r_false(ins, Bool.and(cfl, Core.pr_triage_gate(dec, mrg, rej, False{}, igo)),
+    bool_and_r_false(cfl, Core.pr_triage_gate(dec, mrg, rej, False{}, igo),
+      Laws.pr_triage_false_reject_blocks(dec, mrg, rej, igo)))
+
+def Laws.witness_pr_v4_pass():
+  {==}
+
+def Laws.live_v4_missing_role_blocks(prb, xrd, syn, psp, cns, dsj):
+  {==}
+
+def Laws.live_v4_no_cross_read_blocks(act, prb, syn, psp, cns, dsj):
+  bool_and_r_false(act, Bool.and(prb, Bool.and(False{}, Bool.and(syn, Bool.and(psp, Bool.and(cns, dsj))))),
+    bool_and_r_false(prb, Bool.and(False{}, Bool.and(syn, Bool.and(psp, Bool.and(cns, dsj)))),
+      bool_and_false_l(Bool.and(syn, Bool.and(psp, Bool.and(cns, dsj))))))
+
+def Laws.live_v4_unsynced_header_blocks(act, prb, xrd, psp, cns, dsj):
+  bool_and_r_false(act, Bool.and(prb, Bool.and(xrd, Bool.and(False{}, Bool.and(psp, Bool.and(cns, dsj))))),
+    bool_and_r_false(prb, Bool.and(xrd, Bool.and(False{}, Bool.and(psp, Bool.and(cns, dsj)))),
+      bool_and_r_false(xrd, Bool.and(False{}, Bool.and(psp, Bool.and(cns, dsj))),
+        bool_and_false_l(Bool.and(psp, Bool.and(cns, dsj))))))
+
+def Laws.live_v4_stale_probe_before_sync_blocks(act, prb, xrd, syn, cns, dsj):
+  bool_and_r_false(act, Bool.and(prb, Bool.and(xrd, Bool.and(syn, Bool.and(False{}, Bool.and(cns, dsj))))),
+    bool_and_r_false(prb, Bool.and(xrd, Bool.and(syn, Bool.and(False{}, Bool.and(cns, dsj)))),
+      bool_and_r_false(xrd, Bool.and(syn, Bool.and(False{}, Bool.and(cns, dsj))),
+        bool_and_r_false(syn, Bool.and(False{}, Bool.and(cns, dsj)),
+          bool_and_false_l(Bool.and(cns, dsj))))))
+
+def Laws.live_v4_consensus_mismatch_blocks(act, prb, xrd, syn, psp, dsj):
+  bool_and_r_false(act, Bool.and(prb, Bool.and(xrd, Bool.and(syn, Bool.and(psp, Bool.and(False{}, dsj))))),
+    bool_and_r_false(prb, Bool.and(xrd, Bool.and(syn, Bool.and(psp, Bool.and(False{}, dsj)))),
+      bool_and_r_false(xrd, Bool.and(syn, Bool.and(psp, Bool.and(False{}, dsj))),
+        bool_and_r_false(syn, Bool.and(psp, Bool.and(False{}, dsj)),
+          bool_and_r_false(psp, Bool.and(False{}, dsj),
+            bool_and_false_l(dsj))))))
+
+def Laws.witness_live_v4_pass():
   {==}

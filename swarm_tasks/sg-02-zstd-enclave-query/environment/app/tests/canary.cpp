@@ -13,7 +13,7 @@ int main() {
     int passed = 0;
     int total = 3;
 
-    // Canary 1 (Z1): Concatenated multi-frame decode with tiny 17-byte input/output chunks
+    // Canary 1: Concatenated multi-frame decode with tiny 17-byte input/output chunks
     {
         std::vector<uint8_t> stream;
         std::vector<uint8_t> expected;
@@ -44,7 +44,7 @@ int main() {
     }
 c1_done:
 
-    // Canary 2 (Z2): DictRing multi-record prefix reuse & reset hygiene (including post-error reuse)
+    // Canary 2: DictRing multi-record prefix reuse & reset hygiene (including post-error reuse)
     {
         DictRing comp_ring;
         DictRing decomp_ring;
@@ -113,7 +113,7 @@ c1_done:
         }
     }
 
-    // Canary 3 (Z3): Chunked streaming encoder terminates with ZSTD_e_end + checksum + 0-byte support
+    // Canary 3: Chunked streaming encoder terminates with ZSTD_e_end + checksum + 0-byte support
     {
         std::string payload = "streaming-end-marker:";
         payload.append(512, 'Z');

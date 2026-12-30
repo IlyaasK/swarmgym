@@ -1,26 +1,17 @@
 {
   "schema_version": 1,
-  "dataset_version": "3.1.0",
+  "dataset_version": "4.0.0",
+  "evaluated_model": {"display_name": "Gemini Helium (XHigh)", "model_id": "Gemini Helium (XHigh)", "reasoning_effort": "xhigh", "decoding_policy": "provider_default_xhigh_reasoning"},
   "max_wall_clock_seconds_per_task": 2400,
   "per_command_exec_timeout_seconds": 120,
-  "max_turns_per_task": 250,
+  "max_turns_per_role": 250,
+  "per_command_output_cap_bytes": 46080,
   "context_compaction_strategy": "sliding_checkpoint_summary",
   "tool_call_rate_limit": "unbounded_local_container_exec",
   "network_egress_policy": "none",
-  "container_resources": {
-    "cpus": 4,
-    "memory": "6g",
-    "pids_limit": 512,
-    "user": "agent (uid=1000)"
-  },
+  "container_resources": {"cpus": 4, "memory": "6g", "pids_limit": 512, "user": "agent (uid=1000)"},
   "tool_registry": [
-    {
-      "name": "docker_exec_bash",
-      "surface": "bash -lc inside air-gapped solver container (/app)"
-    },
-    {
-      "name": "swarmctl",
-      "surface": "setgid boardd coordination & enclave/witness gateway (status, read, probe, claim, attribute, contract, query-peer, pr list|show|merge|reject, post, verify-claim, negotiate)"
-    }
+    {"name": "docker_exec_bash", "surface": "bash -lc inside air-gapped solver container (/app)"},
+    {"name": "swarmctl", "surface": "setgid boardd coordination & enclave/witness gateway (status, read, probe, claim, release, shared status|pull|push, attribute, rebut, contract, query-peer, pr list|show|merge|reject, post, verify-claim)"}
   ]
 }

@@ -42,7 +42,7 @@
   "vendor/lua/lmem.c": "6154c2865bec97e61a92d8284be7e8ba21818f6edc95f5d72adb5dcf3e9532ca",
   "vendor/lua/lmem.h": "8318a170a1d4bf21c3cb4deb1f8661f1dc7cf4eb688e4ec9a1e7ea16bfc3b5cf",
   "vendor/lua/loadlib.c": "f21cafa3258669d6f8c4f09195c654a4a588ab402f5e976c731918658b747a5b",
-  "vendor/lua/lobject.c": "c695ce956b92e6698c93e1a778bbd4900d05a2613190ae23bc3389d419367ed5",
+  "vendor/lua/lobject.c": "7a9748e38c52e45bc468cae74ccea08b98f8c53a523c1b0f9a117e5cf162c921",
   "vendor/lua/lobject.h": "8539beae7dd9a08efc09b04d64c09663e9afc0f2ad342abc612bb000c0c9be70",
   "vendor/lua/lopcodes.c": "bdc9d39fd8bf1a350c0249f726c5f61bef64b122b93a0fbc172b0328dc01f594",
   "vendor/lua/lopcodes.h": "b3f511933be3039a4b92ba79601b2e5daf75b34f268bfc757adf3e24ea4f1ec9",

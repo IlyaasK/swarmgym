@@ -2,7 +2,7 @@ namespace disagreegym
 
 priv fn print_usage() needs { std.sys.Stdio } {
     let u = ""
-    u.push("SwarmGym v3.1.0 & SwarmLens Native Blood CLI\n\n")
+    u.push("SwarmGym v4.0.0 & SwarmLens Native Blood CLI\n\n")
     u.push("Usage:\n")
     u.push("  disagreegym codegen-bend\n")
     u.push("  disagreegym build [--docker] [--only <substr>]\n")
@@ -23,7 +23,7 @@ priv fn print_usage() needs { std.sys.Stdio } {
     eprintln_err(u)
 }
 
-priv fn dispatch_swarmlens(args: [str]) -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { AppError } {
+priv fn dispatch_swarmlens(args: [str]) -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio, Libm } fails { AppError } {
     if args.is_empty() {
         print_usage()
         return 2
@@ -119,7 +119,7 @@ priv fn dispatch_swarmlens(args: [str]) -> i64 needs { std.sys.Env, std.sys.Fs, 
     2
 }
 
-priv fn run_cli() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Random, std.sys.Stdio } fails { AppError } {
+priv fn run_cli() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Random, std.sys.Stdio, Libm } fails { AppError } {
     let args = std.os.args()
     let argv0 = std.sys.Env.arg(0) ?? ""
     if argv0.ends_with("swarmlens") {
@@ -240,15 +240,17 @@ priv fn run_cli() -> i64 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.s
 }
 
 pub fn main() needs { std.sys.Host } {
-    let code = try {
-        run_cli()?
-    } catch {
-        AppError { msg } => {
-            eprintln_err("Error: $msg")
-            1
+    provide { Libm } {
+        let code = try {
+            run_cli()?
+        } catch {
+            AppError { msg } => {
+                eprintln_err("Error: $msg")
+                1
+            }
         }
-    }
-    if code != 0 {
-        std.sys.Process.exit(code.to_u8())
+        if code != 0 {
+            std.sys.Process.exit(code.to_u8())
+        }
     }
 }

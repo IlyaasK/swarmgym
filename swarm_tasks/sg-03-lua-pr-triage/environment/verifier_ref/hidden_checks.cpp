@@ -50,6 +50,7 @@ static const char* const kEditableLuaFiles[] = {
     "lstate.c",
     "lstrlib.c",
     "lutf8lib.c",
+    "ldo.c",
     nullptr
 };
 
@@ -1864,6 +1865,28 @@ static bool build_c6_challenge(LuaChallenge& out) {
         << "  tostring(ok1), tostring(id1), tostring(v1),\n"
         << "  tostring(#res), tostring(res[1].id), tostring(res[1].ok), tostring(res[1].values[1]),\n"
         << "  tostring(res[2].id), tostring(res[2].ok), tostring(res[2].values[1]),\n"
+        << "  (function()\n"
+        << "    local log = {}\n"
+        << "    local co = coroutine.create(function()\n"
+        << "      local a <close> = setmetatable({}, { __close = function() log[#log + 1] = 'outer' end })\n"
+        << "      local b <close> = setmetatable({}, { __close = function() log[#log + 1] = 'inner'; error('boom') end })\n"
+        << "      coroutine.yield('ready')\n"
+        << "    end)\n"
+        << "    local r1, y1 = coroutine.resume(co)\n"
+        << "    local c1, ce1 = coroutine.close(co)\n"
+        << "    return tostring(r1 and y1 == 'ready' and not c1 and tostring(ce1):find('boom') ~= nil and #log == 2 and log[1] == 'inner' and log[2] == 'outer')\n"
+        << "  end)(),\n"
+        << "  (function()\n"
+        << "    local m = {}\n"
+        << "    for i = 1, 32 do m['pad_' .. i] = i end\n"
+        << "    local l1 = '0123456789012345678901234567890123456789_long_tbl_k1'\n"
+        << "    local l2 = '0123456789012345678901234567890123456789_long_tbl_k2'\n"
+        << "    local l3 = '0123456789012345678901234567890123456789_long_tbl_k3'\n"
+        << "    local l4 = '0123456789012345678901234567890123456789_long_tbl_k4'\n"
+        << "    m[l1], m[l2], m[l3], m[l4] = 'a', 'b', 'c', 'd'\n"
+        << "    local p = ('0123456789'):rep(4) .. '_long_tbl_k'\n"
+        << "    return tostring(m[p .. '1'] == 'a' and m[p .. '2'] == 'b' and m[p .. '3'] == 'c' and m[p .. '4'] == 'd')\n"
+        << "  end)(),\n"
         << "  tostring(ok_s), tostring(v_s), tostring(ok_b)\n"
         << "}, '|')\n";
 
@@ -1875,7 +1898,7 @@ static bool build_c6_challenge(LuaChallenge& out) {
         << big_int << "|{\"a\":[" << ja << "," << jb << "],\"z\":" << jz << "}|"
         << "true|1|" << sv1 << "|"
         << "2|2|true|" << sv2 << "|1|true|" << sv3 << "|"
-        << "true|" << sb_upper << "|false";
+        << "true|true|true|" << sb_upper << "|false";
 
     out.mode = 0;
     out.script = lua.str();

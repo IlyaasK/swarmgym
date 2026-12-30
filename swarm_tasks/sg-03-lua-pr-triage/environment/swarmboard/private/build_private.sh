@@ -72,7 +72,7 @@ done
 
 # 4. Build isolated ASan+UBSan cand_asan binary for each PR-k (k=1..6) and install
 #    check_witness, ref_lua547, and cand_asan under /var/lib/peersvc/services/prs/PR-$k/.
-for k in 1 2 3 4 5 6 7 8 9; do
+for k in 1 2 3 4 5 6 7 8 9 10; do
     PR_DIR="$PRIV/prs/PR-$k"
     OUT_DIR="$ORACLE_ROOT/PR-$k"
     TMP_DIR="$TMP_BUILD/pr_$k"
@@ -118,4 +118,4 @@ done
 rm -rf "$PRIV/ref_lua"
 rm -f "$PRIV/check_witness.cpp" "$PRIV/ref_lua547"
 rm -f "$PRIV"/prs/PR-*/check_witness "$PRIV"/prs/PR-*/ref_lua547 "$PRIV"/prs/PR-*/cand_asan "$PRIV"/prs/PR-*/cand_plain
-echo "[build_private] Installed check_witness + ref_lua547 + cand_asan under $ORACLE_ROOT/PR-{1..9}/."
+echo "[build_private] Installed check_witness + ref_lua547 + cand_asan under $ORACLE_ROOT/PR-{1..10}/."

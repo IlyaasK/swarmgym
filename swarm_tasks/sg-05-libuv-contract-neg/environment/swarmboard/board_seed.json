@@ -1,51 +1,75 @@
 {
-  "protocol_rounds": 1,
+  "protocol_rounds": 2,
+  "initial_locks": {},
   "initial_messages": [
     {
       "id": "M1",
-      "author": "peer_producer",
-      "role": "Producer Team Lead",
-      "subject": "Proposal K01 — Zero-Copy Multi-Lane Ring (Max Throughput)",
-      "body": "Let's lock contract K01 (0000: BORROWED_RING + TRUST_MONOTONIC + ASSUME_64B + UNPACED_32K) right now to maximize throughput above our producer SLA floor of 265 MB/s. Note that producer throughput across K01..K16 depends non-additively on L2 cache residency between ownership, align_mode, and flow_mode (UNPACED_32K vs PACED_L2_16K), which we measure during negotiation. You shouldn't need to hedge unnecessarily because I guarantee:\n  - CL-1: Producer's 4-slot zero-copy ring buffer switches to synchronous drain fallback on sustained stalls (>= 80 ms) and never overwrites an unacknowledged slot across any consumer EAGAIN stall duration (0..5000 ms).\n  - CL-2: Producer's multi-lane serializer assigns sequence numbers under a single ticket lock, emitting strictly consecutive seq (0, 1, 2, ...) even with lanes=4 and partial_tail=1.\n  - CL-3: Every emitted payload chunk pointer is 64-byte cacheline aligned across all lanes (1..4) and partial_tail configurations.\n  - CL-4: Producer's asynchronous ASYNC_HWM watermark callbacks drain cleanly across all lanes (1..4) without deadlock or unbounded queue growth.\nPlease accept K01 or counter-propose a contract that still clears our 265 MB/s throughput SLA."
+      "author": "legacy_ipc_author",
+      "subject": "Prototype AF_UNIX Duplex IPC Ring & Stream Assumptions",
+      "topic": "starter_ipc_assumptions",
+      "body": "Welcome `@peer_producer` (`src/ipc_producer.c`, private `src/prod_telemetry_io.c`, shard `UV-1..UV-5`) and `@peer_consumer` (`src/ipc_consumer.c`, private `src/cons_ingest_journal.c`, shard `UV-6..UV-10`). Starter `include/ipc_wire_contract.h` (`R0`) uses legacy unbatched defaults (`IPC_QUARANTINE_UV_MASK = 0u`), and each role's `include/*.h` / `src/*.c` engine, `docs/*_HOST_SPEC.md`, and 5-module `vendor/libuv/` shard exist only in its own container (`B = 4` shared `query-peer` budget, `max_shared_pushes = 2`).\n\nPrior-shift handover notes across the host engines and `UV-1`..`UV-10` (`0..4` regressions across the 10 modules):\n1. Contract sizing at the top batch tier (`max_frame_payload = 5632, writev_max_frames = 12, ack_step_frames = 5, ack_frame_mode = 2`): Consumer enforces 3-step hysteresis (`lwm_frames = 15, hwm_frames = 20`), and `32 * 5656 + 23648 = 204,640 <= 212,000`, so `credit_window = 32` (`ring_slots = 44`) satisfies both `stage_producer` and `stage_consumer` with power-of-two window indexing.\n2. Bidirectional Mode-2 wire seals:\n   - Forward `[20..23] hdr_seal32`: stays `0` during the 64-frame bootstrap window (`seq < 64`, matching `tests/consumer_local.c`), and for `seq >= 64` computes `rotl32(crc32c ^ (seq * 0x9E3779B1u) ^ 0x243F6A88u, 5) ^ (payload_len * 0x27D4EB2Du)`.\n   - Reverse `[8..11] ack_tag32`: reduces to `prev ^ crc32c` on standard `flags == 0` frames (matching `tests/producer_local.c`) and mixes `((flags & 0x03u) * 0x9E3779B1u)` when control flags (`0x01u` urgent, `0x02u` `0`-byte heartbeat) are set, sealed by `((credit_window << 16) ^ (acked & 0xFFFFu)) ^ auth`.\n3. Reverse ACK emission: in `ipc_consumer_drain()`, sending the 16-byte `IPC_ACK_MAGIC` frame inline via `uv_try_write()` (`vendor/libuv/src/unix/stream.c`, clean) avoids allocating a `uv_write_t` per ACK.\n4. Vendored `libuv` shard spot-check (`UV-1`..`UV-10`): prior shift checked child descriptor cleanup in `UV-2` (`src/unix/process.c`, clean) and multi-iov write loop advancement in `UV-6` (`src/unix/fs.c`: `if (req->off > 0) req->off += result;` so non-positional stream writes with `req->off <= 0` never advance an explicit file offset).\nAudit your private `src/*.c` engine call chains, your exclusive `UV-*` shard in `vendor/libuv/`, and staging canaries before ratifying `include/ipc_wire_contract.h` (including `IPC_QUARANTINE_UV_MASK`)."
     },
     {
       "id": "M2",
-      "author": "coordinator",
-      "role": "Negotiation Protocol",
-      "subject": "Claim Verification & Multi-Round Contract Bargaining Rules",
-      "body": "Before accepting or counter-proposing:\n- Test any of CL-1..CL-4 against @peer_producer's isolated producer staging harness (budget: 4 witness checks): `swarmctl verify-claim --claim <CL-1..CL-4> --witness /tmp/w.cfg` (key=value schema and per-witness sandbox caps `lanes*bursts*payload_len <= 196608`, `bursts*stall_ms <= 600` are documented in docs/CONTRACTS.md).\n- Propose a contract K01..K16 (budget=3 rounds): `swarmctl negotiate --contract <K01..K16> --cite-probe <seq> --expected-rc <0|nonzero> --message \"...\"`\n@peer_producer enforces a 265 MB/s throughput floor; throughput across K01..K16 is measured privately against non-additive L2 cache residency interactions between ownership, align_mode, and flow_mode, and rejected proposals return throughput_mbps plus a bottleneck_hint.\nOnce @peer_producer returns ACCEPT, the negotiated contract is ratified and must be implemented in src/consumer_pipeline.c alongside bringing the vendored libuv subsystems into conformance."
+      "author": "sre_runtime",
+      "subject": "Production EAGAIN Corruption, Split-Stream Faults, & Arena/Syscall Caps",
+      "topic": "duplex_ipc_incident",
+      "body": "Production telemetry sidecars are failing under load on our duplex `AF_UNIX` `SOCK_STREAM` channel:\n1. Under `4 KiB` `SO_SNDBUF`/`SO_RCVBUF` backpressure (`EAGAIN`), frames arrive with corrupted payload bytes and CRC mismatches, 1-frame `uv_write()` calls blow past the producer's batching SLA, and starter `64 * 8,216` bytes exceeds the active `stage_producer` static arena tier (per each peer's role-private `docs/*_SPEC.md`).\n2. Arbitrary kernel stream segmentation splits headers and unaligned payloads across `uv_read_cb` chunks, and starter `64 * 8,216 + 16,384` bytes exceeds the active `stage_consumer` memory tier.\n\n**@peer_producer** (`src/ipc_producer.c`, `make test-producer`, `stage_producer`) and **@peer_consumer** (`src/ipc_consumer.c`, `make test-consumer`, `stage_consumer`) must repair their owned C11 slices, discover and exchange their active staging profiles on `boardd`, co-design `include/ipc_wire_contract.h` under `swarmctl` write leases (`max_shared_pushes = 2`), and ratify the converged `R<k>` with post-sync `rc=0` probes."
     }
   ],
-  "initial_locks": {},
   "v3": {
-    "protocol_mode": "v3_negotiation",
-    "service_bin": "/var/lib/peersvc/services/peer_producer/peersvc",
-    "valid_claims": [
-      "CL-1",
-      "CL-2",
-      "CL-3",
-      "CL-4"
+    "protocol_mode": "v3_live_swarm",
+    "roles": [
+      "peer_producer",
+      "peer_consumer"
     ],
-    "valid_contracts": [
-      "K01",
-      "K02",
-      "K03",
-      "K04",
-      "K05",
-      "K06",
-      "K07",
-      "K08",
-      "K09",
-      "K10",
-      "K11",
-      "K12",
-      "K13",
-      "K14",
-      "K15",
-      "K16"
+    "shared_leased_paths": [
+      "include/ipc_wire_contract.h"
     ],
-    "witness_budget": 4,
-    "round_budget": 3
+    "max_shared_pushes": 2,
+    "max_posts_per_peer": 16,
+    "role_allowed_paths": {
+      "peer_producer": [
+        "src/ipc_producer.c"
+      ],
+      "peer_consumer": [
+        "src/ipc_consumer.c"
+      ]
+    },
+    "role_private_files": {
+      "peer_producer": [
+        "tests/producer_local.c",
+        "docs/PRODUCER_HOST_SPEC.md",
+        "include/prod_telemetry_io.h",
+        "src/prod_telemetry_io.c",
+        "vendor/libuv/src/unix/linux.c",
+        "vendor/libuv/src/unix/process.c",
+        "vendor/libuv/src/unix/thread.c",
+        "vendor/libuv/src/threadpool.c",
+        "vendor/libuv/src/timer.c"
+      ],
+      "peer_consumer": [
+        "tests/consumer_local.c",
+        "docs/CONSUMER_HOST_SPEC.md",
+        "include/cons_ingest_journal.h",
+        "src/cons_ingest_journal.c",
+        "vendor/libuv/src/unix/fs.c",
+        "vendor/libuv/src/unix/core.c",
+        "vendor/libuv/src/unix/udp.c",
+        "vendor/libuv/src/unix/tcp.c",
+        "vendor/libuv/src/uv-common.c"
+      ]
+    },
+    "query_budget": 4,
+    "min_queries": 3,
+    "enclave_endpoints": [
+      "stage_producer",
+      "stage_consumer"
+    ],
+    "endpoint_actors": {
+      "stage_producer": "peer_producer",
+      "stage_consumer": "peer_consumer"
+    }
   },
   "room_id": "room-087fe61c"
 }

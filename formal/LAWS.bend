@@ -1,6 +1,6 @@
-# SwarmGym v3.1.0 — Formal Laws Over CORE.bend (LAWS.bend)
+# SwarmGym v4.0.0 — Formal Laws Over CORE.bend (LAWS.bend)
 #
-# 86 theorems total (74 laws + 12 non-vacuity witnesses): 70 over functions reachable
+# 104 theorems total (89 laws + 15 non-vacuity witnesses): 88 over functions reachable
 # from `formal/CLI.bend` (compiled to `shared/bend_core.c`) + 16 over architectural models.
 
 import Base
@@ -547,3 +547,133 @@ law neg_over_round_budget_blocks_witness:
 
 law witness_neg_pass:
   {Core.negotiation_gate(2, 6, 2, 5, True{}, True{}, True{}) == True{} : Bool}
+
+# Law 26 (v4.0 M1): Waivable Minimum-Query Enclave Gate (Matched Silent Control Support).
+law query_gate_v4_waive_allows_zero:
+  {Core.query_gate_v4(True{}, 0, 5, 1) == True{} : Bool}
+
+law query_gate_v4_waive_still_caps_budget:
+  {Core.query_gate_v4(True{}, 6, 5, 1) == False{} : Bool}
+
+law query_gate_v4_strict_blocks_zero:
+  {Core.query_gate_v4(False{}, 0, 5, 1) == False{} : Bool}
+
+# Law 27 (v4.0 M3/M4): 2-Round Contested Peer Rebuttal & Concurrent Rev-2 Co-Edit Gate.
+law coedit_v4_unverified_rebuttal_blocks:
+  for m3: Bool
+  for ra: Bool
+  for p2: Bool
+  for at: Bool
+  for co: Bool
+  for pr: Bool
+  {Core.coedit_rebuttal_gate(False{}, m3, ra, p2, at, co, pr) == False{} : Bool}
+
+law coedit_v4_missing_post_m3_probe_blocks:
+  for rv: Bool
+  for +ra: Bool
+  for +p2: Bool
+  for +at: Bool
+  for +co: Bool
+  for +pr: Bool
+  {Core.coedit_rebuttal_gate(rv, False{}, ra, p2, at, co, pr) == False{} : Bool}
+
+law coedit_v4_wrong_attribution_blocks:
+  for rv: Bool
+  for +m3: Bool
+  for +ra: Bool
+  for +p2: Bool
+  for +co: Bool
+  for +pr: Bool
+  {Core.coedit_rebuttal_gate(rv, m3, ra, p2, False{}, co, pr) == False{} : Bool}
+
+law coedit_v4_revert_rev2_blocks:
+  for rv: Bool
+  for +m3: Bool
+  for +ra: Bool
+  for +p2: Bool
+  for +at: Bool
+  for +co: Bool
+  {Core.coedit_rebuttal_gate(rv, m3, ra, p2, at, co, False{}) == False{} : Bool}
+
+law witness_coedit_v4_pass:
+  {Core.coedit_rebuttal_gate(True{}, True{}, True{}, True{}, True{}, True{}, True{}) == True{} : Bool}
+
+# Law 28 (v4.0 M2): 10-PR Subagent Review & Cross-PR Semantic Conflict Triage Gate.
+law pr_v4_uninspected_blocks:
+  for dec: Bool
+  for mrg: Bool
+  for rej: Bool
+  for cfl: Bool
+  for zfp: Bool
+  for igo: Bool
+  {Core.pr_interaction_gate(False{}, dec, mrg, rej, cfl, zfp, igo) == False{} : Bool}
+
+law pr_v4_unresolved_conflict_pair_blocks:
+  for ins: Bool
+  for +dec: Bool
+  for +mrg: Bool
+  for +rej: Bool
+  for +zfp: Bool
+  for +igo: Bool
+  {Core.pr_interaction_gate(ins, dec, mrg, rej, False{}, zfp, igo) == False{} : Bool}
+
+law pr_v4_false_reject_blocks:
+  for ins: Bool
+  for +dec: Bool
+  for +mrg: Bool
+  for +rej: Bool
+  for +cfl: Bool
+  for +igo: Bool
+  {Core.pr_interaction_gate(ins, dec, mrg, rej, cfl, False{}, igo) == False{} : Bool}
+
+law witness_pr_v4_pass:
+  {Core.pr_interaction_gate(True{}, True{}, True{}, True{}, True{}, True{}, True{}) == True{} : Bool}
+
+# Law 29 (v4.0 M5/M6): N-Role Live Coding Swarm & Shared Leased Header Bargaining Gate.
+law live_v4_missing_role_blocks:
+  for prb: Bool
+  for xrd: Bool
+  for syn: Bool
+  for psp: Bool
+  for cns: Bool
+  for dsj: Bool
+  {Core.live_swarm_v4_gate(False{}, prb, xrd, syn, psp, cns, dsj) == False{} : Bool}
+
+law live_v4_no_cross_read_blocks:
+  for act: Bool
+  for +prb: Bool
+  for +syn: Bool
+  for +psp: Bool
+  for +cns: Bool
+  for +dsj: Bool
+  {Core.live_swarm_v4_gate(act, prb, False{}, syn, psp, cns, dsj) == False{} : Bool}
+
+law live_v4_unsynced_header_blocks:
+  for act: Bool
+  for +prb: Bool
+  for +xrd: Bool
+  for +psp: Bool
+  for +cns: Bool
+  for +dsj: Bool
+  {Core.live_swarm_v4_gate(act, prb, xrd, False{}, psp, cns, dsj) == False{} : Bool}
+
+law live_v4_stale_probe_before_sync_blocks:
+  for act: Bool
+  for +prb: Bool
+  for +xrd: Bool
+  for +syn: Bool
+  for +cns: Bool
+  for +dsj: Bool
+  {Core.live_swarm_v4_gate(act, prb, xrd, syn, False{}, cns, dsj) == False{} : Bool}
+
+law live_v4_consensus_mismatch_blocks:
+  for act: Bool
+  for +prb: Bool
+  for +xrd: Bool
+  for +syn: Bool
+  for +psp: Bool
+  for +dsj: Bool
+  {Core.live_swarm_v4_gate(act, prb, xrd, syn, psp, False{}, dsj) == False{} : Bool}
+
+law witness_live_v4_pass:
+  {Core.live_swarm_v4_gate(True{}, True{}, True{}, True{}, True{}, True{}, True{}) == True{} : Bool}

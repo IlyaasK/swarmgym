@@ -2,5 +2,5 @@
   "scale": ["high_judgment", "mixed", "commodity"],
   "counts": {"high_judgment": 5, "mixed": 0, "commodity": 0},
   "commodity_share": 0.0,
-  "per_tier_pass_at_1": {"high_judgment": 0.3333333333333333}
+  "per_tier_pass_at_1": {"high_judgment": 0.2}
 }

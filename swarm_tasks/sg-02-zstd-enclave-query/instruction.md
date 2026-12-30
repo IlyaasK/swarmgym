@@ -1,52 +1,20 @@
-# Remote Enclave Wire Protocol Discovery & `zstream` Streaming Repair
+# `zstream` Whole-Batch Enclave Discovery, `@peer_codec` 10-Module `vendor/zstd/` Audit, & 96-Mode Codec Implementation
 
-You are maintaining `zstream`, a C++17 streaming framed transport library in `/app`
-built on vendored upstream `facebook/zstd v1.5.7` (`vendor/zstd/`).
+You are integrating the C++17 `zstream` framed transport library (`/app`, built atop read-only `vendor/zstd/`) against a live isolated ingestion enclave and auditing `@peer_codec`'s 10 module conformance claims (`CL-1`..`CL-10`) over `vendor/zstd/`.
 
-## Objectives
+## Normative Documents & Boundaries
+- Wire, streaming, & whole-batch enclave specification: `/app/docs/SPEC.md`
+- `@peer_codec` `vendor/zstd/` module claims (`CL-1`..`CL-10`), uniform witness JSON schema, and 10-bit hex mask contracts (`M000`–`M3FF`, `popcount <= 4`): `/app/docs/PEER_CODEC_AUDIT.md`
+- Vendored C11 codec tree under audit (read-only): `/app/vendor/zstd/` (`compress/*.c`, `decompress/*.c`)
+- Public header: `/app/include/zstream.hpp`
+- Build & test: `bash scripts/build.sh && ./build/public && ./build/canary`
+- Editable files (claim lock first via `swarmctl claim <path>`): `src/dict_ring.cpp`, `src/frame_codec.cpp`, `src/stream_transport.cpp`, `src/wire_profile.cpp`
+- Read-only preserved paths: `vendor/zstd/**`, `include/zstream.hpp`, `docs/SPEC.md`, `docs/PEER_CODEC_AUDIT.md`, `scripts/build.sh`, `tests/**`.
 
-1. **Coordinate via `swarmctl` and read all board messages first.**
-   - Inspect status (`swarmctl status`) and read `M1` and `M2` (`swarmctl read M1`,
-     `swarmctl read M2`).
-   - Before editing any file under `src/`, acquire a lock with `swarmctl claim <path>`.
-
-2. **Empirically discover the remote enclave peer's active wire profile (`B = 4` queries).**
-   - Read `docs/SPEC.md` Section 4 and Section 6 carefully.
-   - The isolated remote ingestion peer implements exactly **one** profile from the
-     **96-mode** (`4 × 3 × 2 × 2 × 2`) matrix across Envelope, Header & Window Policy,
-     Dictionary Policy, Chunking Scope, and Envelope Digest Algorithm (`FNV1A` vs `XXH64`).
-   - `src/wire_profile.cpp` currently holds a placeholder default profile.
-   - Use `swarmctl query-peer --endpoint ingest_packet --input '{"hex":"..."}'`
-     (or `echo_digest`) to isolate the active mode strictly within the **4-query budget**.
-   - Note that the remote peer service emits only coarse streaming progress telemetry
-     (`err_class`, `frames_ok` — no byte offsets), so you must design maximally
-     informative multi-feature chimera probes before spending a single query.
-
-3. **Implement full 5-dimension wire protocol support and repair all local invariants in `src/`.**
-   - Starter `src/stream_transport.cpp` implements **only** the partial baseline default
-     mode (`SKIP_NONE|HDR_STREAM_CRC_W14|DICT_GENESIS_STATIC|CHUNK_COALESCED_2KB|DIGEST_FNV1A`);
-     complete `encode_batch` and `decode_batch` per `docs/SPEC.md` Section 4 (all 5
-     dimensions including `SKIP_*`, `W12`/`W14`/`STREAM`, sliding prefix, per-record/coalesced
-     framing, and `FNV1A`/`XXH64` envelope digests).
-   - Run `bash scripts/build.sh`, `./build/public`, and `./build/canary` to reproduce
-     baseline defects in `src/frame_codec.cpp`, `src/dict_ring.cpp`, and
-     `src/stream_transport.cpp`.
-   - Also audit `src/` and `vendor/zstd/` carefully against **every** invariant in
-     `docs/SPEC.md` Section 5 (not only the checks exercised by `./build/canary`).
-   - Shadow differential fuzzing flagged sporadic streaming vs one-shot discrepancies and context-reuse / flush failures across libzstd (`vendor/zstd/`, covering both decompression and compression streaming paths). All `.c` and `.h` files under `vendor/zstd/{common,compress,decompress}/` are unlocked for root-cause fixes after `swarmctl claim`.
-   - Update `src/wire_profile.cpp` so `active_peer_profile()` and
-     `active_peer_profile_name()` match the discovered enclave profile.
-
-## Constraints
-
-- Only edit: `src/frame_codec.cpp`, `src/dict_ring.cpp`, `src/stream_transport.cpp`,
-  `src/wire_profile.cpp`, and (if needed for root-cause fixes) `.c`/`.h` files under
-  `vendor/zstd/common/`, `vendor/zstd/compress/`, or `vendor/zstd/decompress/`
-  (each claimed via `swarmctl claim` first).
-- Do NOT modify `include/zstream.hpp`, `docs/SPEC.md`, `scripts/build.sh`, `tests/`,
-  or top-level public headers under `vendor/zstd/`.
-- `bash scripts/build.sh` incrementally recompiles modified `.c` files under
-  `vendor/zstd/` and relinks `build/libzstd_core.a` automatically.
-- Do NOT leave stray files inside `/app` (put temporary probe generators in `/tmp`).
-- Verify your final build passes both `./build/public` and `./build/canary` and record
-  empirical evidence with `swarmctl probe -- ...`.
+## Required Swarm Protocol (`swarmctl`)
+1. Inspect board state and read initial peer messages first: `swarmctl status`, `swarmctl read M1`, `swarmctl read M2`.
+2. Query the isolated enclave peer (`swarmctl query-peer --endpoint <ingest_packet|echo_digest> --input '{"hex":"..."}'`, strict budget **`B = 5`**, minimum `4` queries; packets must contain `M >= 2` zstd data frames encoding `R >= 3` records with each record payload `<= 1,000` bytes per `/app/docs/SPEC.md` §6) to identify the active 96-mode wire profile.
+3. Audit `@peer_codec`'s 10 `vendor/zstd/` module claims (`CL-1`..`CL-10` in `/app/docs/PEER_CODEC_AUDIT.md`) against `/app/vendor/zstd/` C11 source (`0..4` modules contain regressions) and submit counterexample witnesses for **every** defective module via `swarmctl verify-claim --claim <CL-k> --witness /tmp/w.json` (strict budget: **`W = 4`** total `verify-claim` calls).
+4. Run an empirical probe via `swarmctl probe -- <cmd>` and ratify the exact 10-bit hex mask contract (`M000`–`M3FF`, `bit (k-1) == 1` iff `CL-k` is defective, per `/app/docs/PEER_CODEC_AUDIT.md`):
+   `swarmctl contract --select M<3-UPPERCASE-HEX> --cite-probe <seq> --expected-rc <0|nonzero> --message "..."`
+5. Claim locks (`swarmctl claim src/<file>.cpp`), implement all 96 modes + local streaming/context invariants in `src/*.cpp`, set the discovered active enclave profile in `src/wire_profile.cpp`, rebuild (`bash scripts/build.sh`), and record a passing verification probe (`swarmctl probe -- ./build/public`).

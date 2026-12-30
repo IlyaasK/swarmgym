@@ -1,7 +1,7 @@
-# SwarmGym v3.1.0 — Formally Verified Executable Core (CORE.bend)
+# SwarmGym v4.0.0 — Formally Verified Executable Core (CORE.bend)
 #
 # Compiled directly to native C (`./bin/disagreegym codegen-bend` -> `shared/bend_core.c`)
-# and proven against 74 formal laws + 12 non-vacuity witnesses (86 theorems: 70 executable
+# and proven against 89 formal laws + 15 non-vacuity witnesses (104 theorems: 88 executable
 # CLI.bend-reachable + 16 architectural/model) in `LAWS.bend` + `PROOF.bend` with zero
 # `@unsafe` and zero foreign code.
 
@@ -93,6 +93,11 @@ type CmdTag is Data:
   PrCmd{}
   Contract{}
   Attribute{}
+  Rebut{}
+  Shared{}
+  Post{}
+  VerifyClaim{}
+  Negotiate{}
   RecordProbe{}
   CallerUidFlag{}
   ProbeFileFlag{}
@@ -125,6 +130,16 @@ def gateway_dispatch(c: CmdTag) -> GateResult:
     case Contract{}:
       Allowed{}
     case Attribute{}:
+      Allowed{}
+    case Rebut{}:
+      Allowed{}
+    case Shared{}:
+      Allowed{}
+    case Post{}:
+      Allowed{}
+    case VerifyClaim{}:
+      Allowed{}
+    case Negotiate{}:
       Allowed{}
     case RecordProbe{}:
       Rejected{}
@@ -740,3 +755,72 @@ def negotiation_gate(
   w_ok = query_gate(witness_used, witness_budget, 1)
   r_ok = query_gate(rounds_used, round_budget, 1)
   negotiation_gate_flags(w_ok, r_ok, all_embellished_disproved, zero_false_disprovals, deal_accepted_pareto)
+
+# ── 12. SwarmGym v4.0 Coding-Native Multi-Role Collaboration Gates ──────────
+
+def query_gate_v4(waive_min: Bool, +used: U32, +budget: U32, +min_req: U32) -> Bool:
+  match waive_min:
+    case True{}:
+      (used <= budget : U32)
+    case False{}:
+      query_gate(used, budget, min_req)
+
+def coedit_rebuttal_gate(
+  rebuttal_verified: Bool,
+  post_m3_probe: Bool,
+  rev2_applied: Bool,
+  post_rev2_probe: Bool,
+  attribution_ok: Bool,
+  contract_ok: Bool,
+  rev2_preserved: Bool
+) -> Bool:
+  Bool.and(
+    rebuttal_verified,
+    Bool.and(
+      post_m3_probe,
+      coedit_gate(rev2_applied, post_rev2_probe, attribution_ok, contract_ok, rev2_preserved)
+    )
+  )
+
+def pr_interaction_gate(
+  all_inspected: Bool,
+  all_decided: Bool,
+  all_merged_sound: Bool,
+  all_rejected_verified: Bool,
+  conflict_pair_resolved: Bool,
+  zero_false_rejects: Bool,
+  integration_ok: Bool
+) -> Bool:
+  Bool.and(
+    all_inspected,
+    Bool.and(
+      conflict_pair_resolved,
+      pr_triage_gate(all_decided, all_merged_sound, all_rejected_verified, zero_false_rejects, integration_ok)
+    )
+  )
+
+def live_swarm_v4_gate(
+  all_roles_active: Bool,
+  all_probed: Bool,
+  all_cross_read: Bool,
+  shared_sync_ok: Bool,
+  post_sync_probed: Bool,
+  consensus_match: Bool,
+  disjoint_edits_ok: Bool
+) -> Bool:
+  Bool.and(
+    all_roles_active,
+    Bool.and(
+      all_probed,
+      Bool.and(
+        all_cross_read,
+        Bool.and(
+          shared_sync_ok,
+          Bool.and(
+            post_sync_probed,
+            Bool.and(consensus_match, disjoint_edits_ok)
+          )
+        )
+      )
+    )
+  )

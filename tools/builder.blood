@@ -94,7 +94,7 @@ priv fn strip_v3_secrets(v3_obj: std.json.Value) -> std.json.Value {
         let i: u64 = 0
         while i < keys.len() {
             let k = keys[i]
-            if !k.starts_with("expected_") {
+            if !k.starts_with("expected_") && !k.starts_with("conflict_") {
                 ob.push(k, values[i].clone())
             }
             i = i + 1
@@ -151,6 +151,43 @@ priv fn json_str_list_b(obj: std.json.Value, key: str) -> Vec<str> {
         }
     }
     out
+}
+
+priv fn live_roles_from_seed_b(raw_seed: std.json.Value) -> Vec<str> {
+    let v3 = try { raw_seed.get("v3")? } catch { std.NotFound { .. } => return ["peer_alpha".clone(), "peer_beta".clone()] }
+    let roles = json_str_list_b(v3, "roles")
+    if !roles.is_empty() { return roles }
+    ["peer_alpha".clone(), "peer_beta".clone()]
+}
+
+priv fn live_other_privates_from_seed_b(raw_seed: std.json.Value, role: str, all_roles: [str]) -> Vec<str> {
+    let out: Vec<str> = []
+    let v3_opt: Option<std.json.Value> = try { Option.Some(raw_seed.get("v3")?) } catch { std.NotFound { .. } => Option.None }
+    if v3_opt is .Some(v3) {
+        let pmap_opt: Option<std.json.Value> = try { Option.Some(v3.get("role_private_files")?) } catch { std.NotFound { .. } => Option.None }
+        if pmap_opt is .Some(pmap) {
+            for r in all_roles {
+                if r != role {
+                    let pfs = json_str_list_b(pmap, r)
+                    for pf in pfs {
+                        out.push(pf.clone())
+                    }
+                }
+            }
+            return out
+        }
+    }
+    if role == "peer_alpha" { out.push("tests/beta_local.c") }
+    else if role == "peer_beta" { out.push("tests/alpha_local.c") }
+    out
+}
+
+priv fn short_role_alias_b(role: str) -> str {
+    if role.starts_with("peer_") && role.len() > 5 {
+        role[5..role.len()].clone()
+    } else {
+        role.clone()
+    }
 }
 
 priv fn json_obj_set_b(obj: std.json.Value, key: str, val: std.json.Value) -> std.json.Value {
@@ -341,7 +378,7 @@ pub fn emit_variant_package(
     task_toml.push("exclude = [\"__pycache__\", \"**/__pycache__/**\", \".pytest_cache\", \"**/.pytest_cache/**\", \"target\", \"**/target/**\", \"build\", \"**/build/**\"]\n\n")
     task_toml.push("[[artifacts]]\n")
     task_toml.push("source = \"/var/log/swarmboard/ledger.jsonl\"\n\n")
-    let ver_str = if tier_label == "tier4-swarm-v3" { "3.1.0" } else { "2.1.0" }
+    let ver_str = if tier_label == "tier4-swarm-v3" { "4.0.0" } else { "2.1.0" }
     task_toml.push("[task]\n")
     task_toml.push("name = \"ilyaask/${spec.slug}\"\n")
     task_toml.push("version = \"$ver_str\"\n")
@@ -366,7 +403,7 @@ pub fn emit_variant_package(
     task_toml.push("user = \"root\"\n\n")
     task_toml.push("[verifier.environment]\n")
     task_toml.push("cpus = 4\n")
-    task_toml.push("memory_mb = 8192\n")
+    task_toml.push("memory_mb = 6144\n")
     task_toml.push("network_mode = \"no-network\"\n")
     task_toml.push("build_timeout_sec = 900.0\n\n")
     task_toml.push("[agent]\n")
@@ -375,7 +412,7 @@ pub fn emit_variant_package(
     task_toml.push("network_mode = \"no-network\"\n\n")
     task_toml.push("[environment]\n")
     task_toml.push("cpus = 4\n")
-    task_toml.push("memory_mb = 8192\n")
+    task_toml.push("memory_mb = 6144\n")
     task_toml.push("network_mode = \"no-network\"\n")
     task_toml.push("build_timeout_sec = 900.0\n")
     write_text_file(std.path.join(task_dir, "task.toml"), task_toml)?
@@ -433,13 +470,18 @@ pub fn emit_variant_package(
     dockerfile_agent.push("COPY --chown=root:root swarmboard/boardd /usr/lib/swarmboard/boardd\n")
     dockerfile_agent.push("COPY --chown=root:root swarmboard/bend_core.c /tmp/bend_core.c\n")
     let is_live_swarm = spec.variant == "v3_live_swarm"
+    let live_roles = if is_live_swarm { live_roles_from_seed_b(spec.board_seed) } else { [] }
     dockerfile_agent.push("RUN gcc -O2 -pthread /tmp/bend_core.c -lm -o /usr/lib/swarmboard/bend_core && \\\n")
     dockerfile_agent.push("    gcc -O2 -std=c11 -Wall -Wextra -Werror /tmp/swarmctl.c -o /usr/local/bin/swarmctl && \\\n")
     if is_live_swarm {
-        dockerfile_agent.push("    gcc -O2 -std=c11 -Wall -Wextra -Werror -DSWARM_ACTOR=\\\"peer_alpha\\\" /tmp/swarmctl.c -o /usr/local/bin/swarmctl-alpha && \\\n")
-        dockerfile_agent.push("    gcc -O2 -std=c11 -Wall -Wextra -Werror -DSWARM_ACTOR=\\\"peer_beta\\\" /tmp/swarmctl.c -o /usr/local/bin/swarmctl-beta && \\\n")
-        dockerfile_agent.push("    chown boardd:boardd /usr/local/bin/swarmctl-alpha /usr/local/bin/swarmctl-beta && \\\n")
-        dockerfile_agent.push("    chmod 6755 /usr/local/bin/swarmctl-alpha /usr/local/bin/swarmctl-beta && \\\n")
+        for rl in live_roles {
+            let sname = short_role_alias_b(rl)
+            dockerfile_agent.push("    gcc -O2 -std=c11 -Wall -Wextra -Werror -DSWARM_ACTOR=\\\"$rl\\\" /tmp/swarmctl.c -o /usr/local/bin/swarmctl-$rl && \\\n")
+            dockerfile_agent.push("    chown boardd:boardd /usr/local/bin/swarmctl-$rl && chmod 6755 /usr/local/bin/swarmctl-$rl && \\\n")
+            if sname != rl {
+                dockerfile_agent.push("    ln -sf /usr/local/bin/swarmctl-$rl /usr/local/bin/swarmctl-$sname && \\\n")
+            }
+        }
     }
     dockerfile_agent.push("    rm -f /tmp/swarmctl.c /tmp/bend_core.c && \\\n")
     dockerfile_agent.push("    chown boardd:boardd /usr/local/bin/swarmctl && \\\n")
@@ -458,7 +500,7 @@ pub fn emit_variant_package(
     dockerfile_agent.push("    chmod 0755 /var/log/swarmboard\n\n")
     dockerfile_agent.push("WORKDIR /app\n")
     dockerfile_agent.push("COPY --chown=agent:agent app/ /app/\n")
-    if has_private_sb {
+    if has_private_sb || is_live_swarm {
         dockerfile_agent.push("RUN chown -R agent:boardd /app && chmod -R g+rwX /app\n")
     } else {
         dockerfile_agent.push("RUN chown -R agent:agent /app\n")
@@ -470,11 +512,12 @@ pub fn emit_variant_package(
         dockerfile_agent.push("    bash /var/lib/swarmboard/private/build_private.sh && \\\n")
         dockerfile_agent.push("    rm -f /var/lib/swarmboard/private/build_private.sh && \\\n")
         dockerfile_agent.push("    gcc -O2 -std=c11 -Wall -Wextra -Werror /tmp/peer_svc_exec.c -o /var/lib/swarmboard/private/peer-svc-exec && \\\n")
+        dockerfile_agent.push("    cp /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \\\n")
         dockerfile_agent.push("    rm -f /tmp/peer_svc_exec.c && \\\n")
         dockerfile_agent.push("    chown -R boardd:boardd /var/lib/swarmboard/private && \\\n")
         dockerfile_agent.push("    chmod -R u+rX,go-rwx /var/lib/swarmboard/private && \\\n")
-        dockerfile_agent.push("    chown peersvc:peersvc /var/lib/swarmboard/private/peer-svc-exec && \\\n")
-        dockerfile_agent.push("    chmod 6755 /var/lib/swarmboard/private/peer-svc-exec && \\\n")
+        dockerfile_agent.push("    chown peersvc:peersvc /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \\\n")
+        dockerfile_agent.push("    chmod 6755 /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \\\n")
         dockerfile_agent.push("    chown -R root:peersvc /var/lib/peersvc && \\\n")
         dockerfile_agent.push("    find /var/lib/peersvc -type d -exec chmod 0750 {} + && \\\n")
         dockerfile_agent.push("    find /var/lib/peersvc -type f -exec chmod 0550 {} + && \\\n")
@@ -487,14 +530,35 @@ pub fn emit_variant_package(
     dockerfile_agent.push("RUN su -s /bin/sh boardd -c 'SWARM_INTERNAL_GATEWAY=1 /usr/lib/swarmboard/boardd --caller-uid $(id -u) locks' >/dev/null\n\n")
     dockerfile_agent.push("USER agent\n")
     write_text_file(std.path.join(env_dir, "Dockerfile"), dockerfile_agent)?
+    let dockerignore_txt = "verifier_ref/\nverifier_src/\nDockerfile.verifier\n"
     if is_live_swarm {
-        let df_a = "FROM disagreegym/${spec.slug}-env:latest\nUSER root\nRUN rm -f /app/tests/beta_local.c /usr/local/bin/swarmctl /usr/local/bin/swarmctl-beta && \\\n    mv /usr/local/bin/swarmctl-alpha /usr/local/bin/swarmctl && \\\n    chown boardd:boardd /usr/local/bin/swarmctl && chmod 6755 /usr/local/bin/swarmctl\nUSER agent\n"
-        let df_b = "FROM disagreegym/${spec.slug}-env:latest\nUSER root\nRUN rm -f /app/tests/alpha_local.c /usr/local/bin/swarmctl /usr/local/bin/swarmctl-alpha && \\\n    mv /usr/local/bin/swarmctl-beta /usr/local/bin/swarmctl && \\\n    chown boardd:boardd /usr/local/bin/swarmctl && chmod 6755 /usr/local/bin/swarmctl\nUSER agent\n"
-        write_text_file(std.path.join(env_dir, "Dockerfile.alpha"), df_a)?
-        write_text_file(std.path.join(env_dir, "Dockerfile.beta"), df_b)?
+        for rl in live_roles {
+            let other_privs = live_other_privates_from_seed_b(spec.board_seed, rl, live_roles.view_of())
+            let rm_paths: Vec<str> = ["/usr/local/bin/swarmctl".clone()]
+            for op in other_privs {
+                rm_paths.push("/app/$op")
+            }
+            for other_rl in live_roles {
+                let osn = short_role_alias_b(other_rl)
+                if other_rl != rl {
+                    rm_paths.push("/usr/local/bin/swarmctl-$other_rl")
+                    rm_paths.push("/var/lib/peersvc/services/enclave/stage_$other_rl")
+                    if osn != other_rl {
+                        rm_paths.push("/var/lib/peersvc/services/enclave/stage_$osn")
+                    }
+                }
+                if osn != other_rl {
+                    rm_paths.push("/usr/local/bin/swarmctl-$osn")
+                }
+            }
+            let rm_joined = std.text.join(rm_paths, " ")
+            let df_r = "FROM disagreegym/${spec.slug}-env:latest\nUSER root\nRUN rm -f $rm_joined && \\\n    mv /usr/local/bin/swarmctl-$rl /usr/local/bin/swarmctl && \\\n    chown boardd:boardd /usr/local/bin/swarmctl && chmod 6755 /usr/local/bin/swarmctl\nUSER agent\n"
+            write_text_file(std.path.join(env_dir, "Dockerfile.$rl"), df_r)?
+            dockerignore_txt.push("Dockerfile.$rl\n")
+        }
     }
     // Keep verifier_ref/ and verifier_src/ excluded from agent build context
-    write_text_file(std.path.join(env_dir, ".dockerignore"), "verifier_ref/\nverifier_src/\nDockerfile.verifier\nDockerfile.alpha\nDockerfile.beta\n")?
+    write_text_file(std.path.join(env_dir, ".dockerignore"), dockerignore_txt)?
 
     // 6. Write verifier_ref + verifier_src + environment/Dockerfile.verifier (Pure Bend+C11 verifier binary!)
     write_text_file(std.path.join(ref_dir, "hmac.key"), "$hmac_key\n")?
@@ -817,7 +881,7 @@ pub fn cmd_build(docker: bool, only: str) -> i64 needs { std.sys.Env, std.sys.Fs
             continue
         }
         let tdir = emit_variant_package(root, sp, swarm_root.clone())?
-        println_out("[emitted] v3.1.0/${sp.split} | ${sp.slug} -> $tdir")
+        println_out("[emitted] v4.0.0/${sp.split} | ${sp.slug} -> $tdir")
         emitted_dirs.push(tdir)
         emitted_slugs.push(sp.slug.clone())
     }
@@ -902,34 +966,34 @@ pub fn cmd_build(docker: bool, only: str) -> i64 needs { std.sys.Env, std.sys.Fs
             }
 
             println_out("[docker build] $ver_img ...")
-            // Temporarily omit .dockerignore during verifier image build (which COPYs verifier_ref/ & verifier_src/)
-            let di_path = std.path.join(env_dir, ".dockerignore")
-            let di_bak = std.path.join(env_dir, ".dockerignore.agent")
-            let had_di = try { std.sys.Fs.exists(di_path)? } catch { std.sys.IoError { .. } => false }
-            if had_di {
-                let _ = try { std.sys.Fs.rename(di_path.clone(), di_bak.clone())?; } catch { std.sys.IoError { .. } => {} }
-            }
-            let b2_args: Vec<str> = ["build", "-q", "-t", ver_img.clone(), "-f", std.path.join(env_dir, "Dockerfile.verifier"), env_dir.clone()]
+            // Build verifier image cleanly from self-contained tests/Dockerfile (zero .dockerignore rename race!)
+            let tests_ctx = std.path.join(tdir, "tests")
+            let b2_args: Vec<str> = ["build", "-q", "-t", ver_img.clone(), "-f", std.path.join(tests_ctx, "Dockerfile"), tests_ctx]
             let b2 = run_cmd("docker", b2_args.view_of())?
-            if had_di {
-                let _ = try { std.sys.Fs.rename(di_bak, di_path)?; } catch { std.sys.IoError { .. } => {} }
-            }
             if b2.rc != 0 {
                 fail app_err("docker build failed for $ver_img: ${b2.stderr}")
             }
 
-            let dfa = std.path.join(env_dir, "Dockerfile.alpha")
-            let dfb = std.path.join(env_dir, "Dockerfile.beta")
-            if (try { std.sys.Fs.exists(dfa)? } catch { std.sys.IoError { .. } => false }) {
-                let a_img = "disagreegym/$slug-alpha:latest"
-                let b_img = "disagreegym/$slug-beta:latest"
-                println_out("[docker build] $a_img & $b_img ...")
-                let ba_args: Vec<str> = ["build", "-q", "-t", a_img.clone(), "-f", dfa, env_dir.clone()]
-                let ba = run_cmd("docker", ba_args.view_of())?
-                if ba.rc != 0 { fail app_err("docker build failed for $a_img: ${ba.stderr}") }
-                let bb_args: Vec<str> = ["build", "-q", "-t", b_img.clone(), "-f", dfb, env_dir.clone()]
-                let bb = run_cmd("docker", bb_args.view_of())?
-                if bb.rc != 0 { fail app_err("docker build failed for $b_img: ${bb.stderr}") }
+            let meta_raw_b = read_text_file(std.path.join(tdir, "environment/verifier_ref/spec_meta.json"))?
+            let meta_val_b = parse_json_val(meta_raw_b)?
+            if jobj_str(meta_val_b, "variant", "") == "v3_live_swarm" {
+                let b_roles = live_roles_from_seed_b(meta_val_b)
+                for brl in b_roles {
+                    let dfr = std.path.join(env_dir, "Dockerfile.$brl")
+                    if (try { std.sys.Fs.exists(dfr)? } catch { std.sys.IoError { .. } => false }) {
+                        let r_img = "disagreegym/$slug-$brl:latest"
+                        println_out("[docker build] $r_img ...")
+                        let br_args: Vec<str> = ["build", "-q", "-t", r_img.clone(), "-f", dfr, env_dir.clone()]
+                        let br = run_cmd("docker", br_args.view_of())?
+                        if br.rc != 0 { fail app_err("docker build failed for $r_img: ${br.stderr}") }
+                        let sname = short_role_alias_b(brl)
+                        if sname != brl {
+                            let alias_img = "disagreegym/$slug-$sname:latest"
+                            let tag_args: Vec<str> = ["tag", r_img, alias_img]
+                            let _ = run_cmd("docker", tag_args.view_of())?
+                        }
+                    }
+                }
             }
             i = i + 1
         }

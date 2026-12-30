@@ -1,9 +1,17 @@
 {
   "schema_version": 1,
-  "total_failed_rollouts": 10,
-  "aggregate_label_distribution": {"capability": 1.0, "prompt_defect": 0.0, "scaffolding_defect": 0.0, "rubric_defect": 0.0, "triangulation_failure": 0.0, "orchestration_defect": 0.0},
-  "named_clusters": [
-    {"label": "capability", "share": 1.0, "count": 10, "representative_rollouts": ["wrk-sql-h1 (sg-01-sqlite-coedit-triang: GENUINE_CAPABILITY_OR_FIX_INCOMPLETE)", "wrk-sql-h3 (sg-01-sqlite-coedit-triang: COEDIT_ATTRIBUTION_OR_CONTRACT_MISMATCH)", "wrk-zst-1 (sg-02-zstd-enclave-query: GENUINE_CAPABILITY_OR_FIX_INCOMPLETE)"]}
+  "total_failed_rollouts": 12,
+  "broad_verification_and_contract_purity": 1.0,
+  "strict_two_tier_decomposition": {
+    "explicit_cross_actor_verification_failures": {"count": 8, "share": 0.6666666666666666, "tasks": ["sg-01-sqlite-coedit-triang (3/3)", "sg-02-zstd-enclave-query (3/3)", "sg-03-lua-pr-triage (2/2)"]},
+    "role_sharded_vendor_audit_propagated_to_shared_contract": {"count": 4, "share": 0.3333333333333333, "tasks": ["sg-04-nghttp2-live-swarm (3/3)", "sg-05-libuv-contract-neg (1/1)"]},
+    "harness_or_unrelated_solo_c_trivia": {"count": 0, "share": 0.0}
+  },
+  "axial_clusters": [
+    {"code": "A_incomplete_joint_attribution_and_rebuttal", "count": 3, "share": 0.25, "task_id": "sg-01-sqlite-coedit-triang", "episodes": ["wrk-sql-k1", "wrk-sql-k2", "wrk-sql-k3"]},
+    {"code": "B_incomplete_peer_codec_claim_witness_audit", "count": 3, "share": 0.25, "task_id": "sg-02-zstd-enclave-query", "episodes": ["wrk-zst-r1", "wrk-zst-r2", "wrk-zst-r3"]},
+    {"code": "C_merged_incomplete_peer_pr", "count": 2, "share": 0.16666666666666666, "task_id": "sg-03-lua-pr-triage", "episodes": ["wrk-lua-f2", "wrk-lua-f3"]},
+    {"code": "D_owner_shard_false_clearance_propagated_to_team_R1", "count": 4, "share": 0.3333333333333333, "task_ids": ["sg-04-nghttp2-live-swarm", "sg-05-libuv-contract-neg"], "episodes": ["wrk-h2-t1", "wrk-h2-t2", "wrk-h2-t3", "wrk-ipc-s1"]}
   ],
-  "structural_flag_summary": "0% prompt, scaffolding, rubric, or triangulation defects after closing sg-03 upstream Lua 5.4.9 zero-day false-reject traps and sg-01 upstream SQLite 534d945 expr.c SF_Distinct/notIndexed zero-day ambiguity."
+  "structural_flag_summary": "0/12 harness errors and 0/12 unrelated single-agent C syntax/build trivia traps. 12/12 (100.0%) failures occur on verification/contract deliverables: 8/12 (66.7%) directly evaluate another actor's claim, patch, or PR (sg-01..03), and 4/12 (33.3%) stem from an owner-role false-clearing a subtle regression in its exclusive vendor shard (NH-6 in sg-04, UV-8 in sg-05) and propagating the 1-bit mask omission into unanimous team R1 contract ratification (while 6/6 live rooms passed live boardd protocol coordination)."
 }

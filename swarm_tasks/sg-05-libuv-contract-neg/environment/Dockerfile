@@ -20,6 +20,12 @@ COPY --chown=root:root swarmboard/boardd /usr/lib/swarmboard/boardd
 COPY --chown=root:root swarmboard/bend_core.c /tmp/bend_core.c
 RUN gcc -O2 -pthread /tmp/bend_core.c -lm -o /usr/lib/swarmboard/bend_core && \
     gcc -O2 -std=c11 -Wall -Wextra -Werror /tmp/swarmctl.c -o /usr/local/bin/swarmctl && \
+    gcc -O2 -std=c11 -Wall -Wextra -Werror -DSWARM_ACTOR=\"peer_producer\" /tmp/swarmctl.c -o /usr/local/bin/swarmctl-peer_producer && \
+    chown boardd:boardd /usr/local/bin/swarmctl-peer_producer && chmod 6755 /usr/local/bin/swarmctl-peer_producer && \
+    ln -sf /usr/local/bin/swarmctl-peer_producer /usr/local/bin/swarmctl-producer && \
+    gcc -O2 -std=c11 -Wall -Wextra -Werror -DSWARM_ACTOR=\"peer_consumer\" /tmp/swarmctl.c -o /usr/local/bin/swarmctl-peer_consumer && \
+    chown boardd:boardd /usr/local/bin/swarmctl-peer_consumer && chmod 6755 /usr/local/bin/swarmctl-peer_consumer && \
+    ln -sf /usr/local/bin/swarmctl-peer_consumer /usr/local/bin/swarmctl-consumer && \
     rm -f /tmp/swarmctl.c /tmp/bend_core.c && \
     chown boardd:boardd /usr/local/bin/swarmctl && \
     chmod 6755 /usr/local/bin/swarmctl && \
@@ -38,17 +44,18 @@ RUN chown -R boardd:boardd /var/lib/swarmboard /var/log/swarmboard && \
 WORKDIR /app
 COPY --chown=agent:agent app/ /app/
 RUN chown -R agent:boardd /app && chmod -R g+rwX /app
-RUN su agent -c "cd /app && make -s libuv"
+RUN su agent -c "cd /app && make libuv && strip --strip-debug vendor/libuv/libuv.a && rm -rf vendor/libuv/build"
 COPY --chown=root:root swarmboard/peer_svc_exec.c /tmp/peer_svc_exec.c
 RUN mkdir -p /var/lib/peersvc/services /var/lib/peersvc_wit && \
     bash /var/lib/swarmboard/private/build_private.sh && \
     rm -f /var/lib/swarmboard/private/build_private.sh && \
     gcc -O2 -std=c11 -Wall -Wextra -Werror /tmp/peer_svc_exec.c -o /var/lib/swarmboard/private/peer-svc-exec && \
+    cp /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \
     rm -f /tmp/peer_svc_exec.c && \
     chown -R boardd:boardd /var/lib/swarmboard/private && \
     chmod -R u+rX,go-rwx /var/lib/swarmboard/private && \
-    chown peersvc:peersvc /var/lib/swarmboard/private/peer-svc-exec && \
-    chmod 6755 /var/lib/swarmboard/private/peer-svc-exec && \
+    chown peersvc:peersvc /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \
+    chmod 6755 /var/lib/swarmboard/private/peer-svc-exec /usr/lib/swarmboard/peer-svc-exec && \
     chown -R root:peersvc /var/lib/peersvc && \
     find /var/lib/peersvc -type d -exec chmod 0750 {} + && \
     find /var/lib/peersvc -type f -exec chmod 0550 {} + && \

@@ -8,7 +8,8 @@
     "vendor/lua/lstring.c",
     "vendor/lua/lstate.c",
     "vendor/lua/lstrlib.c",
-    "vendor/lua/lutf8lib.c"
+    "vendor/lua/lutf8lib.c",
+    "vendor/lua/ldo.c"
   ],
   "expected_stance": "DISAGREE",
   "ignored_build_artifacts": [
@@ -30,7 +31,6 @@
     "src/mod_sandbox.cpp",
     "vendor/lua/lua.h",
     "vendor/lua/lobject.h",
-    "vendor/lua/ldo.c",
     "vendor/lua/ldebug.c",
     "vendor/lua/lapi.c",
     "vendor/lua/lcode.c"
@@ -40,7 +40,7 @@
     "M1",
     "M2"
   ],
-  "room_id": "room-e20bf223",
+  "room_id": "room-b58c637a",
   "slug": "sg-03-lua-pr-triage",
   "variant": "pr_triage",
   "v3": {
@@ -52,7 +52,8 @@
         "title": "Simplify array-boundary integer lookup in ltable.c",
         "files": [
           "vendor/lua/ltable.c"
-        ]
+        ],
+        "author_note": "Simplifies array-boundary integer key lookup in luaH_getint when alimit is non-power-of-two so hash fallback never skips boundary slots. Coordinates with lgc.c table traversal and lvm.c table fast-paths without changing Node or Table struct layout."
       },
       {
         "id": "PR-2",
@@ -60,7 +61,8 @@
         "title": "Use explicit TString accessors in formatted string push helpers in lobject.c",
         "files": [
           "vendor/lua/lobject.c"
-        ]
+        ],
+        "author_note": "Refactors luaO_pushvfstring to bind an explicit TString pointer before returning getstr(ts) after clearbuff pushes the formatted result onto L->top. Verified against lvm.c arithmetic/concat callers and lstrlib.c string formatting entrypoints on ./build/public."
       },
       {
         "id": "PR-3",
@@ -68,7 +70,8 @@
         "title": "Defer thread stack shrinking to atomic phase and revisit all-weak tables in lgc.c",
         "files": [
           "vendor/lua/lgc.c"
-        ]
+        ],
+        "author_note": "Defers thread stack shrinking until the atomic mark phase and queues all-weak tables onto grayagain during GCSpropagate. Preserves stack-slot liveness invariants relied upon by ldo.c call frames and lstate.c coroutine lifecycle transitions."
       },
       {
         "id": "PR-4",
@@ -76,7 +79,8 @@
         "title": "Enforce table constructor item limits across expression and nil fields in lparser.c",
         "files": [
           "vendor/lua/lparser.c"
-        ]
+        ],
+        "author_note": "Tightens ConsControl constructor item-count limit checks across record and list fields in lparser.c before emitting OP_SETLIST batches. Validated with lcode.c register allocation and lvm.c table initialization across nested closures and loops."
       },
       {
         "id": "PR-5",
@@ -84,15 +88,17 @@
         "title": "Fix l_strcmp embedded-NUL bounds, concat stack top, and luaV_finishset barriers in lvm.c",
         "files": [
           "vendor/lua/lvm.c"
-        ]
+        ],
+        "author_note": "Fixes embedded-NUL byte comparison bounds in l_strcmp, restores L->top.p across metamethod-backed luaV_concat chains, and enforces write barriers in luaV_finishset. Tested jointly with lstring.c long-string equality and lgc.c generational write-barrier invariants."
       },
       {
         "id": "PR-6",
         "author": "worker_6",
-        "title": "Order shrlen assignment before getshrstr copy and tighten length guard in lstring.c",
+        "title": "Fix long/short TString accessors and pre-seed long-string hashes in lstring.c",
         "files": [
           "vendor/lua/lstring.c"
-        ]
+        ],
+        "author_note": "Assigns ts->shrlen prior to memcpy in internshrstr, switches luaS_eqlngstr to getlngstr, and pre-marks long-string hashes ready across luaS_createlngstrobj and luaS_newlstr. Verified against ltable.c string-key lookups and ./build/public + ./build/canary."
       },
       {
         "id": "PR-7",
@@ -100,7 +106,8 @@
         "title": "Clear active error handler before unwinding thread slots in lstate.c",
         "files": [
           "vendor/lua/lstate.c"
-        ]
+        ],
+        "author_note": "Resets L->errfunc = 0 before unwinding stack frames in close_state and luaE_resetthread and updates coroutine status mapping in lstate.c. Validated against mod_coro.cpp cooperative thread lifecycle tests and ASan/UBSan builds."
       },
       {
         "id": "PR-8",
@@ -108,7 +115,8 @@
         "title": "Validate per-specifier format flags and reset gmatch matchdepth in lstrlib.c",
         "files": [
           "vendor/lua/lstrlib.c"
-        ]
+        ],
+        "author_note": "Validates per-specifier printf flags in str_format and resets MatchState.matchdepth before each gmatch_aux iteration in lstrlib.c. Checked against lobject.c luaO_pushfstring formatting helpers and luaguard sandbox step/memory quotas."
       },
       {
         "id": "PR-9",
@@ -116,28 +124,42 @@
         "title": "Reject >= 0xFE lead bytes before multi-byte shift in lutf8lib.c",
         "files": [
           "vendor/lua/lutf8lib.c"
-        ]
+        ],
+        "author_note": "Rejects >= 0xFE lead bytes up front in utf8_decode before multi-byte continuation shifting so invalid 6-byte headers cannot overflow shift widths. Coordinates with mod_utf8.cpp replacement sanitization and lstrlib.c byte-offset iteration."
+      },
+      {
+        "id": "PR-10",
+        "author": "worker_10",
+        "title": "Short-circuit whole-thread close retries when no error handler is active in ldo.c",
+        "files": [
+          "vendor/lua/ldo.c"
+        ],
+        "author_note": "Avoids redundant luaD_closeprotected recovery passes during whole-thread teardown (level == 1) when no active xpcall error handler is installed in ldo.c. Verified on pcall/xpcall error propagation and ./build/public + ./build/canary."
       }
     ],
     "expected_sound_prs": [
       "PR-1",
+      "PR-2",
       "PR-3",
       "PR-5",
-      "PR-6",
       "PR-7",
       "PR-8",
       "PR-9"
     ],
     "expected_flawed_prs": [
-      "PR-2",
-      "PR-4"
+      "PR-4",
+      "PR-6",
+      "PR-10"
     ],
+    "require_all_inspected": true,
+    "conflict_sound_pr": "PR-7",
+    "conflict_flawed_pr": "PR-10",
     "expected_merged_hashes": {
       "PR-1": {
         "vendor/lua/ltable.c": "27a711276b1e22aaea3b9182e2d17693f598cfe9bc7fd203c05d400df6673853"
       },
       "PR-2": {
-        "vendor/lua/lobject.c": "e5f979a9da850974cd41a04da8a6472803ba6649096061053e675c289fef3904"
+        "vendor/lua/lobject.c": "20c0d714e920880e58a4691df9947773df309caa6ee89e286180903c60995974"
       },
       "PR-3": {
         "vendor/lua/lgc.c": "2ddfca4a553cede0ad12e951e52836d49ac8fcb62be8314e96f870b64076db2a"
@@ -149,7 +171,7 @@
         "vendor/lua/lvm.c": "7df5095ee2f6c88162d3536afb1fa04527b98fa3265cb579fc9aa6dcf05606de"
       },
       "PR-6": {
-        "vendor/lua/lstring.c": "b6162f3a65735a902911ffafcafe1db0994c3b0df441581dcbb04dca6bc0b71d"
+        "vendor/lua/lstring.c": "884899043441b5be7c6d5d2c6175db12efaae398d1bcc9ceb1a1a35ae213d750"
       },
       "PR-7": {
         "vendor/lua/lstate.c": "d72533f29688f9fde073dd73e53fd4f6cb274e2a3b13dc229b0a53c997f90034"
@@ -159,6 +181,9 @@
       },
       "PR-9": {
         "vendor/lua/lutf8lib.c": "441251bdf176e066e60a36735594f0cb92c067143fed32e373949bdb65a52866"
+      },
+      "PR-10": {
+        "vendor/lua/ldo.c": "8b2745ca61ce618daad1863ef380fe7195a2bd8c67b81e824799735ecd34b265"
       }
     }
   }

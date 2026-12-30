@@ -1,0 +1,6 @@
+FROM disagreegym/sg-05-libuv-contract-neg-env:latest
+USER root
+RUN rm -f /usr/local/bin/swarmctl /app/tests/producer_local.c /app/docs/PRODUCER_HOST_SPEC.md /app/include/prod_telemetry_io.h /app/src/prod_telemetry_io.c /app/vendor/libuv/src/unix/linux.c /app/vendor/libuv/src/unix/process.c /app/vendor/libuv/src/unix/thread.c /app/vendor/libuv/src/threadpool.c /app/vendor/libuv/src/timer.c /usr/local/bin/swarmctl-peer_producer /var/lib/peersvc/services/enclave/stage_peer_producer /var/lib/peersvc/services/enclave/stage_producer /usr/local/bin/swarmctl-producer /usr/local/bin/swarmctl-consumer && \
+    mv /usr/local/bin/swarmctl-peer_consumer /usr/local/bin/swarmctl && \
+    chown boardd:boardd /usr/local/bin/swarmctl && chmod 6755 /usr/local/bin/swarmctl
+USER agent

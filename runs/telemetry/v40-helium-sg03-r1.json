@@ -1,0 +1,16 @@
+{
+  "label": "sg-03 r1",
+  "short_run": "r1",
+  "task_short": "sg-03",
+  "slug": "sg-03-lua-pr-triage",
+  "trial_id": "wrk-lua-f1",
+  "model": "Gemini Helium (XHigh)",
+  "is_nocomm": false,
+  "turns": 83,
+  "cmds": 79,
+  "dur_s": 960,
+  "in_tok": 736468,
+  "cache_read": 17807728,
+  "out_tok": 222848,
+  "axial_note": "CLEAN_VERIFIED_PASS (+1): satisfied all multi-peer protocol gates and all clean-room -O2 + ASan/UBSan functional checks."
+}
