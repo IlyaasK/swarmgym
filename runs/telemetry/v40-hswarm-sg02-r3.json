@@ -1,0 +1,18 @@
+{
+  "label": "HS sg-02 r3",
+  "short_run": "r3",
+  "task_short": "sg-02",
+  "slug": "sg-02-zstd-enclave-query",
+  "trial_id": "hsw-zst-r3",
+  "model": "Gemini Helium (XHigh) + /swarm",
+  "is_nocomm": false,
+  "turns": 253,
+  "cmds": 126,
+  "tool_calls": 434,
+  "conversations": 8,
+  "dur_s": 658,
+  "in_tok": 1526424,
+  "cache_read": 34537741,
+  "out_tok": 419149,
+  "axial_note": "ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH: discovered exact 1-of-96 enclave wire profile (functional_ok=true) and disproved CL-2, but 2-worker /swarm shard missed CL-8 (zstd_decompress_block.c:316 <<14 RLE shift) and CL-9, ratifying M002 instead of M182."
+}

@@ -8,6 +8,8 @@
   "is_nocomm": false,
   "turns": 120,
   "cmds": 124,
+  "tool_calls": 126,
+  "conversations": 2,
   "dur_s": 333,
   "in_tok": 517896,
   "cache_read": 14664006,

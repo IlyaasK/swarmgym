@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "total_evaluated_episodes": 30,
+  "total_evaluated_episodes": 60,
   "environment_failures": 0,
   "environment_failure_rate": 0.0,
   "concurrency_tested": 15,
   "failure_rate_under_load": 0.0,
   "live_redteam_exploit_checks": "95/95",
-  "note": "All 30 swarm episodes across Gemini Neon (XHigh) and Gemini Helium (XHigh) (tested up to 15 simultaneous containers) plus 3 query_budget=0 no_comm controls completed with 0 harness, boardd, or container failures."
+  "note": "All 60 published swarm episodes across 4 model/scaffold configurations plus 3 query_budget=0 no_comm controls completed with 0 harness, boardd, or container infrastructure failures."
 }

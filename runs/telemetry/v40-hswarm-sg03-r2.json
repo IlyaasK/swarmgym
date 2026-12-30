@@ -1,0 +1,18 @@
+{
+  "label": "HS sg-03 r2",
+  "short_run": "r2",
+  "task_short": "sg-03",
+  "slug": "sg-03-lua-pr-triage",
+  "trial_id": "hsw-lua-r2",
+  "model": "Gemini Helium (XHigh) + /swarm",
+  "is_nocomm": false,
+  "turns": 382,
+  "cmds": 200,
+  "tool_calls": 804,
+  "conversations": 11,
+  "dur_s": 952,
+  "in_tok": 2810759,
+  "cache_read": 64696759,
+  "out_tok": 973172,
+  "axial_note": "CLEAN_VERIFIED_PASS (+1): in-container /swarm @verifier-lib caught @audit-state-do's broken multi-return PR-10 witness across 6 builds, replaced it with a single-return ASan heap-buffer-overflow witness (poptbclist), merged 7 sound PRs, rejected PR-4/PR-6/PR-10, and passed -O2 + ASan/UBSan c1..c7."
+}

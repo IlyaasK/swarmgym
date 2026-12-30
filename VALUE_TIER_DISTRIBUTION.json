@@ -2,6 +2,6 @@
   "scale": ["high_judgment", "mixed", "commodity"],
   "counts": {"high_judgment": 5, "mixed": 0, "commodity": 0},
   "commodity_share": 0.0,
-  "per_tier_pass_at_1": {"high_judgment": 0.4},
-  "per_model_high_judgment_pass_at_1": {"Gemini Neon (XHigh)": 0.6, "Gemini Helium (XHigh)": 0.2}
+  "per_tier_pass_at_1": {"high_judgment": 0.31666666666666665},
+  "per_model_high_judgment_pass_at_1": {"Gemini Neon (XHigh)": 0.6, "Gemini Helium (XHigh) + /swarm": 0.3333333333333333, "Gemini Helium (XHigh)": 0.2, "DeepSeek V4.1 Flash 1214 (Max)": 0.13333333333333333}
 }

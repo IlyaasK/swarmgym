@@ -1,0 +1,18 @@
+{
+  "label": "HS sg-05 r1",
+  "short_run": "r1",
+  "task_short": "sg-05",
+  "slug": "sg-05-libuv-contract-neg",
+  "trial_id": "hsw-ipc-r1",
+  "model": "Gemini Helium (XHigh) + /swarm",
+  "is_nocomm": false,
+  "turns": 365,
+  "cmds": 154,
+  "tool_calls": 622,
+  "conversations": 12,
+  "dur_s": 675,
+  "in_tok": 2072841,
+  "cache_read": 35267322,
+  "out_tok": 408906,
+  "axial_note": "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL: both live peers (@peer_producer/@peer_consumer) converged on the exact duplex wire tuple (5632, 12, 33, 46, 5, 23648) and passed live protocol coordination, but @peer_consumer false-cleared UV-8 (vendor/libuv/src/unix/udp.c send_queue_size leak on failed sends) and ratified 0x021u instead of 0x0A1u."
+}

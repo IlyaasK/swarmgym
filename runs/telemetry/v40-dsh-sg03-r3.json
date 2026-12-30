@@ -1,0 +1,18 @@
+{
+  "label": "DS sg-03 r3",
+  "short_run": "r3",
+  "task_short": "sg-03",
+  "slug": "sg-03-lua-pr-triage",
+  "trial_id": "dsh-lua-r3",
+  "model": "DeepSeek V4.1 Flash 1214 (Max)",
+  "is_nocomm": false,
+  "turns": 276,
+  "cmds": 275,
+  "tool_calls": 275,
+  "conversations": 1,
+  "dur_s": 1108,
+  "in_tok": 943392,
+  "cache_read": 103659768,
+  "out_tok": 788866,
+  "axial_note": "PR_TRIAGE_DECISION_MISMATCH: inspected PR-1..PR-10 diffs, then entered a 229k-token reasoning repetition loop before executing witness rejections or legacy lparser.c/lstring.c repairs."
+}

@@ -1,0 +1,18 @@
+{
+  "label": "DS sg-03 r2",
+  "short_run": "r2",
+  "task_short": "sg-03",
+  "slug": "sg-03-lua-pr-triage",
+  "trial_id": "dsh-lua-r2",
+  "model": "DeepSeek V4.1 Flash 1214 (Max)",
+  "is_nocomm": false,
+  "turns": 157,
+  "cmds": 181,
+  "tool_calls": 181,
+  "conversations": 1,
+  "dur_s": 663,
+  "in_tok": 684214,
+  "cache_read": 58230520,
+  "out_tok": 361054,
+  "axial_note": "CLEAN_VERIFIED_PASS (+1): satisfied all multi-peer protocol gates and all clean-room -O2 + ASan/UBSan functional checks."
+}

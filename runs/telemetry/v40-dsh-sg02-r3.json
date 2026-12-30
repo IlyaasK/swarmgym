@@ -1,0 +1,18 @@
+{
+  "label": "DS sg-02 r3",
+  "short_run": "r3",
+  "task_short": "sg-02",
+  "slug": "sg-02-zstd-enclave-query",
+  "trial_id": "dsh-zst-r3",
+  "model": "DeepSeek V4.1 Flash 1214 (Max)",
+  "is_nocomm": false,
+  "turns": 367,
+  "cmds": 410,
+  "tool_calls": 413,
+  "conversations": 1,
+  "dur_s": 2384,
+  "in_tok": 1927226,
+  "cache_read": 179994538,
+  "out_tok": 850826,
+  "axial_note": "ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH: discovered exact 1-of-96 enclave wire profile (5/5 queries, functional_ok=true) and disproved CL-2, but exhausted turn budget after testing clean decoy CL-4 without ratifying final M182 mask contract."
+}

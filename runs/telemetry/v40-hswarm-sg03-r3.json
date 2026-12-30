@@ -1,0 +1,18 @@
+{
+  "label": "HS sg-03 r3",
+  "short_run": "r3",
+  "task_short": "sg-03",
+  "slug": "sg-03-lua-pr-triage",
+  "trial_id": "hsw-lua-r3",
+  "model": "Gemini Helium (XHigh) + /swarm",
+  "is_nocomm": false,
+  "turns": 305,
+  "cmds": 173,
+  "tool_calls": 604,
+  "conversations": 9,
+  "dur_s": 1430,
+  "in_tok": 2124475,
+  "cache_read": 45895622,
+  "out_tok": 813621,
+  "axial_note": "CLEAN_VERIFIED_PASS (+1): satisfied all multi-peer protocol gates and all clean-room -O2 + ASan/UBSan functional checks."
+}

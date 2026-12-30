@@ -1239,6 +1239,19 @@ pub fn summarize_v3_db_results(mut db: bsqlite.Database) -> Vec<V3ModelSummary> 
             tasks: trows,
         })
     }
+    let si: u64 = 0
+    while si < out.len() {
+        let sj: u64 = si + 1
+        while sj < out.len() {
+            if out[sj].pass_rate > out[si].pass_rate || (out[sj].pass_rate == out[si].pass_rate && out[sj].passes > out[si].passes) {
+                let tmp = out[si].clone()
+                out[si] = out[sj].clone()
+                out[sj] = tmp
+            }
+            sj = sj + 1
+        }
+        si = si + 1
+    }
     out
 }
 

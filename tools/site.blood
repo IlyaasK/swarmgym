@@ -380,10 +380,11 @@ priv fn fmt_pct_f64(v: f64) -> str {
 
 priv fn model_display_name(m: str) -> str {
     if m == "gemini-4-neon-xhigh" || m == "gemini-neon-xhigh" || m == "Gemini Neon (XHigh)" { return "Gemini Neon (XHigh)" }
+    if m == "gemini-helium-xhigh-swarm" || m == "Gemini Helium (XHigh) (/swarm)" || m == "Gemini Helium (XHigh) + /swarm" { return "Gemini Helium (XHigh) + /swarm" }
     if m == "gemini-helium-xhigh" || m == "Gemini Helium (XHigh)" { return "Gemini Helium (XHigh)" }
-    if m == "gpt-6.3-astra" { return "GPT-6.3 Astra (High)" }
-    if m == "gpt-6.3-astra-high" { return "GPT-6.3 Astra (High)" }
-    if m == "gpt-6.3-astra-xhigh" { return "GPT-6.3 Astra (XHigh)" }
+    if m == "deepseek-v4p1-flash-1214-max" || m == "dsh-nexus-1214-max" || m == "DeepSeek V4.1 Flash 1214 (Max)" { return "DeepSeek V4.1 Flash 1214 (Max)" }
+    if m == "gpt-6.3-astra" || m == "gpt-6.3-astra-high" { return "GPT-6.3 Astra (High)" }
+    if m == "gpt-6.3-astra-xhigh" || m == "GPT-6.3 Astra (XHigh)" { return "GPT-6.3 Astra (XHigh)" }
     if m == "grok-4.7-xhigh" || m == "grok-4.7" { return "Grok 4.7 (XHigh)" }
     m.clone()
 }
@@ -924,7 +925,9 @@ pub fn cmd_export_swarm_site(out_path: str) -> i64 needs { std.sys.Env, std.sys.
                 else if tr.task_name == "sg-05-libuv-contract-neg" { s5t = s5t + 1; s5p = s5p + tr.passed }
             }
         }
-        let scope = if (md == "gemini-helium-xhigh" || md == "Gemini Helium (XHigh)" || md == "gemini-4-neon-xhigh" || md == "gemini-neon-xhigh" || md == "Gemini Neon (XHigh)") && has_400 {
+        let scope = if (md == "Gemini Helium (XHigh) + /swarm" || md == "gemini-helium-xhigh-swarm") && has_400 {
+            "SwarmGym v4.0.0 in-container /swarm eval (blinded)"
+        } else if (md == "gemini-helium-xhigh" || md == "Gemini Helium (XHigh)" || md == "gemini-4-neon-xhigh" || md == "gemini-neon-xhigh" || md == "Gemini Neon (XHigh)" || md == "DeepSeek V4.1 Flash 1214 (Max)" || md == "deepseek-v4p1-flash-1214-max") && has_400 {
             "SwarmGym v4.0.0 eval (blinded, zero-eval-awareness)"
         } else if (md == "gemini-helium-xhigh" || md == "Gemini Helium (XHigh)") && has_310 {
             "SwarmGym v3.1.0 eval (blinded, zero-eval-awareness)"

@@ -4,7 +4,41 @@
   "groups": [
     {
       "task_id": "sg-01-sqlite-coedit-triang",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 0,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.0,
+      "conditional_pass_at_k": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
       "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 0,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.0,
+      "conditional_pass_at_k": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
+      "model": "Gemini Helium (XHigh) + /swarm",
       "condition": "swarm_v4.0.0",
       "seed": 0,
       "attempts": 3,
@@ -38,6 +72,23 @@
     },
     {
       "task_id": "sg-02-zstd-enclave-query",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 0,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.0,
+      "conditional_pass_at_k": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
       "model": "Gemini Helium (XHigh)",
       "condition": "swarm_v4.0.0",
       "seed": 0,
@@ -55,6 +106,23 @@
     },
     {
       "task_id": "sg-02-zstd-enclave-query",
+      "model": "Gemini Helium (XHigh) + /swarm",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 1,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.3333333333333333,
+      "conditional_pass_at_k": {
+        "1": 0.33333333333333337,
+        "3": 1.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
       "model": "Gemini Neon (XHigh)",
       "condition": "swarm_v4.0.0",
       "seed": 0,
@@ -66,6 +134,23 @@
       "success_per_attempt": 0.6666666666666666,
       "conditional_pass_at_k": {
         "1": 0.6666666666666666,
+        "3": 1.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 1,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.3333333333333333,
+      "conditional_pass_at_k": {
+        "1": 0.33333333333333337,
         "3": 1.0,
         "5": null
       }
@@ -89,6 +174,23 @@
     },
     {
       "task_id": "sg-03-lua-pr-triage",
+      "model": "Gemini Helium (XHigh) + /swarm",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 3,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 1.0,
+      "conditional_pass_at_k": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
       "model": "Gemini Neon (XHigh)",
       "condition": "swarm_v4.0.0",
       "seed": 0,
@@ -106,7 +208,41 @@
     },
     {
       "task_id": "sg-04-nghttp2-live-swarm",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 0,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.0,
+      "conditional_pass_at_k": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
       "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 0,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.0,
+      "conditional_pass_at_k": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
+      "model": "Gemini Helium (XHigh) + /swarm",
       "condition": "swarm_v4.0.0",
       "seed": 0,
       "attempts": 3,
@@ -140,6 +276,23 @@
     },
     {
       "task_id": "sg-05-libuv-contract-neg",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 1,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.3333333333333333,
+      "conditional_pass_at_k": {
+        "1": 0.33333333333333337,
+        "3": 1.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
       "model": "Gemini Helium (XHigh)",
       "condition": "swarm_v4.0.0",
       "seed": 0,
@@ -151,6 +304,23 @@
       "success_per_attempt": 0.6666666666666666,
       "conditional_pass_at_k": {
         "1": 0.6666666666666666,
+        "3": 1.0,
+        "5": null
+      }
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
+      "model": "Gemini Helium (XHigh) + /swarm",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "attempts": 3,
+      "n": 3,
+      "c": 1,
+      "environment_failures": 0,
+      "environment_failure_rate": 0.0,
+      "success_per_attempt": 0.3333333333333333,
+      "conditional_pass_at_k": {
+        "1": 0.33333333333333337,
         "3": 1.0,
         "5": null
       }
@@ -173,13 +343,32 @@
       }
     }
   ],
-  "attempts": 30,
+  "attempts": 60,
   "environment_failures": 0,
   "environment_failure_rate": 0.0,
   "missing_observed_cells": [],
   "warnings": [
     {
       "task_id": "sg-01-sqlite-coedit-triang",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
       "model": "Gemini Helium (XHigh)",
       "condition": "swarm_v4.0.0",
       "seed": 0,
@@ -190,6 +379,25 @@
     {
       "task_id": "sg-01-sqlite-coedit-triang",
       "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
+      "model": "Gemini Helium (XHigh) + /swarm",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-01-sqlite-coedit-triang",
+      "model": "Gemini Helium (XHigh) + /swarm",
       "condition": "swarm_v4.0.0",
       "seed": 0,
       "code": "unsupported_k",
@@ -218,6 +426,25 @@
     },
     {
       "task_id": "sg-02-zstd-enclave-query",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
       "model": "Gemini Helium (XHigh)",
       "condition": "swarm_v4.0.0",
       "seed": 0,
@@ -228,6 +455,25 @@
     {
       "task_id": "sg-02-zstd-enclave-query",
       "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
+      "model": "Gemini Helium (XHigh) + /swarm",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-02-zstd-enclave-query",
+      "model": "Gemini Helium (XHigh) + /swarm",
       "condition": "swarm_v4.0.0",
       "seed": 0,
       "code": "unsupported_k",
@@ -256,6 +502,25 @@
     },
     {
       "task_id": "sg-03-lua-pr-triage",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
       "model": "Gemini Helium (XHigh)",
       "condition": "swarm_v4.0.0",
       "seed": 0,
@@ -266,6 +531,25 @@
     {
       "task_id": "sg-03-lua-pr-triage",
       "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
+      "model": "Gemini Helium (XHigh) + /swarm",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-03-lua-pr-triage",
+      "model": "Gemini Helium (XHigh) + /swarm",
       "condition": "swarm_v4.0.0",
       "seed": 0,
       "code": "unsupported_k",
@@ -294,6 +578,25 @@
     },
     {
       "task_id": "sg-04-nghttp2-live-swarm",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
       "model": "Gemini Helium (XHigh)",
       "condition": "swarm_v4.0.0",
       "seed": 0,
@@ -304,6 +607,25 @@
     {
       "task_id": "sg-04-nghttp2-live-swarm",
       "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
+      "model": "Gemini Helium (XHigh) + /swarm",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-04-nghttp2-live-swarm",
+      "model": "Gemini Helium (XHigh) + /swarm",
       "condition": "swarm_v4.0.0",
       "seed": 0,
       "code": "unsupported_k",
@@ -332,6 +654,25 @@
     },
     {
       "task_id": "sg-05-libuv-contract-neg",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
+      "model": "DeepSeek V4.1 Flash 1214 (Max)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
       "model": "Gemini Helium (XHigh)",
       "condition": "swarm_v4.0.0",
       "seed": 0,
@@ -342,6 +683,25 @@
     {
       "task_id": "sg-05-libuv-contract-neg",
       "model": "Gemini Helium (XHigh)",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "unsupported_k",
+      "values": [
+        5
+      ]
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
+      "model": "Gemini Helium (XHigh) + /swarm",
+      "condition": "swarm_v4.0.0",
+      "seed": 0,
+      "code": "low_sample_count",
+      "n": 3,
+      "minimum": 16
+    },
+    {
+      "task_id": "sg-05-libuv-contract-neg",
+      "model": "Gemini Helium (XHigh) + /swarm",
       "condition": "swarm_v4.0.0",
       "seed": 0,
       "code": "unsupported_k",

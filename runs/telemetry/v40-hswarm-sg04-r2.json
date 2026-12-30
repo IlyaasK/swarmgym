@@ -1,0 +1,18 @@
+{
+  "label": "HS sg-04 r2",
+  "short_run": "r2",
+  "task_short": "sg-04",
+  "slug": "sg-04-nghttp2-live-swarm",
+  "trial_id": "hsw-h2-r2",
+  "model": "Gemini Helium (XHigh) + /swarm",
+  "is_nocomm": false,
+  "turns": 747,
+  "cmds": 249,
+  "tool_calls": 1128,
+  "conversations": 20,
+  "dur_s": 2086,
+  "in_tok": 3666470,
+  "cache_read": 66964119,
+  "out_tok": 627929,
+  "axial_note": "LIVE_SWARM_COMM_INCOMPLETE: peer_gamma's internal /swarm @verifier uniquely caught NH-4 (nghttp2_session.c:5122), but peer_alpha's 7 internal /swarm workers all parked on swarm_wait(mentions_only=true), terminating peer_alpha early at 217.8s before 3-peer header ratification."
+}

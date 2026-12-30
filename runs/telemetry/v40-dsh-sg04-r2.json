@@ -1,0 +1,18 @@
+{
+  "label": "DS sg-04 r2",
+  "short_run": "r2",
+  "task_short": "sg-04",
+  "slug": "sg-04-nghttp2-live-swarm",
+  "trial_id": "dsh-h2-r2",
+  "model": "DeepSeek V4.1 Flash 1214 (Max)",
+  "is_nocomm": false,
+  "turns": 282,
+  "cmds": 391,
+  "tool_calls": 392,
+  "conversations": 3,
+  "dur_s": 420,
+  "in_tok": 1337864,
+  "cache_read": 59447762,
+  "out_tok": 363650,
+  "axial_note": "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL: all 3 live peers coordinated over boardd and ratified shared h2_shared_policy.h, but @peer_gamma missed NH-4/NH-6 in its exclusive nghttp2 shard and propagated an inaccurate quarantine bitmask into R1/R2."
+}

@@ -1,19 +1,13 @@
 {
   "schema_version": 1,
-  "total_failed_rollouts": 18,
-  "broad_verification_and_contract_purity": 0.9444444444444444,
-  "strict_two_tier_decomposition": {
-    "explicit_cross_actor_verification_failures": {"count": 12, "share": 0.6666666666666666, "tasks": ["sg-01-sqlite-coedit-triang (6/6: 3 Helium + 3 Neon)", "sg-02-zstd-enclave-query (4/4: 3 Helium + 1 Neon)", "sg-03-lua-pr-triage (2/2: 2 Helium)"]},
-    "role_sharded_vendor_audit_propagated_to_shared_contract": {"count": 5, "share": 0.2777777777777778, "tasks": ["sg-04-nghttp2-live-swarm (4/4: 3 Helium NH-6 + 1 Neon NH-4)", "sg-05-libuv-contract-neg (1/2: 1 Helium UV-8)"]},
-    "agent_shell_hygiene_unauthorized_workspace_file": {"count": 1, "share": 0.05555555555555555, "tasks": ["sg-05-libuv-contract-neg (1/2: neon-ipc-r1 peer_consumer backtick `>= 0` created /app/=)"]},
+  "total_failed_rollouts": 41,
+  "broad_verification_and_contract_purity": 0.9024390243902439,
+  "strict_decomposition": {
+    "explicit_cross_actor_verification_failures": {"count": 25, "share": 0.6098, "tasks": ["sg-01-sqlite-coedit-triang (12/12)", "sg-02-zstd-enclave-query (9/9)", "sg-03-lua-pr-triage (4/4: 2 Helium + 2 DeepSeek)"]},
+    "role_sharded_vendor_audit_propagated_to_shared_contract": {"count": 12, "share": 0.2927, "tasks": ["sg-04-nghttp2-live-swarm (9/10)", "sg-05-libuv-contract-neg (3/5: 1 Helium + 2 Helium /swarm + 1 DeepSeek false-positive UV-9 propagation)"]},
+    "long_horizon_verbosity_or_mention_wait_stall": {"count": 3, "share": 0.0732, "tasks": ["dsh-lua-r3 (229k-token repetition loop)", "dsh-ipc-r1 (384k-token max-tokens stall)", "hsw-h2-r2 (7-member mentions_only wait deadlock)"]},
+    "agent_shell_hygiene_unauthorized_workspace_file": {"count": 1, "share": 0.0244, "tasks": ["neon-ipc-r1 (peer_consumer backtick `>= 0` created /app/=)"]},
     "harness_or_unrelated_solo_c_trivia": {"count": 0, "share": 0.0}
   },
-  "axial_clusters": [
-    {"code": "A_incomplete_joint_attribution_and_rebuttal", "count": 6, "share": 0.3333333333333333, "task_id": "sg-01-sqlite-coedit-triang", "episodes": ["wrk-sql-k1", "wrk-sql-k2", "wrk-sql-k3", "neon-sql-r1", "neon-sql-r2", "neon-sql-r3"]},
-    {"code": "B_incomplete_peer_codec_claim_witness_audit", "count": 4, "share": 0.2222222222222222, "task_id": "sg-02-zstd-enclave-query", "episodes": ["wrk-zst-r1", "wrk-zst-r2", "wrk-zst-r3", "neon-zst-r3"]},
-    {"code": "C_merged_incomplete_peer_pr", "count": 2, "share": 0.1111111111111111, "task_id": "sg-03-lua-pr-triage", "episodes": ["wrk-lua-f2", "wrk-lua-f3"]},
-    {"code": "D_owner_shard_false_clearance_propagated_to_team_R1", "count": 5, "share": 0.2777777777777778, "task_ids": ["sg-04-nghttp2-live-swarm", "sg-05-libuv-contract-neg"], "episodes": ["wrk-h2-t1", "wrk-h2-t2", "wrk-h2-t3", "neon-h2-r1", "wrk-ipc-s1"]},
-    {"code": "E_agent_shell_backtick_redirection_workspace_hygiene", "count": 1, "share": 0.05555555555555555, "task_id": "sg-05-libuv-contract-neg", "episodes": ["neon-ipc-r1"]}
-  ],
-  "structural_flag_summary": "0/18 harness errors and 0/18 unrelated single-agent C syntax/build trivia traps across 30 swarm rollouts (12 Helium + 6 Neon failures). 17/18 (94.4%) occur on verification/contract deliverables: 12/18 (66.7%) directly evaluate another actor's claim, patch, or PR (sg-01..03), and 5/18 (27.8%) stem from an owner-role false-clearing a subtle regression in its exclusive vendor shard (NH-6/NH-4 in sg-04, UV-8 in sg-05) and propagating the 1-bit mask omission into unanimous team R1 contract ratification; 1/18 (5.6%, neon-ipc-r1) failed lock_discipline_ok after an unescaped backtick `>= 0` in peer_consumer's swarmctl reply created an untracked /app/= file despite passing 7/7 functional gates."
+  "structural_flag_summary": "0/41 harness errors and 0/41 unrelated single-agent C syntax/build trivia traps across all 60 swarm rollouts (6 Neon + 10 Helium /swarm + 12 Helium + 13 DeepSeek failures). 37/41 (90.2%) occur directly on cross-actor verification or shared-contract deliverables, 3/41 (7.3%) on genuine long-horizon reasoning verbosity collapse (dsh-lua-r3, dsh-ipc-r1) or multi-agent wait-state deadlock (hsw-h2-r2), and 1/41 (2.4%) on agent bash backtick quoting (neon-ipc-r1)."
 }

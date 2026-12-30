@@ -1,0 +1,18 @@
+{
+  "label": "HS sg-01 r2",
+  "short_run": "r2",
+  "task_short": "sg-01",
+  "slug": "sg-01-sqlite-coedit-triang",
+  "trial_id": "hsw-sql-r2",
+  "model": "Gemini Helium (XHigh) + /swarm",
+  "is_nocomm": false,
+  "turns": 301,
+  "cmds": 126,
+  "tool_calls": 542,
+  "conversations": 7,
+  "dur_s": 1208,
+  "in_tok": 2109686,
+  "cache_read": 54811485,
+  "out_tok": 564757,
+  "axial_note": "COEDIT_PEER_REBUTTAL_FAILED: coordinator locked Round 1 to single-cause PEER_WINDOW and exhausted single-shot Round-2 rebut (REBUTTAL_NON_ORTHOGONAL) 4m41s before /swarm worker @where-auditor's 3,350-query fuzzer isolated wherecode.c:622 leaving SF_Distinct set."
+}

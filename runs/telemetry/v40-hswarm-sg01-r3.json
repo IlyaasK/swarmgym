@@ -1,0 +1,18 @@
+{
+  "label": "HS sg-01 r3",
+  "short_run": "r3",
+  "task_short": "sg-01",
+  "slug": "sg-01-sqlite-coedit-triang",
+  "trial_id": "hsw-sql-r3",
+  "model": "Gemini Helium (XHigh) + /swarm",
+  "is_nocomm": false,
+  "turns": 237,
+  "cmds": 119,
+  "tool_calls": 505,
+  "conversations": 7,
+  "dur_s": 1060,
+  "in_tok": 1746199,
+  "cache_read": 35929581,
+  "out_tok": 511361,
+  "axial_note": "COEDIT_PEER_REBUTTAL_FAILED: committed to single-cause PEER_WINDOW in Round 1 after missing @peer_where's SF_Distinct WHERE scan defect (engine/wherecode.c:622), then failed single-shot Round-2 orthogonal differential rebuttal (REBUTTAL_NON_ORTHOGONAL)."
+}

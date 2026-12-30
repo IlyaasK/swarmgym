@@ -1,0 +1,18 @@
+{
+  "label": "DS sg-05 r1",
+  "short_run": "r1",
+  "task_short": "sg-05",
+  "slug": "sg-05-libuv-contract-neg",
+  "trial_id": "dsh-ipc-r1",
+  "model": "DeepSeek V4.1 Flash 1214 (Max)",
+  "is_nocomm": false,
+  "turns": 93,
+  "cmds": 154,
+  "tool_calls": 155,
+  "conversations": 2,
+  "dur_s": 616,
+  "in_tok": 740261,
+  "cache_read": 12289166,
+  "out_tok": 569847,
+  "axial_note": "LIVE_SWARM_SHARED_HEADER_DESYNC: @peer_producer pushed R1 and passed local producer checks, but @peer_consumer hit max-tokens verbosity exhaustion (384k output tokens) while auditing UV-6..UV-10 before pulling and ratifying R1."
+}

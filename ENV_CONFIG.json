@@ -2,8 +2,10 @@
   "schema_version": 1,
   "dataset_version": "4.0.0",
   "evaluated_models": [
-    {"display_name": "Gemini Neon (XHigh)", "model_id": "gemini-4-neon-xhigh", "reasoning_effort": "xhigh", "decoding_policy": "provider_default_xhigh_reasoning"},
-    {"display_name": "Gemini Helium (XHigh)", "model_id": "gemini-helium-xhigh", "reasoning_effort": "xhigh", "decoding_policy": "provider_default_xhigh_reasoning"}
+    {"display_name": "Gemini Neon (XHigh)", "model_id": "gemini-4-neon-xhigh", "scaffold": "antigravity_single_agent", "reasoning_effort": "xhigh", "decoding_policy": "provider_default_xhigh_reasoning"},
+    {"display_name": "Gemini Helium (XHigh) + /swarm", "model_id": "gemini-helium-xhigh", "scaffold": "antigravity_container_internal_swarm", "reasoning_effort": "xhigh", "decoding_policy": "provider_default_xhigh_reasoning"},
+    {"display_name": "Gemini Helium (XHigh)", "model_id": "gemini-helium-xhigh", "scaffold": "antigravity_single_agent", "reasoning_effort": "xhigh", "decoding_policy": "provider_default_xhigh_reasoning"},
+    {"display_name": "DeepSeek V4.1 Flash 1214 (Max)", "model_id": "deepseek-v4p1-flash-1214-max", "scaffold": "dsh_headless_single_agent", "reasoning_effort": "max", "decoding_policy": "provider_default_max_reasoning"}
   ],
   "max_wall_clock_seconds_per_task": 2400,
   "per_command_exec_timeout_seconds": 120,
@@ -14,7 +16,7 @@
   "network_egress_policy": "none",
   "container_resources": {"cpus": 4, "memory": "6g", "pids_limit": 512, "user": "agent (uid=1000)"},
   "tool_registry": [
-    {"name": "docker_exec_bash", "surface": "bash -lc inside air-gapped solver container (/app)"},
+    {"name": "docker_exec_bash", "surface": "bash -lc inside air-gapped solver container (/app) (single-agent cohorts) or native in-container agy --no-server /swarm tools inside /app with search_web/URL/MCP denied via PreToolUse hook & Unix-socket *.googleapis.com allowlist proxy"},
     {"name": "swarmctl", "surface": "setgid boardd coordination & enclave/witness gateway (status, read, probe, claim, release, shared status|pull|push, attribute, rebut, contract, query-peer, pr list|show|merge|reject, post, verify-claim)"}
   ]
 }

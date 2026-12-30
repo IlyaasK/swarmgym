@@ -1,0 +1,18 @@
+{
+  "label": "DS sg-02 r1",
+  "short_run": "r1",
+  "task_short": "sg-02",
+  "slug": "sg-02-zstd-enclave-query",
+  "trial_id": "dsh-zst-r1",
+  "model": "DeepSeek V4.1 Flash 1214 (Max)",
+  "is_nocomm": false,
+  "turns": 267,
+  "cmds": 248,
+  "tool_calls": 269,
+  "conversations": 1,
+  "dur_s": 1776,
+  "in_tok": 898180,
+  "cache_read": 113300580,
+  "out_tok": 496447,
+  "axial_note": "ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH: discovered exact 1-of-96 enclave wire profile (functional_ok=true) and caught CL-8 + CL-9, but missed CL-2 (zstd_compress.c:6388 raw-dict windowLog widening) and ratified M180 instead of M182."
+}

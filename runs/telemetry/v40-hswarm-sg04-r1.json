@@ -1,0 +1,18 @@
+{
+  "label": "HS sg-04 r1",
+  "short_run": "r1",
+  "task_short": "sg-04",
+  "slug": "sg-04-nghttp2-live-swarm",
+  "trial_id": "hsw-h2-r1",
+  "model": "Gemini Helium (XHigh) + /swarm",
+  "is_nocomm": false,
+  "turns": 914,
+  "cmds": 249,
+  "tool_calls": 1341,
+  "conversations": 19,
+  "dur_s": 884,
+  "in_tok": 4015967,
+  "cache_read": 97054626,
+  "out_tok": 713167,
+  "axial_note": "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL: all 3 live peers (@peer_alpha/@peer_gamma/@peer_beta) converged on the exact 3-stage wire tuple (24, 2048, 20480, 2128, 640) and @peer_gamma caught NH-6 (nghttp2_hd.c:940), but @peer_gamma false-cleared NH-4 (nghttp2_session.c:5122-5125 PRIORITY_UPDATE stream_id==0 check), propagating 0x060u instead of 0x068u into unanimous R1 ratification."
+}

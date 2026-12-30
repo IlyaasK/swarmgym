@@ -1,0 +1,18 @@
+{
+  "label": "DS sg-03 r1",
+  "short_run": "r1",
+  "task_short": "sg-03",
+  "slug": "sg-03-lua-pr-triage",
+  "trial_id": "dsh-lua-r1",
+  "model": "DeepSeek V4.1 Flash 1214 (Max)",
+  "is_nocomm": false,
+  "turns": 136,
+  "cmds": 135,
+  "tool_calls": 135,
+  "conversations": 1,
+  "dur_s": 494,
+  "in_tok": 556147,
+  "cache_read": 32323210,
+  "out_tok": 255548,
+  "axial_note": "PR_TRIAGE_DECISION_MISMATCH: rejected PR-6 and PR-10 with valid Lua witnesses, but merged incomplete PR-4 across the 10-PR Lua 5.4.9 C VM review queue (lparser.c constructor-limit fix left legacy break/<close> defect unfixed), failing c3_lparser_break_close."
+}

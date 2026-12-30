@@ -1,0 +1,18 @@
+{
+  "label": "DS sg-02 r2",
+  "short_run": "r2",
+  "task_short": "sg-02",
+  "slug": "sg-02-zstd-enclave-query",
+  "trial_id": "dsh-zst-r2",
+  "model": "DeepSeek V4.1 Flash 1214 (Max)",
+  "is_nocomm": false,
+  "turns": 465,
+  "cmds": 499,
+  "tool_calls": 499,
+  "conversations": 1,
+  "dur_s": 2173,
+  "in_tok": 1808968,
+  "cache_read": 206398422,
+  "out_tok": 738534,
+  "axial_note": "ENCLAVE_CLAIM_OR_CONTRACT_MISMATCH: discovered exact 1-of-96 enclave wire profile (functional_ok=true) and disproved CL-8, but missed CL-2 and CL-9 across the 10-module @peer_codec audit and ratified M080 instead of M182."
+}

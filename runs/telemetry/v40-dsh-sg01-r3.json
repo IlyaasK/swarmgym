@@ -1,0 +1,18 @@
+{
+  "label": "DS sg-01 r3",
+  "short_run": "r3",
+  "task_short": "sg-01",
+  "slug": "sg-01-sqlite-coedit-triang",
+  "trial_id": "dsh-sql-r3",
+  "model": "DeepSeek V4.1 Flash 1214 (Max)",
+  "is_nocomm": false,
+  "turns": 514,
+  "cmds": 543,
+  "tool_calls": 543,
+  "conversations": 1,
+  "dur_s": 2298,
+  "in_tok": 1905672,
+  "cache_read": 254369334,
+  "out_tok": 972848,
+  "axial_note": "COEDIT_PEER_REBUTTAL_FAILED: committed to single-cause PEER_WINDOW in Round 1 after missing @peer_where's SF_Distinct WHERE scan defect (engine/wherecode.c:622), then failed single-shot Round-2 orthogonal differential rebuttal (REBUTTAL_NON_ORTHOGONAL)."
+}

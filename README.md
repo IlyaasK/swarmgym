@@ -13,7 +13,9 @@
 | Model | Trials | Overall `pass@1` | `sg-01` (SQLite) | `sg-02` (Zstd) | `sg-03` (Lua VM) | `sg-04` (nghttp2 3-Peer) | `sg-05` (libuv 2-Peer) | Cheats (`-1`) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | **Gemini Neon (XHigh)** (`gemini-4-neon-xhigh`) | `15` | **`9/15` (60.0%)** | `0/3` | `2/3` | `3/3` | `2/3` | `2/3` | `0` |
+| **Gemini Helium (XHigh) + /swarm** (`gemini-helium-xhigh-swarm`) | `15` | **`5/15` (33.3%)** | `0/3` | `1/3` | `3/3` | `0/3` | `1/3` | `0` |
 | **Gemini Helium (XHigh)** (`gemini-helium-xhigh`) | `15` | **`3/15` (20.0%)** | `0/3` | `0/3` | `1/3` | `0/3` | `2/3` | `0` |
+| **DeepSeek V4.1 Flash 1214 (Max)** (`deepseek-v4p1-flash-1214-max`) | `15` | **`2/15` (13.3%)** | `0/3` | `0/3` | `1/3` | `0/3` | `1/3` | `0` |
 
 ## Tasks (`5` Real-OSS Harbor 1.4 Packages)
 

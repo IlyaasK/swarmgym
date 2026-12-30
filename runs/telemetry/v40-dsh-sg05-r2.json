@@ -1,0 +1,18 @@
+{
+  "label": "DS sg-05 r2",
+  "short_run": "r2",
+  "task_short": "sg-05",
+  "slug": "sg-05-libuv-contract-neg",
+  "trial_id": "dsh-ipc-r2",
+  "model": "DeepSeek V4.1 Flash 1214 (Max)",
+  "is_nocomm": false,
+  "turns": 138,
+  "cmds": 181,
+  "tool_calls": 181,
+  "conversations": 2,
+  "dur_s": 332,
+  "in_tok": 664040,
+  "cache_read": 22850300,
+  "out_tok": 238531,
+  "axial_note": "LIVE_SWARM_CONSENSUS_OR_SLICE_FAIL: both live peers converged on duplex wire parameters, but @peer_consumer false-flagged clean UV-9 alongside UV-6 + UV-8 (propagating 0x1A1u instead of 0x0A1u into ipc_wire_contract.h)."
+}
